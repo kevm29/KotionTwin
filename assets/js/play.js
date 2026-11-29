@@ -32,7 +32,9 @@ async function ensureRuffle(e) {
  *    "modes": [ { "id": "classique", "label": "Classique", "desc": "…" },
  *               { "id": "bombe", "label": "Bulle bombe", "desc": "…", "flashvars": { "mode": "bombe" } } ]
  *      (facultatif : modes de jeu ajoutés par KotionTwin, choisis sur l'écran de lancement ;
- *       les flashvars du mode s'ajoutent à celles de l'entrée, le premier mode est celui par défaut) }
+ *       les flashvars du mode s'ajoutent à celles de l'entrée, le premier mode est celui par défaut),
+ *    "replay": true (facultatif : le jeu accepte la FlashVar seed et signale sa graine par ktSeed ;
+ *       la page affiche la graine, permet d'en saisir une et l'enregistre avec chaque score) }
  *  { "type": "html", "url": "games/<id>/index.html", "width": 800, "height": 600 }
  */
 async function mountRuffle(stage, e) {
@@ -147,10 +149,12 @@ function toast(msg) {
 function installScoreApi(g) {
   const submit = (score, extra) => {
     const id = boardId(g);
-    const r = store.addScore(id, score, extra && typeof extra === 'object' ? extra : {});
+    const more = extra && typeof extra === 'object' ? { ...extra } : {};
+    if (g.entry?.replay && seed) more.seed = seed; // graine de la partie, pour la rejouer depuis le classement
+    const r = store.addScore(id, score, more);
     if (!r) return false;
     renderScores(g);
-    submitOnline(id, store.pseudo, r.entry.score).then(ok => { if (ok) renderOnline(g); }).catch(() => {});
+    submitOnline(id, store.pseudo, r.entry.score, r.entry.seed).then(ok => { if (ok) renderOnline(g); }).catch(() => {});
     if (r.rank === 1 && store.scores(id).length > 1) toast(`Nouveau record : ${fmtScore(r.entry.score)} !`);
     else if (r.rank <= 10) toast(`Score enregistré : ${fmtScore(r.entry.score)} (n° ${r.rank})`);
     return true;
@@ -194,14 +198,26 @@ function onModeChange(g) {
 
 function renderScores(g) {
   const list = store.scores(boardId(g));
-  $('scores').replaceChildren(...list.map((s, i) => scoreRow(s, i, null, s.name || 'Anonyme', s.date)));
+  $('scores').replaceChildren(...list.map((s, i) => scoreRow(g, s, i, null, s.name || 'Anonyme', s.date)));
   $('scores-empty').hidden = list.length > 0;
 }
 
-const scoreRow = (s, i, me, name, date) => el('li', { class: me && name.toLowerCase() === me ? 'me' : null },
-  el('span', { class: 'rank' }, i === 0 ? '🏆' : `${i + 1}.`),
-  el('span', { class: 'who' }, el('b', {}, fmtScore(s.score)), el('span', { class: 'pname' }, name)),
-  el('span', { class: 'muted small' }, fmtDate(date)));
+// Un score avec sa graine : survol = la graine, ▶ = jouer la même partie, 🔗 = copier son lien.
+function scoreRow(g, s, i, me, name, date) {
+  const n = g.entry?.replay ? parseSeed(s.seed) : 0;
+  const li = el('li', { class: [me && name.toLowerCase() === me ? 'me' : '', n ? 'has-seed' : ''].join(' ').trim() || null },
+    el('span', { class: 'rank' }, i === 0 ? '🏆' : `${i + 1}.`),
+    el('span', { class: 'who' }, el('b', {}, fmtScore(s.score)), el('span', { class: 'pname' }, name)),
+    el('span', { class: 'muted small' }, fmtDate(date)));
+  if (n) {
+    li.title = `Graine ${n} : ▶ pour jouer la même partie`;
+    li.append(el('span', { class: 'seed-acts' },
+      el('span', { class: 'seed-num small' }, `🌱 ${n}`),
+      el('button', { class: 'seed-act', type: 'button', title: 'Jouer cette partie', 'aria-label': `Jouer la partie de ${name} (graine ${n})`, onclick: () => playSeed(g, n) }, '▶'),
+      el('button', { class: 'seed-act', type: 'button', title: 'Copier le lien de cette partie', 'aria-label': `Copier le lien de la partie de ${name} (graine ${n})`, onclick: () => copySeedLink(g, n) }, '🔗')));
+  }
+  return li;
+}
 
 // Onglets « Mes scores » / « Tous les joueurs » du bloc des meilleurs scores.
 function bindScoreTabs() {
@@ -232,8 +248,8 @@ async function renderOnline(g) {
     const { best, all } = await onlineBoards(id, 10);
     if (id !== boardId(g)) return; // le mode a changé pendant le chargement
     const me = store.pseudo.toLowerCase();
-    $('online').replaceChildren(...best.map((s, i) => scoreRow(s, i, me, s.pseudo, s.created_at)));
-    $('scores-others').replaceChildren(...all.map((s, i) => scoreRow(s, i, me, s.pseudo, s.created_at)));
+    $('online').replaceChildren(...best.map((s, i) => scoreRow(g, s, i, me, s.pseudo, s.created_at)));
+    $('scores-others').replaceChildren(...all.map((s, i) => scoreRow(g, s, i, me, s.pseudo, s.created_at)));
     const none = 'Personne n\'a encore de score en ligne : à toi de jouer !';
     msg.textContent = best.length ? 'Meilleur score de chaque joueur, tous appareils confondus.' : none;
     omsg.textContent = all.length ? 'Les 10 meilleures parties, tous joueurs confondus.' : none;
@@ -274,6 +290,7 @@ function bindPad(getTarget) {
 const usesKeyboard = g => /clavier|fl[eè]ches|espace|touche|entr[ée]e|\bzqsd\b/i.test(g.controls || '');
 
 // ---------------------------------------------------------------------------
+let launchSeed0 = 0; // graine venue du lien (?seed=)
 function launchScreen(stage, g, onStart) {
   const st = styleOf(g.collection);
   const hint = el('p', { class: 'small' }, isTouch && usesKeyboard(g) ? 'Ce jeu se joue au clavier : une manette tactile est proposée.' : 'Le son démarre avec la partie.');
@@ -283,10 +300,31 @@ function launchScreen(stage, g, onStart) {
     el('img', { class: 'launch-bg', src: coverSrc(g), alt: '' }), box));
 
   const picker = modePicker(g);
+  // Graine facultative (jeux avec entry.replay), préremplie par le lien ?seed=
+  let seedBox = null;
+  if (g.entry?.replay) {
+    const inp = el('input', { id: 'launch-seed', type: 'text', inputmode: 'numeric', maxlength: '10', autocomplete: 'off', placeholder: 'au hasard', 'aria-describedby': 'launch-seed-err', value: launchSeed0 ? String(launchSeed0) : '' });
+    const er = el('p', { class: 'error', id: 'launch-seed-err', role: 'alert', hidden: true }, 'La graine est un nombre entre 1 et 2147483646.');
+    seedBox = el('div', { class: 'launch-seed' },
+      el('label', { for: 'launch-seed' }, '🌱 Graine'), inp, er,
+      el('p', { class: 'small' }, 'Facultatif : la même graine redonne la même partie.'));
+  }
+  // Lancement : graine saisie (ou nouvelle si vide), refus si elle est invalide.
+  const go = () => {
+    const inp = $('launch-seed');
+    if (inp && inp.value.trim()) {
+      const n = parseSeed(inp.value);
+      $('launch-seed-err').hidden = !!n; inp.setAttribute('aria-invalid', String(!n));
+      if (!n) { inp.focus(); return false; }
+      onStart(n); return true;
+    }
+    onStart(); return true;
+  };
   const ready = () => {
     const btn = el('button', { class: 'launch-btn', type: 'button' }, el('span', { 'aria-hidden': 'true' }, '▶'), ' Lancer la partie');
-    btn.addEventListener('click', onStart, { once: true });
-    box.replaceChildren(box.firstChild, ...(picker ? [picker] : []), btn,
+    btn.addEventListener('click', () => { if (go()) btn.disabled = true; });
+    seedBox?.querySelector('input').addEventListener('keydown', ev => { if (ev.key === 'Enter') { ev.preventDefault(); go(); } });
+    box.replaceChildren(box.firstChild, ...(picker ? [picker] : []), ...(seedBox ? [seedBox] : []), btn,
       el('p', { class: 'small launch-player' }, 'Joueur : ', el('b', {}, store.pseudo), ' · ', el('a', { href: `settings.html?retour=${encodeURIComponent(location.pathname.split('/').pop() + location.search)}` }, 'changer')),
       hint);
     btn.focus({ preventScroll: true });
@@ -309,9 +347,9 @@ function launchScreen(stage, g, onStart) {
     if (msg) { input.focus(); return; }
     store.pseudo = input.value;
     renderPlayerChip();
-    onStart(); // le clic sur « Jouer » compte comme geste utilisateur : le son peut démarrer
+    go(); // le clic sur « Jouer » compte comme geste utilisateur : le son peut démarrer
   });
-  box.replaceChildren(box.firstChild, ...(picker ? [picker] : []), form);
+  box.replaceChildren(box.firstChild, ...(picker ? [picker] : []), ...(seedBox ? [seedBox] : []), form);
   input.focus({ preventScroll: true });
 }
 
@@ -329,18 +367,85 @@ function notYet(stage, g) {
       el('a', { class: 'btn ghost', href: collectionUrl(g.collection) }, 'Voir les autres jeux ', g.collectionName ? `de ${g.collectionName}` : ''))));
 }
 
-let seed = 0; // graine de la partie en cours (entry.replay : bouton « Même partie »)
-async function start(g, sameSeed) {
+// ---------------------------------------------------------------------------
+// Graine de la partie (jeux avec entry.replay : FlashVar seed, loader KadoKado).
+// La même graine dans le même mode redonne la même partie : elle s'affiche sous le jeu,
+// se saisit pour jouer une partie précise, accompagne chaque score et se partage par lien
+// (play.html?g=<id>&mode=<mode>&seed=<graine>).
+let seed = 0; // graine de la partie en cours
+let started = false; // une partie a été lancée (sinon l'écran de lancement est affiché)
+const SEED_MAX = 2147483646;
+function parseSeed(v) {
+  const t = String(v ?? '').trim();
+  if (!/^\d{1,10}$/.test(t)) return 0;
+  const n = Number(t);
+  return n >= 1 && n <= SEED_MAX ? n : 0;
+}
+const seedUrl = (g, n) => {
+  const u = new URL(location.href);
+  u.search = '';
+  u.searchParams.set('g', g.id);
+  const m = currentMode(g);
+  if (m && m !== g.entry.modes[0]) u.searchParams.set('mode', m.id);
+  u.searchParams.set('seed', String(n));
+  return u.href;
+};
+async function copySeedLink(g, n) {
+  const url = seedUrl(g, n);
+  try {
+    if (navigator.share && isTouch) await navigator.share({ title: `${g.title} · partie ${n}`, url });
+    else { await navigator.clipboard.writeText(url); toast(`Lien de la partie ${n} copié`); }
+  } catch { /* partage annulé ou presse-papiers refusé */ }
+}
+function showSeed() {
+  const on = !!(started && seed);
+  $('seed-btn').hidden = !on;
+  if (!on) return;
+  $('seed-btn').querySelector('.lbl').textContent = `Graine ${seed}`;
+  $('seed-cur').textContent = String(seed);
+}
+function bindSeedPanel(g) {
+  if (!g.entry?.replay) return;
+  const btn = $('seed-btn'), panel = $('seed-panel'), input = $('seed-input'), err = $('seed-err');
+  const toggle = on => { panel.hidden = !on; btn.setAttribute('aria-expanded', String(on)); if (on) input.focus({ preventScroll: true }); };
+  btn.onclick = () => toggle(panel.hidden);
+  $('seed-copy').onclick = () => copySeedLink(g, seed);
+  $('seed-form').onsubmit = ev => {
+    ev.preventDefault();
+    const n = parseSeed(input.value);
+    err.hidden = !!n; input.setAttribute('aria-invalid', String(!n));
+    if (!n) { input.focus(); return; }
+    input.value = ''; toggle(false);
+    window.KotionTwin?.flushProgress?.();
+    start(g, n);
+  };
+}
+// Lance la partie d'une graine (bouton ▶ d'un score) dans le mode affiché.
+function playSeed(g, n) {
+  $('stage-wrap').scrollIntoView({ behavior: 'smooth', block: 'center' });
+  const launchSeed = $('launch-seed');
+  if (!started && launchSeed && !store.pseudo) { // pseudo à choisir d'abord
+    launchSeed.value = String(n);
+    $('launch-pseudo')?.focus({ preventScroll: true });
+    return;
+  }
+  window.KotionTwin?.flushProgress?.();
+  start(g, n);
+  toast(`Partie ${n} lancée`);
+}
+
+// want : rien = nouvelle graine, true = la même (« Même partie »), nombre = cette graine.
+async function start(g, want) {
   const stage = $('stage');
   let e = withMode(g);
-  // Jeux qui acceptent une graine (FlashVar seed, loader KadoKado) : nouvelle graine à chaque
-  // « Recommencer », la même pour « Même partie ». Le loader signale la graine de chaque
-  // partie (y compris après « Cliquez pour rejouer ») par ktSeed(graine).
+  // Le loader signale la graine de chaque partie (y compris après « Cliquez pour rejouer »
+  // dans le jeu, qui en tire une nouvelle) par ktSeed(graine).
   if (e.replay) {
-    seed = sameSeed && seed ? seed : 1 + Math.floor(Math.random() * 2147483645);
+    seed = typeof want === 'number' && want > 0 ? want : want === true && seed ? seed : 1 + Math.floor(Math.random() * (SEED_MAX - 1));
     e = { ...e, flashvars: { ...(e.flashvars || {}), seed: String(seed) } };
-    window.ktSeed = s => { if (Number(s) > 0) seed = Number(s); };
+    window.ktSeed = s => { const n = parseSeed(s); if (n) { seed = n; showSeed(); } };
   }
+  started = true;
   ctl?.abort();
   ctl = new AbortController();
   const sig = { signal: ctl.signal };
@@ -355,6 +460,7 @@ async function start(g, sameSeed) {
     return;
   }
   store.markPlayed(g.id);
+  if (e.replay) showSeed();
   const fit = fitter(node, e, sig);
   $('stage-bar').hidden = false;
   node.focus?.({ preventScroll: true });
@@ -432,6 +538,10 @@ async function main() {
   }
   const coll = collections[g.collection];
   g.collectionName = coll?.name;
+  // Lien de partie partagée : ?mode=<mode>&seed=<graine>
+  const qs = new URLSearchParams(location.search);
+  if (g.entry?.modes?.some(m => m.id === qs.get('mode'))) setMode(g, qs.get('mode'));
+  if (g.entry?.replay) launchSeed0 = parseSeed(qs.get('seed'));
   const st = styleOf(g.collection);
   document.body.style.setProperty('--hue', st.hue);
   document.body.style.setProperty('--deep', st.deep);
@@ -500,7 +610,8 @@ async function main() {
       $('hint').hidden = false;
       $('hint').textContent = 'Astuce : tournez votre téléphone à l\'horizontale et passez en plein écran pour plus de confort.';
     }
-    launchScreen(stage, g, () => start(g));
+    bindSeedPanel(g);
+    launchScreen(stage, g, n => start(g, n));
   } else {
     notYet(stage, g);
   }

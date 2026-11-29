@@ -57,6 +57,7 @@
     <div class="stage-bar" id="stage-bar" hidden role="toolbar" aria-label="Contrôles du lecteur">
       <button id="restart" class="tool" type="button" title="Recommencer"><span aria-hidden="true">↻</span> <span class="lbl">Recommencer</span></button>
       <button id="replay-same" class="tool" type="button" hidden title="Rejouer la même partie (mêmes bulles, même hasard)"><span aria-hidden="true">⟲</span> <span class="lbl">Même partie</span></button>
+      <button id="seed-btn" class="tool seed-tool" type="button" hidden aria-expanded="false" aria-controls="seed-panel" title="Graine de la partie : la partager ou en jouer une autre"><span aria-hidden="true">🌱</span> <span class="lbl">Graine</span></button>
       <button id="mute" class="tool" type="button" aria-pressed="false" title="Couper le son (M)"><span aria-hidden="true" class="ico">🔊</span> <span class="lbl">Son</span></button>
       <div id="volumes" class="tool vols" hidden role="group" aria-label="Volume">
         <label title="Volume des bruitages"><span aria-hidden="true">🔔</span><span class="sr-only">Bruitages</span> <input id="vol-sfx" type="range" min="0" max="100" step="5"></label>
@@ -65,6 +66,17 @@
       <button id="padbtn" class="tool" type="button" aria-pressed="false" title="Manette tactile"><span aria-hidden="true">🎮</span> <span class="lbl">Manette</span></button>
       <button id="fs" class="tool primary" type="button" title="Plein écran (F)"><span aria-hidden="true">⛶</span> <span class="lbl">Plein écran</span></button>
     </div>
+  </div>
+  <div class="seed-panel" id="seed-panel" hidden>
+    <p>Graine de cette partie : <b id="seed-cur" class="seed-cur"></b>
+      <button id="seed-copy" class="tool small-tool" type="button"><span aria-hidden="true">🔗</span> Copier le lien de la partie</button></p>
+    <form id="seed-form" class="seed-form" novalidate>
+      <label for="seed-input">Jouer une autre graine</label>
+      <input id="seed-input" type="text" inputmode="numeric" maxlength="10" autocomplete="off" placeholder="ex. 123456789" aria-describedby="seed-err">
+      <button class="tool primary" type="submit"><span aria-hidden="true">▶</span> Jouer</button>
+      <p class="error" id="seed-err" role="alert" hidden>La graine est un nombre entre 1 et 2147483646.</p>
+    </form>
+    <p class="muted small">Même graine et même mode = mêmes bulles. Les scores gardent leur graine : passe la souris sur un score pour la voir et la rejouer.</p>
   </div>
   <p class="hint" id="hint" hidden></p>
 

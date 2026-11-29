@@ -14,15 +14,23 @@ const headers = c => ({ apikey: c.key, ...(c.key.startsWith('eyJ') ? { Authoriza
 
 export async function onlineEnabled() { return !!(await config()); }
 
-export async function submitOnline(game, pseudo, score) {
+// Colonne « seed » (graine de la partie, docs/CLASSEMENT-EN-LIGNE.md) : facultative. Tant
+// qu'elle n'existe pas dans la table, les scores s'envoient et se lisent sans graine.
+let seedColumn = true;
+const missingSeed = async r => r.status === 400 && /seed/i.test(await r.clone().text().catch(() => ''));
+
+export async function submitOnline(game, pseudo, score, seed) {
   const c = await config();
   if (!c || !pseudo || !Number.isFinite(score) || score < 0) return false;
-  const r = await fetch(`${c.url}/rest/v1/scores`, {
+  const send = withSeed => fetch(`${c.url}/rest/v1/scores`, {
     method: 'POST',
     headers: { ...headers(c), Prefer: 'return=minimal' },
-    body: JSON.stringify({ game, pseudo, score: Math.floor(score) }),
+    body: JSON.stringify({ game, pseudo, score: Math.floor(score), ...(withSeed ? { seed } : {}) }),
     keepalive: true, // le score part aussi quand on quitte la page
   });
+  const useSeed = seedColumn && Number.isInteger(seed) && seed > 0;
+  let r = await send(useSeed);
+  if (useSeed && !r.ok && await missingSeed(r)) { seedColumn = false; r = await send(false); }
   return r.ok;
 }
 
@@ -32,8 +40,10 @@ export async function submitOnline(game, pseudo, score) {
 export async function onlineBoards(game, limit = 10) {
   const c = await config();
   if (!c) return null;
-  const q = new URLSearchParams({ game: `eq.${game}`, select: 'pseudo,score,created_at', order: 'score.desc', limit: '200' });
-  const r = await fetch(`${c.url}/rest/v1/scores?${q}`, { headers: headers(c) });
+  const get = withSeed => fetch(`${c.url}/rest/v1/scores?${new URLSearchParams({
+    game: `eq.${game}`, select: 'pseudo,score,created_at' + (withSeed ? ',seed' : ''), order: 'score.desc', limit: '200' })}`, { headers: headers(c) });
+  let r = await get(seedColumn);
+  if (seedColumn && !r.ok && await missingSeed(r)) { seedColumn = false; r = await get(false); }
   if (!r.ok) throw new Error(`classement indisponible (${r.status})`);
   const rows = await r.json();
   const seen = new Set(), best = [];
@@ -45,4 +55,3 @@ export async function onlineBoards(game, limit = 10) {
   }
   return { best, all: rows.slice(0, limit) };
 }
-
