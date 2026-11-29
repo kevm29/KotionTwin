@@ -28,7 +28,11 @@ async function ensureRuffle(e) {
  *  { "type": "ruffle", "swf": "games/<id>/loader.swf", "width": 300, "height": 320,
  *    "flashvars": { "swf": "game.swf" }, "base": "games/<id>/", "bgcolor": "#ffffff",
  *    "config": { ... options Ruffle supplémentaires ... },
- *    "ruffle": "chemin/vers/ruffle.js" (facultatif : version de Ruffle propre à ce jeu) }
+ *    "ruffle": "chemin/vers/ruffle.js" (facultatif : version de Ruffle propre à ce jeu),
+ *    "modes": [ { "id": "classique", "label": "Classique", "desc": "…" },
+ *               { "id": "bombe", "label": "Bulle bombe", "desc": "…", "flashvars": { "mode": "bombe" } } ]
+ *      (facultatif : modes de jeu ajoutés par KotionTwin, choisis sur l'écran de lancement ;
+ *       les flashvars du mode s'ajoutent à celles de l'entrée, le premier mode est celui par défaut) }
  *  { "type": "html", "url": "games/<id>/index.html", "width": 800, "height": 600 }
  */
 async function mountRuffle(stage, e) {
@@ -56,6 +60,53 @@ function mountHtml(stage, e) {
   const f = el('iframe', { src: e.url, title: 'Jeu', allow: 'autoplay; fullscreen; gamepad' });
   stage.replaceChildren(f);
   return f;
+}
+
+// Modes de jeu (g.entry.modes) : le dernier choisi est retenu pour chaque jeu sur cet appareil.
+const modeKey = g => 'kotiontwin:mode:' + g.id;
+function currentMode(g) {
+  const modes = g.entry?.modes;
+  if (!modes?.length) return null;
+  let id = null;
+  try { id = localStorage.getItem(modeKey(g)); } catch { /* stockage indisponible */ }
+  return modes.find(m => m.id === id) || modes[0];
+}
+function setMode(g, id) { try { localStorage.setItem(modeKey(g), id); } catch { /* stockage indisponible */ } }
+// Classement propre à chaque mode : le premier mode (jeu d'origine) garde l'identifiant du jeu,
+// les autres ont le leur, « <id>--<mode> » (compatible avec la contrainte [a-z0-9-] de Supabase).
+function boardId(g) {
+  const m = currentMode(g);
+  return m && m !== g.entry.modes[0] ? `${g.id}--${m.id}` : g.id;
+}
+// Entrée effective : les flashvars du mode choisi s'ajoutent à celles du jeu.
+function withMode(g) {
+  const m = currentMode(g);
+  if (!m?.flashvars) return g.entry;
+  return { ...g.entry, flashvars: { ...(g.entry.flashvars || {}), ...m.flashvars } };
+}
+function modePicker(g) {
+  const modes = g.entry?.modes;
+  if (!modes?.length) return null;
+  const desc = el('p', { class: 'small mode-desc', id: 'mode-desc' });
+  const btns = modes.map(m => el('button', { class: 'mode-btn', type: 'button', role: 'radio', 'data-id': m.id }, m.label));
+  const sync = () => {
+    const cur = currentMode(g);
+    for (const b of btns) { const on = b.dataset.id === cur.id; b.setAttribute('aria-checked', String(on)); b.tabIndex = on ? 0 : -1; }
+    desc.textContent = cur.desc || '';
+  };
+  btns.forEach((b, i) => {
+    b.addEventListener('click', () => { setMode(g, b.dataset.id); sync(); onModeChange(g); });
+    b.addEventListener('keydown', e => {
+      const d = e.key === 'ArrowRight' || e.key === 'ArrowDown' ? 1 : e.key === 'ArrowLeft' || e.key === 'ArrowUp' ? -1 : 0;
+      if (!d) return;
+      e.preventDefault();
+      const n = btns[(i + d + btns.length) % btns.length];
+      setMode(g, n.dataset.id); sync(); onModeChange(g); n.focus();
+    });
+  });
+  sync();
+  return el('div', { class: 'mode-pick' },
+    el('div', { class: 'mode-row', role: 'radiogroup', 'aria-label': 'Mode de jeu', 'aria-describedby': 'mode-desc' }, ...btns), desc);
 }
 
 // Adapte le lecteur à la place disponible en gardant les proportions d'origine.
@@ -95,19 +146,20 @@ function toast(msg) {
 //  - Tout autre code de la page : window.KotionTwin.submitScore(1234).
 function installScoreApi(g) {
   const submit = (score, extra) => {
-    const r = store.addScore(g.id, score, extra && typeof extra === 'object' ? extra : {});
+    const id = boardId(g);
+    const r = store.addScore(id, score, extra && typeof extra === 'object' ? extra : {});
     if (!r) return false;
     renderScores(g);
-    submitOnline(g.id, store.pseudo, r.entry.score).then(ok => { if (ok) renderOnline(g); }).catch(() => {});
-    if (r.rank === 1 && store.scores(g.id).length > 1) toast(`Nouveau record : ${fmtScore(r.entry.score)} !`);
+    submitOnline(id, store.pseudo, r.entry.score).then(ok => { if (ok) renderOnline(g); }).catch(() => {});
+    if (r.rank === 1 && store.scores(id).length > 1) toast(`Nouveau record : ${fmtScore(r.entry.score)} !`);
     else if (r.rank <= 10) toast(`Score enregistré : ${fmtScore(r.entry.score)} (n° ${r.rank})`);
     return true;
   };
   const api = {
     gameId: g.id,
     submitScore: submit,
-    getBest: () => store.best(g.id)?.score ?? null,
-    getScores: () => store.scores(g.id).map(s => s.score),
+    getBest: () => store.best(boardId(g))?.score ?? null,
+    getScores: () => store.scores(boardId(g)).map(s => s.score),
     getPlayer: () => store.pseudo,
   };
   window.KotionTwin = api;
@@ -127,8 +179,21 @@ function installScoreApi(g) {
   addEventListener('pagehide', api.flushProgress);
 }
 
+// Titres des blocs de scores : avec plusieurs modes, ils indiquent le mode affiché.
+function scoreTitles(g) {
+  const m = currentMode(g);
+  const suffix = m ? ` · ${m.label}` : '';
+  $('scores-title').textContent = 'Meilleurs scores' + suffix;
+  $('online-title').textContent = 'Classement en ligne' + suffix;
+}
+function onModeChange(g) {
+  scoreTitles(g);
+  renderScores(g);
+  if (g.status === 'jouable') renderOnline(g);
+}
+
 function renderScores(g) {
-  const list = store.scores(g.id);
+  const list = store.scores(boardId(g));
   $('scores').replaceChildren(...list.map((s, i) => scoreRow(s, i, null, s.name || 'Anonyme', s.date)));
   $('scores-empty').hidden = list.length > 0;
 }
@@ -163,7 +228,9 @@ async function renderOnline(g) {
   panel.hidden = false;
   $('scores-tabs').hidden = false;
   try {
-    const { best, all } = await onlineBoards(g.id, 10);
+    const id = boardId(g);
+    const { best, all } = await onlineBoards(id, 10);
+    if (id !== boardId(g)) return; // le mode a changé pendant le chargement
     const me = store.pseudo.toLowerCase();
     $('online').replaceChildren(...best.map((s, i) => scoreRow(s, i, me, s.pseudo, s.created_at)));
     $('scores-others').replaceChildren(...all.map((s, i) => scoreRow(s, i, me, s.pseudo, s.created_at)));
@@ -215,10 +282,11 @@ function launchScreen(stage, g, onStart) {
   stage.replaceChildren(el('div', { class: 'launch', style: `--hue:${st.hue};--deep:${st.deep}` },
     el('img', { class: 'launch-bg', src: coverSrc(g), alt: '' }), box));
 
+  const picker = modePicker(g);
   const ready = () => {
     const btn = el('button', { class: 'launch-btn', type: 'button' }, el('span', { 'aria-hidden': 'true' }, '▶'), ' Lancer la partie');
     btn.addEventListener('click', onStart, { once: true });
-    box.replaceChildren(box.firstChild, btn,
+    box.replaceChildren(box.firstChild, ...(picker ? [picker] : []), btn,
       el('p', { class: 'small launch-player' }, 'Joueur : ', el('b', {}, store.pseudo), ' · ', el('a', { href: `settings.html?retour=${encodeURIComponent(location.pathname.split('/').pop() + location.search)}` }, 'changer')),
       hint);
     btn.focus({ preventScroll: true });
@@ -243,7 +311,7 @@ function launchScreen(stage, g, onStart) {
     renderPlayerChip();
     onStart(); // le clic sur « Jouer » compte comme geste utilisateur : le son peut démarrer
   });
-  box.replaceChildren(box.firstChild, form);
+  box.replaceChildren(box.firstChild, ...(picker ? [picker] : []), form);
   input.focus({ preventScroll: true });
 }
 
@@ -263,7 +331,7 @@ function notYet(stage, g) {
 
 async function start(g) {
   const stage = $('stage');
-  const e = g.entry;
+  const e = withMode(g);
   ctl?.abort();
   ctl = new AbortController();
   const sig = { signal: ctl.signal };
@@ -396,6 +464,7 @@ async function main() {
   // Scores.
   installScoreApi(g);
   bindScoreTabs();
+  scoreTitles(g);
   renderScores(g);
   if (g.status !== 'jouable') $('scores-panel').hidden = true;
   else renderOnline(g);
