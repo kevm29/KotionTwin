@@ -5,6 +5,7 @@
 // FlashVars : swf  = chemin du jeu (relatif à la base Ruffle), défaut "game.swf"
 //             gid  = identifiant du jeu (clé du record dans le SharedObject)
 //             attach = nom d'export du clip de code ("90D*" pour les jeux Haxe obfusqués)
+//             seed = graine du hasard (rejouer la même partie, voir « graine » plus bas)
 //
 // Les SWF KadoKado sont obfusqués par un hachage déterministe commun à tous les jeux :
 //   KKApi=";ndCG"  Manager="980Sb"  init="}-B2"  main="0D 6"
@@ -24,6 +25,39 @@ var rt = null;
 if (MT) rt = _root.attachMovie("}ND*9", "mtrt", 5);
 
 var W = 300; var H = 300; var BAR = 20;
+
+// ------------------------------------------------------------------ graine (rejouer la même partie)
+// FlashVar seed : le hasard du jeu (Std.random du runtime MT, Math.random) suit une suite
+// pseudo-aléatoire fixée par la graine (Park-Miller), donc la même graine redonne les mêmes
+// bulles. Deux suites séparées : celle de Std.random (tirage des bulles) ne dépend pas des
+// effets visuels qui appellent Math.random. Sans seed, comportement d'origine.
+// « Cliquez pour rejouer » tire une nouvelle graine et la signale à la page : ktSeed(graine).
+var SEED = Number(_root.seed); if (isNaN(SEED) || SEED < 1) SEED = 0;
+var rndA = 1; var rndB = 1; var rndC = 1;
+var mathRandom = Math.random;
+function pmNext(s) { return (s * 16807) % 2147483647; }
+function seededStd(n) { rndA = pmNext(rndA); return Math.floor((rndA - 1) / 2147483646 * n); }
+function seededMath() { rndB = pmNext(rndB); return (rndB - 1) / 2147483646; }
+// ktRandom() : tirage réservé aux ajouts KotionTwin (modes de jeu…), suite séparée, à utiliser
+// à la place de Math.random pour qu'une partie rejouée avec la même graine reste identique.
+function ktRandom() {
+	if (SEED == 0) return mathRandom();
+	rndC = pmNext(rndC); return (rndC - 1) / 2147483646;
+}
+function applySeed() {
+	if (SEED == 0) return;
+	rndA = SEED % 2147483646 + 1;
+	rndB = (SEED * 48271) % 2147483646 + 1;
+	rndC = (SEED * 69621) % 2147483646 + 1;
+	Math.random = seededMath;
+	// Std ("3Wt") est posé par le runtime MT sur le clip de code (portée du jeu) ou dans _global
+	var holders = [codeClip, gameClip, rt, _global];
+	for (var i = 0; i < holders.length; i++) {
+		var std = holders[i]["3Wt"];
+		if (std != undefined && std != null) std.random = seededStd;
+	}
+	if (flash.external.ExternalInterface.available) flash.external.ExternalInterface.call("ktSeed", SEED);
+}
 
 var score = 0;
 var best = 0;
@@ -171,6 +205,7 @@ function start() {
 		if (c == undefined) c = mc.attachMovie("code", "_c", 10);
 		if (c != undefined) { c.gotoAndStop(1); codeClip = c; } else codeClip = mc;
 		if (MT && rt != null) rt["}-B2"].apply(rt, [codeClip]);
+		applySeed();
 		waiting = 1;
 	};
 	lis.onLoadError = function(mc, err) { tBest.text = "Erreur de chargement : " + SWF; };
@@ -178,6 +213,7 @@ function start() {
 	mcl.loadClip(SWF, gameClip);
 }
 function restart() {
+	if (SEED != 0) { Math.random = mathRandom; SEED = Math.floor(mathRandom() * 2147483645) + 1; }
 	_root.overlay.removeMovieClip();
 	_root.game.removeMovieClip();
 	_root.gmask.removeMovieClip();
@@ -226,6 +262,7 @@ function installHooks() {
 		}
 	}
 	if (GID == "kk-opalus2" && MODE == "bombe") installBombHooks(findClass("44{N"));
+	if (GID == "kk-opalus2" && MODE == "oeil") installEye();
 	if (GID == "kk-alchimie") {
 		// Element ("4FAK").update ("5aiB)(") : état 0 = les éléments blanchissent, puis éclatent
 		// en étincelles et l'élément cible passe à l'état 1 : c'est l'instant de la transformation.
@@ -410,6 +447,156 @@ function startBombMode() {
 	if (C == undefined) return;
 	var g = C["+-(0"];
 	if (g != undefined && g != null) placeBomb(g);
+}
+
+// ------------------------------------------------------------------ Opalus 2 : mode « bulle à œil »
+// FlashVar mode=oeil. Une bulle au hasard, cachée dans le brouillard, porte un œil visible à
+// travers celui-ci. Quand elle est attrapée (éclatée ou tombée), le brouillard se lève pour
+// le reste de la partie : le masque du plateau (la gelée, Blob) est remplacé par un masque
+// qui grandit en cercle depuis l'œil jusqu'à tout couvrir. À la fin de partie, la gelée
+// redevient le masque pour garder l'animation de fermeture d'origine.
+// Noms obfusqués (Game = "44{N") : grid ";AH0", map "(KA", blob "-,=)", step "=kIA" ;
+// Blob : root "-iB=". Symbole de la gelée : "]*u;C".
+function eyeRnd() {
+	if (typeof ktRandom == "function") return ktRandom();
+	return Math.random();
+}
+function eyeCircle(mc, x, y, r) {
+	var k = 0.4142; var d = 0.7071;
+	mc.moveTo(x + r, y);
+	mc.curveTo(x + r, y + r * k, x + r * d, y + r * d);
+	mc.curveTo(x + r * k, y + r, x, y + r);
+	mc.curveTo(x - r * k, y + r, x - r * d, y + r * d);
+	mc.curveTo(x - r, y + r * k, x - r, y);
+	mc.curveTo(x - r, y - r * k, x - r * d, y - r * d);
+	mc.curveTo(x - r * k, y - r, x, y - r);
+	mc.curveTo(x + r * k, y - r, x + r * d, y - r * d);
+	mc.curveTo(x + r, y - r * k, x + r, y);
+}
+function eyeDisc(mc, x, y, r, col, alpha) {
+	mc.beginFill(col, alpha); eyeCircle(mc, x, y, r); mc.endFill();
+}
+function eyeMake(parent, depth) {
+	var e = parent.createEmptyMovieClip("ktEye", depth);
+	// halo pour qu'on le repère dans le brouillard
+	var h = e.createEmptyMovieClip("halo", 1);
+	eyeDisc(h, 0, 0, 11, 0xffffff, 18);
+	var b = e.createEmptyMovieClip("ball", 2);
+	// blanc de l'œil (amande)
+	b.lineStyle(1.2, 0x1d1430, 100);
+	b.beginFill(0xffffff, 100);
+	b.moveTo(-8, 0); b.curveTo(0, -9, 8, 0); b.curveTo(0, 9, -8, 0);
+	b.endFill();
+	var iris = b.createEmptyMovieClip("iris", 1);
+	eyeDisc(iris, 0, 0, 3.6, 0x2f6fd0, 100);
+	eyeDisc(iris, 0, 0, 1.9, 0x000000, 100);
+	eyeDisc(iris, 0.9, -1.1, 0.8, 0xffffff, 100);
+	// paupière qui se ferme (clignement) : couvre l'œil par le haut
+	var lid = e.createEmptyMovieClip("lid", 3);
+	lid.lineStyle(1.2, 0x1d1430, 100);
+	lid.beginFill(0xd9c27a, 100);
+	lid.moveTo(-8, 0); lid.curveTo(0, -9, 8, 0); lid.curveTo(0, 2, -8, 0);
+	lid.endFill();
+	lid._yscale = 0;
+	var m = b.createEmptyMovieClip("m", 2);
+	m.beginFill(0, 100); m.moveTo(-8, 0); m.curveTo(0, -9, 8, 0); m.curveTo(0, 9, -8, 0); m.endFill();
+	iris.setMask(m);
+	return e;
+}
+function eyeInit(g) {
+	var st = {state: 0, t: 0, blink: 80, r: 0};
+	g.__ktEye = st;
+	var grid = g[";AH0"]; var map = g["(KA"];
+	if (grid == undefined || map == undefined) { st.state = 3; return; }
+	// case au hasard dans le brouillard, assez loin du centre (7,7) pour être un objectif
+	var cand = [];
+	for (var x = 0; x < 15; x++) for (var y = 0; y < 15; y++) {
+		var dx = Math.abs(x - 7); var dy = Math.abs(y - 7); var d = dx; if (dy > d) d = dy;
+		if (d >= 3 && d <= 5 && grid[x][y] != null) cand.push([x, y]);
+	}
+	if (cand.length == 0) { st.state = 3; return; }
+	var c = cand[Math.floor(eyeRnd() * cand.length)];
+	st.x = c[0]; st.y = c[1]; st.mc = grid[st.x][st.y];
+	st.clip = eyeMake(map._parent, 9000);
+	st.clip._x = map._x + st.mc._x; st.clip._y = map._y + st.mc._y;
+}
+function eyeReveal(g, st) {
+	var map = g["(KA"]; var blob = g["-,=)"];
+	var parent = map._parent;
+	var fog = parent.createEmptyMovieClip("ktFog", 8990);
+	fog.copy = fog.attachMovie("]*u;C", "copy", 1);
+	fog.circ = fog.createEmptyMovieClip("circ", 2);
+	eyeDisc(fog.circ, 0, 0, 10, 0xff00ff, 100);
+	fog.circ._x = st.clip._x; fog.circ._y = st.clip._y;
+	fog.circ._xscale = 0; fog.circ._yscale = 0;
+	st.fog = fog;
+	if (blob != undefined) blob["-iB="]._visible = false;
+	map.setMask(fog);
+	st.state = 1; st.t = 0; st.r = 0;
+}
+function eyeSync(st, blob) {
+	var root = blob["-iB="]; var cp = st.fog.copy;
+	cp._x = root._x; cp._y = root._y; cp._xscale = root._xscale; cp._yscale = root._yscale;
+	cp._rotation = root._rotation;
+}
+function eyeUpdate(g) {
+	var st = g.__ktEye;
+	if (st == undefined) { eyeInit(g); st = g.__ktEye; }
+	if (st.state == 3) return;
+	var blob = g["-,=)"];
+	if (st.state == 0) {
+		var e = st.clip;
+		var cell = g[";AH0"][st.x][st.y];
+		if (cell == null || cell == undefined) { eyeReveal(g, st); return; }
+		// suit la bulle (rétrécit quand elle éclate)
+		e._x = g["(KA"]._x + cell._x; e._y = g["(KA"]._y + cell._y;
+		st.t++;
+		var pulse = 100 + Math.sin(st.t * 0.15) * 6;
+		e._xscale = cell._xscale * pulse / 100; e._yscale = cell._yscale * pulse / 100;
+		e.halo._alpha = 60 + Math.sin(st.t * 0.15) * 40;
+		// la pupille regarde la souris
+		var mx = e._xmouse; var my = e._ymouse; var dd = Math.sqrt(mx * mx + my * my);
+		if (dd > 0.01) { var k = 2.6; if (dd < 20) k = 2.6 * dd / 20; e.ball.iris._x = mx / dd * k; e.ball.iris._y = my / dd * k * 0.7; }
+		// clignement de temps en temps
+		st.blink--;
+		if (st.blink <= 0) st.blink = 90 + Math.floor(eyeRnd() * 120);
+		var lb = 0; if (st.blink < 8) { lb = st.blink; if (lb > 4) lb = 8 - lb; lb = lb * 25; }
+		e.lid._yscale = lb;
+		return;
+	}
+	if (st.state == 1 || st.state == 2) {
+		if (g["=kIA"] == 9) {
+			// fin de partie : la gelée redevient le masque (animation de fermeture d'origine)
+			blob["-iB="]._visible = true;
+			g["(KA"].setMask(blob["-iB="]);
+			st.fog.removeMovieClip(); st.clip.removeMovieClip();
+			st.state = 3; return;
+		}
+		eyeSync(st, blob);
+	}
+	if (st.state == 1) {
+		st.t++;
+		// l'œil s'ouvre en grand et s'efface
+		st.clip._xscale = 100 + st.t * 10; st.clip._yscale = st.clip._xscale;
+		st.clip._alpha = 100 - st.t * 5;
+		if (st.clip._alpha <= 0) st.clip._visible = false;
+		// le cercle grandit (ralentit à la fin) jusqu'à couvrir tout le plateau
+		st.r = st.r + (46 - st.r) * 0.08 + 0.6;
+		st.fog.circ._xscale = st.r * 100; st.fog.circ._yscale = st.r * 100;
+		if (st.r >= 45) { st.clip._visible = false; st.state = 2; }
+	}
+}
+function installEye() {
+	var G = findClass("44{N");
+	if (G == undefined || G.prototype.__ktEyeMain != undefined) return;
+	var p = G.prototype;
+	// enchaîné sur la méthode courante (d'autres modes peuvent aussi envelopper main)
+	p.__ktEyeMain = p["0D 6"];
+	p["0D 6"] = function() {
+		var r = this.__ktEyeMain.apply(this, arguments);
+		eyeUpdate(this);
+		return r;
+	};
 }
 
 function flushSounds() {

@@ -1867,6 +1867,7 @@
     "height": 320,
     "scale": 2,
     "base": "games/kk-opalus2/",
+    "replay": true,
     "flashvars": {
      "swf": "temple.swf",
      "gid": "kk-opalus2",
@@ -1884,6 +1885,14 @@
       "desc": "Une bulle noire cachée dans la grille est une bombe : si elle tombe, elle fait exploser toutes les bulles de sa chute sur 3 colonnes.",
       "flashvars": {
        "mode": "bombe"
+      }
+     },
+     {
+      "id": "oeil",
+      "label": "Bulle à œil",
+      "desc": "Une bulle cachée dans le brouillard porte un œil : attrapez-la (éclatée ou tombée) pour lever le brouillard jusqu'à la fin de la partie.",
+      "flashvars": {
+       "mode": "oeil"
       }
      }
     ],

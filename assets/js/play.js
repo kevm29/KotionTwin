@@ -329,9 +329,18 @@ function notYet(stage, g) {
       el('a', { class: 'btn ghost', href: collectionUrl(g.collection) }, 'Voir les autres jeux ', g.collectionName ? `de ${g.collectionName}` : ''))));
 }
 
-async function start(g) {
+let seed = 0; // graine de la partie en cours (entry.replay : bouton « Même partie »)
+async function start(g, sameSeed) {
   const stage = $('stage');
-  const e = withMode(g);
+  let e = withMode(g);
+  // Jeux qui acceptent une graine (FlashVar seed, loader KadoKado) : nouvelle graine à chaque
+  // « Recommencer », la même pour « Même partie ». Le loader signale la graine de chaque
+  // partie (y compris après « Cliquez pour rejouer ») par ktSeed(graine).
+  if (e.replay) {
+    seed = sameSeed && seed ? seed : 1 + Math.floor(Math.random() * 2147483645);
+    e = { ...e, flashvars: { ...(e.flashvars || {}), seed: String(seed) } };
+    window.ktSeed = s => { if (Number(s) > 0) seed = Number(s); };
+  }
   ctl?.abort();
   ctl = new AbortController();
   const sig = { signal: ctl.signal };
@@ -393,6 +402,8 @@ async function start(g) {
   };
 
   $('restart').onclick = () => { window.KotionTwin?.flushProgress?.(); start(g); };
+  $('replay-same').hidden = !e.replay;
+  $('replay-same').onclick = () => { window.KotionTwin?.flushProgress?.(); start(g, true); };
 
   currentNode = node;
   setPad ||= bindPad(() => currentNode);
