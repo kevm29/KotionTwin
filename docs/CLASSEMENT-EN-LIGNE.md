@@ -15,6 +15,7 @@ create table public.scores (
   game text not null check (game ~ '^[a-z0-9-]{1,64}$'),
   pseudo text not null check (char_length(pseudo) between 2 and 16),
   score bigint not null check (score >= 0 and score < 1000000000000),
+  seed bigint check (seed between 1 and 2147483646),
   created_at timestamptz not null default now()
 );
 create index scores_game_score on public.scores (game, score desc);
@@ -25,6 +26,20 @@ create policy "ajout public" on public.scores for insert to anon with check (tru
 
 3. Recopier dans `data/online.json` l'URL du projet (`https://xxxx.supabase.co`) et la clé publique (**publishable**, `sb_publishable_…`, ou l'ancienne clé **anon public**)
    (Project Settings › API). Ne jamais y mettre la clé `service_role`.
+
+## Graine des parties (colonne `seed`)
+
+Les jeux qui rejouent une partie à l'identique (`entry.replay`, ex. Opalus 2) envoient aussi la graine de la partie :
+dans le classement, le survol d'un score affiche sa graine, ▶ lance la même partie et 🔗 copie son lien
+(`play.html?g=<id>&mode=<mode>&seed=<graine>`). Pour une table créée avant cette colonne, exécuter une fois
+dans **SQL Editor** :
+
+```sql
+alter table public.scores add column if not exists seed bigint check (seed between 1 and 2147483646);
+notify pgrst, 'reload schema';
+```
+
+Sans cette colonne, les scores s'envoient et s'affichent toujours, mais sans graine (le site le détecte tout seul).
 
 ## Limites
 

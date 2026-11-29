@@ -428,3 +428,27 @@ kbd { background: var(--bg2); border: 1px solid var(--line); border-bottom-width
 .mode-btn[aria-checked="true"] { background: #ffd966; color: #2a1d00; }
 .mode-btn:focus-visible { outline: 3px solid #fff; outline-offset: 2px; }
 .launch .mode-desc { min-height: 2.6em; max-width: 36ch; opacity: 1; }
+
+/* Graine de la partie (g.entry.replay) : panneau sous le jeu, champ du lancement, scores rejouables */
+.seed-panel { margin: 10px 0 0; padding: 12px 14px; border-radius: var(--radius); background: var(--surface); border: 1px solid var(--line); display: grid; gap: 8px; }
+.seed-panel p { margin: 0; display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.seed-cur { font-family: var(--font-title); font-size: 1.15rem; user-select: all; }
+.tool.small-tool { height: 34px; padding: 0 10px; font-size: .85rem; }
+.seed-form { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.seed-form label { font-weight: 700; }
+.seed-form input, .launch-seed input { width: 14ch; height: 40px; padding: 0 12px; border-radius: 12px; border: 1px solid var(--line); background: var(--bg2); color: var(--text); font: inherit; font-weight: 700; }
+.seed-form input[aria-invalid="true"], .launch-seed input[aria-invalid="true"] { border-color: #ff6b6b; }
+.seed-form .error { flex-basis: 100%; margin: 0; }
+.launch-seed { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 8px; }
+.launch-seed label { font-family: var(--font-title); font-weight: 600; }
+.launch-seed input { background: rgba(255,255,255,.95); color: #1e1a33; border-color: transparent; }
+.launch-seed p { flex-basis: 100%; }
+.launch-seed .error { margin: 0; }
+.scores li.has-seed { grid-template-columns: 2.2em 1fr auto auto; }
+.seed-acts { display: inline-flex; align-items: center; gap: 4px; }
+.seed-num { color: var(--muted); font-weight: 700; display: none; }
+.seed-act { width: 30px; height: 30px; border-radius: 8px; border: 1px solid var(--line); background: var(--surface); color: var(--text); cursor: pointer; font-size: .85rem; opacity: .35; }
+.seed-act:hover, .seed-act:focus-visible { border-color: var(--accent); opacity: 1; }
+.scores li.has-seed:hover .seed-act, .scores li.has-seed:focus-within .seed-act { opacity: 1; }
+.scores li.has-seed:hover .seed-num, .scores li.has-seed:focus-within .seed-num { display: inline; }
+@media (pointer: coarse) { .seed-act { opacity: 1; width: 36px; height: 36px; } }
