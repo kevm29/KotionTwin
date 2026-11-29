@@ -1867,6 +1867,7 @@
     "height": 320,
     "scale": 2,
     "base": "games/kk-opalus2/",
+    "replay": true,
     "flashvars": {
      "swf": "temple.swf",
      "gid": "kk-opalus2",

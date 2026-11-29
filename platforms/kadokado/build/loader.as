@@ -5,6 +5,7 @@
 // FlashVars : swf  = chemin du jeu (relatif à la base Ruffle), défaut "game.swf"
 //             gid  = identifiant du jeu (clé du record dans le SharedObject)
 //             attach = nom d'export du clip de code ("90D*" pour les jeux Haxe obfusqués)
+//             seed = graine du hasard (rejouer la même partie, voir « graine » plus bas)
 //
 // Les SWF KadoKado sont obfusqués par un hachage déterministe commun à tous les jeux :
 //   KKApi=";ndCG"  Manager="980Sb"  init="}-B2"  main="0D 6"
@@ -22,6 +23,39 @@ var rt = null;
 if (MT) rt = _root.attachMovie("}ND*9", "mtrt", 5);
 
 var W = 300; var H = 300; var BAR = 20;
+
+// ------------------------------------------------------------------ graine (rejouer la même partie)
+// FlashVar seed : le hasard du jeu (Std.random du runtime MT, Math.random) suit une suite
+// pseudo-aléatoire fixée par la graine (Park-Miller), donc la même graine redonne les mêmes
+// bulles. Deux suites séparées : celle de Std.random (tirage des bulles) ne dépend pas des
+// effets visuels qui appellent Math.random. Sans seed, comportement d'origine.
+// « Cliquez pour rejouer » tire une nouvelle graine et la signale à la page : ktSeed(graine).
+var SEED = Number(_root.seed); if (isNaN(SEED) || SEED < 1) SEED = 0;
+var rndA = 1; var rndB = 1; var rndC = 1;
+var mathRandom = Math.random;
+function pmNext(s) { return (s * 16807) % 2147483647; }
+function seededStd(n) { rndA = pmNext(rndA); return Math.floor((rndA - 1) / 2147483646 * n); }
+function seededMath() { rndB = pmNext(rndB); return (rndB - 1) / 2147483646; }
+// ktRandom() : tirage réservé aux ajouts KotionTwin (modes de jeu…), suite séparée, à utiliser
+// à la place de Math.random pour qu'une partie rejouée avec la même graine reste identique.
+function ktRandom() {
+	if (SEED == 0) return mathRandom();
+	rndC = pmNext(rndC); return (rndC - 1) / 2147483646;
+}
+function applySeed() {
+	if (SEED == 0) return;
+	rndA = SEED % 2147483646 + 1;
+	rndB = (SEED * 48271) % 2147483646 + 1;
+	rndC = (SEED * 69621) % 2147483646 + 1;
+	Math.random = seededMath;
+	// Std ("3Wt") est posé par le runtime MT sur le clip de code (portée du jeu) ou dans _global
+	var holders = [codeClip, gameClip, rt, _global];
+	for (var i = 0; i < holders.length; i++) {
+		var std = holders[i]["3Wt"];
+		if (std != undefined && std != null) std.random = seededStd;
+	}
+	if (flash.external.ExternalInterface.available) flash.external.ExternalInterface.call("ktSeed", SEED);
+}
 
 var score = 0;
 var best = 0;
@@ -167,6 +201,7 @@ function start() {
 		if (c == undefined) c = mc.attachMovie("code", "_c", 10);
 		if (c != undefined) { c.gotoAndStop(1); codeClip = c; } else codeClip = mc;
 		if (MT && rt != null) rt["}-B2"].apply(rt, [codeClip]);
+		applySeed();
 		waiting = 1;
 	};
 	lis.onLoadError = function(mc, err) { tBest.text = "Erreur de chargement : " + SWF; };
@@ -174,6 +209,7 @@ function start() {
 	mcl.loadClip(SWF, gameClip);
 }
 function restart() {
+	if (SEED != 0) { Math.random = mathRandom; SEED = Math.floor(mathRandom() * 2147483645) + 1; }
 	_root.overlay.removeMovieClip();
 	_root.game.removeMovieClip();
 	_root.gmask.removeMovieClip();

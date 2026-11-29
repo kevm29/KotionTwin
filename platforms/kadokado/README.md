@@ -23,6 +23,7 @@ FlashVars :
 | `gid`    | identifiant du jeu, clé du record local |
 | `attach` | nom d'export du clip de code (défaut `90D*`, repli `code`) |
 | `mt`     | `1` pour les anciens jeux MotionTypes : installe le runtime MT d'origine |
+| `seed`   | graine du hasard (entier ≥ 1) : `Std.random` du runtime MT et `Math.random` suivent une suite fixe, donc la même graine redonne la même partie. Le loader signale la graine de chaque partie par `ExternalInterface.call("ktSeed", graine)` et fournit `ktRandom()` (suite dédiée aux ajouts KotionTwin, modes de jeu…). Côté site, `"replay": true` dans `entry` affiche le bouton « Même partie » (Opalus 2). |
 
 ## Fonctionnement
 
