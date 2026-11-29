@@ -419,3 +419,13 @@ kbd { background: var(--bg2); border: 1px solid var(--line); border-bottom-width
 @media (forced-colors: active) {
   .badge, .seg-btn[aria-pressed="true"], .chip[aria-pressed="true"] { border: 1px solid CanvasText; }
 }
+
+/* Choix du mode de jeu sur l'écran de lancement (g.entry.modes) */
+.mode-pick { display: grid; justify-items: center; gap: 8px; width: min(420px, 86vw); }
+.mode-row { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; padding: 4px; border-radius: 14px; background: rgba(10, 8, 24, .6); border: 1px solid rgba(255,255,255,.25); }
+.mode-btn { min-height: 40px; padding: 0 16px; border: 0; border-radius: 10px; background: transparent; color: #fff; font: 600 1rem var(--font-title); cursor: pointer; }
+.mode-btn:hover { background: rgba(255,255,255,.12); }
+.mode-btn[aria-checked="true"] { background: #ffd966; color: #2a1d00; }
+.mode-btn:focus-visible { outline: 3px solid #fff; outline-offset: 2px; }
+.launch .mode-desc { min-height: 2.6em; max-width: 36ch; opacity: 1; }
+.mode-tag { margin-left: 6px; padding: 1px 7px; border-radius: 999px; background: var(--surface-hi); border: 1px solid var(--line); font-size: .75rem; color: var(--muted); white-space: nowrap; }

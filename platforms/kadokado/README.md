@@ -23,6 +23,7 @@ FlashVars :
 | `gid`    | identifiant du jeu, clé du record local |
 | `attach` | nom d'export du clip de code (défaut `90D*`, repli `code`) |
 | `mt`     | `1` pour les anciens jeux MotionTypes : installe le runtime MT d'origine |
+| `mode`   | mode de jeu ajouté par KotionTwin (vide = jeu d'origine), choisi sur la page du jeu via `entry.modes` |
 
 ## Fonctionnement
 
@@ -64,6 +65,15 @@ avec deux curseurs de volume (bruitages, musique) sous le jeu.
 | Opalus 2 | `44{N.prototype["88rS("]` (une bulle éclate en débris) | `bulles`, 1 à 4 selon le nombre de bulles éclatées dans la même frame (1-3, 4-6, 7-11, 12+) |
 | Opalus 2 | `638J.prototype[" 1qEn"]` (le cadre recalcule sa taille) | `gelee` quand le cadre grandit (aucun fichier pour l'instant) |
 | Alchimie | `4FAK.prototype["5aiB)("]` (passage de l'état 0 à 1 de l'élément cible d'une fusion) | `element`, 1 à 12 selon le type fusionné |
+
+## Modes de jeu ajoutés
+
+La page du jeu propose les modes décrits dans `entry.modes` de `data/games.json` sur l'écran de
+lancement ; les `flashvars` du mode choisi s'ajoutent à celles de l'entrée (FlashVar `mode`).
+
+| jeu | mode | effet |
+|---|---|---|
+| Opalus 2 | `bombe` | une bulle noire à mèche est cachée au hasard dans la grille (jamais au bord ni près du départ). Elle ne se clique pas et n'éclate pas en chaîne ; si elle se retrouve isolée et tombe, elle détruit rangée après rangée toutes les bulles de sa chute sur 3 colonnes (750 points chacune), puis les bulles laissées isolées tombent à leur tour. Crochets sur `Game.initSel`, `Game.initStep` et `Game.main` (noms obfusqués dans `build/loader.as`). |
 
 ## Reconstruire
 

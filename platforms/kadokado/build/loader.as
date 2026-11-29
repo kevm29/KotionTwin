@@ -18,6 +18,8 @@ var ATTACH = _root.attach; if (ATTACH == undefined || ATTACH == "") ATTACH = "90
 // était fournie par le loader d'origine (sprite exporté "}ND*9", fonction "}-B2"(clip)).
 // build.sh réinjecte ce DoAction d'origine (mt_runtime.bin) dans loader.swf.
 var MT = _root.mt == "1";
+// Mode de jeu ajouté par KotionTwin (choisi sur la page du jeu, entry.modes) ; vide = mode classique.
+var MODE = _root.mode; if (MODE == undefined) MODE = "";
 var rt = null;
 if (MT) rt = _root.attachMovie("}ND*9", "mtrt", 5);
 
@@ -152,7 +154,7 @@ function managerMain(m) {
 }
 
 function start() {
-	waiting = 0; pops = 0; growDelay = 0; score = 0; over = false; overTimer = 0; lastShown = -1; manager = null; codeClip = null;
+	waiting = 0; pops = 0; growDelay = 0; bombs = []; falling = []; score = 0; over = false; overTimer = 0; lastShown = -1; manager = null; codeClip = null;
 	showScore();
 	var holder = _root.createEmptyMovieClip("game", 10);
 	var msk = _root.createEmptyMovieClip("gmask", 11);
@@ -221,6 +223,7 @@ function installHooks() {
 			};
 		}
 	}
+	if (GID == "kk-opalus2" && MODE == "bombe") installBombHooks(findClass("44{N"));
 	if (GID == "kk-alchimie") {
 		// Element ("4FAK").update ("5aiB)(") : état 0 = les éléments blanchissent, puis éclatent
 		// en étincelles et l'élément cible passe à l'état 1 : c'est l'instant de la transformation.
@@ -238,6 +241,175 @@ function installHooks() {
 		}
 	}
 }
+// ------------------------------------------------------------------ Opalus 2 : mode « bulle bombe »
+// FlashVar mode=bombe. Une bulle noire (une bombe à mèche) est cachée au hasard dans la grille,
+// sous le brouillard. On ne peut ni la cliquer ni la faire éclater par réaction en chaîne :
+// elle ne part que si elle se retrouve isolée et tombe. En tombant, elle fait exploser toutes
+// les bulles de sa trajectoire sur 3 colonnes (la sienne et ses deux voisines), rangée après
+// rangée, et chaque bulle détruite rapporte les points d'une bulle éclatée. Les bulles que
+// l'explosion laisse isolées tombent à leur tour.
+// Noms obfusqués (Game = "44{N", Cs = "*r") retrouvés en alignant swf/code.swf et temple.swf
+// avec src/kk-legacy/pairmap.py :
+//   Game : initSel "-o=3,", initStep "5Hy6b", main "0D 6", blast "88rS(", free "4AH-",
+//          grid ";AH0", sel "-NJ", step "=kIA", timer "2VhU6", fList "17dU+", dList " eo6*",
+//          dm "32", gdm "(W3", blob "-,=)" (Blob.updateSize " 1qEn")
+//   bulle : flDead "{j)l" ; Part : x "((", y ")(", root "-iB=", weight "(KpGn" ; {x,y} : "((" / ")("
+//   Cs : SIZE "-Wa[", GRID_MAX "}lo41(", mch "*OA", SCORE_BALL "0,cN[", game "+-(0"
+var bombs = [];      // bombes encore dans la grille : {x, y, mc}
+var falling = [];    // bombes en train de tomber : {p, x, row, hit}
+function rnd() {
+	// tirage dédié aux ajouts KotionTwin (graine de « Même partie » quand elle existe)
+	if (typeof(ktRandom) == "function") return ktRandom();
+	return Math.random();
+}
+function circle(mc, x, y, r) {
+	var k = 0.4142 * r; var d = 0.7071 * r;
+	mc.moveTo(x + r, y);
+	mc.curveTo(x + r, y + k, x + d, y + d); mc.curveTo(x + k, y + r, x, y + r);
+	mc.curveTo(x - k, y + r, x - d, y + d); mc.curveTo(x - r, y + k, x - r, y);
+	mc.curveTo(x - r, y - k, x - d, y - d); mc.curveTo(x - k, y - r, x, y - r);
+	mc.curveTo(x + k, y - r, x + d, y - d); mc.curveTo(x + r, y - k, x + r, y);
+}
+// Dessine la bombe par-dessus la bulle (le clip de la bulle est centré sur sa case de 20 px).
+function drawBomb(mc) {
+	var b = mc.createEmptyMovieClip("ktBomb", 100);
+	b.beginFill(0x000000, 100); circle(b, 0, 0, 10); b.endFill();
+	b.beginGradientFill("radial", [0x8a8aa0, 0x2a2a36, 0x050508], [100, 100, 100], [0, 110, 255],
+		{matrixType: "box", x: -13, y: -13, w: 22, h: 22, r: 0});
+	circle(b, 0, 1, 8.6); b.endFill();
+	b.beginFill(0x5a5a68, 100);
+	b.moveTo(-3, -6.5); b.lineTo(3, -6.5); b.lineTo(3, -9.5); b.lineTo(-3, -9.5); b.lineTo(-3, -6.5);
+	b.endFill();
+	b.lineStyle(1.6, 0xd9b26a, 100); b.moveTo(0, -9.5); b.curveTo(1, -13, 5, -12.5);
+	b.lineStyle();
+	var s = b.createEmptyMovieClip("spark", 1);
+	s.beginFill(0xff8a1c, 100); circle(s, 0, 0, 2.6); s.endFill();
+	s.beginFill(0xfff2a0, 100); circle(s, 0, 0, 1.2); s.endFill();
+	s._x = 5; s._y = -12.5;
+	return b;
+}
+function flicker(b) {
+	if (b == undefined) return;
+	var s = b.spark; var k = 60 + rndFx() * 70;
+	s._xscale = k; s._yscale = k; s._alpha = 55 + rndFx() * 45;
+}
+function rndFx() { return Math.random(); } // effet visuel seulement
+function placeBomb(g) {
+	var C = findClass("*r");
+	var N = C["}lo41("]; var mid = Math.floor(N * 0.5);
+	var grid = g[";AH0"];
+	for (var t = 0; t < 300; t++) {
+		// jamais au bord (une bulle du bord ne tombe jamais) ni à côté de la zone de départ ;
+		// assez haut pour qu'il reste des bulles sous elle
+		var x = 1 + Math.floor(rnd() * (N - 2));
+		var y = 1 + Math.floor(rnd() * (N - 5));
+		if (Math.abs(x - mid) <= 1 && Math.abs(y - mid) <= 1) continue;
+		var mc = grid[x][y];
+		if (mc == undefined || mc == null) continue;
+		mc["{j)l"] = true; // flDead : ignorée par les réactions en chaîne
+		drawBomb(mc);
+		bombs.push({x: x, y: y, mc: mc});
+		return;
+	}
+}
+// La bombe n'est pas une couleur jouable : on la retire des groupes proposés au clic.
+function unselectBombs(g) {
+	for (var i = 0; i < bombs.length; i++) {
+		var b = bombs[i]; var mc = b.mc;
+		if (g[";AH0"][b.x][b.y] != mc) continue;
+		mc.onPress = null; mc.onRollOver = null; mc.onRollOut = null; mc.onDragOut = null;
+		mc.useHandCursor = false;
+		var l = g["-NJ"][mc._currentframe - 1];
+		for (var j = 0; j < l.length; j++) {
+			if (l[j]["(("] == b.x && l[j][")("] == b.y) { l.splice(j, 1); j--; }
+		}
+	}
+}
+// Après initStep(2) : la bombe a-t-elle été détachée de la grille pour tomber ?
+function catchFalling(g, n0) {
+	var C = findClass("*r"); var S = C["-Wa["];
+	var fl = g["17dU+"];
+	for (var i = bombs.length - 1; i >= 0; i--) {
+		var b = bombs[i];
+		if (g[";AH0"][b.x][b.y] == b.mc) continue;
+		bombs.splice(i, 1);
+		for (var k = n0; k < fl.length; k++) {
+			var p = fl[k];
+			if (Math.abs(p["(("] - (b.x + 0.5) * S) < 1 && Math.abs(p[")("] - (b.y + 0.5) * S) < 1) {
+				p["(KpGn"] = 0.6;
+				drawBomb(p["-iB="]);
+				falling.push({p: p, x: b.x, row: b.y - 1, hit: 0});
+				break;
+			}
+		}
+	}
+}
+function explodeBall(g, x, y, mc) {
+	var C = findClass("*r");
+	// les débris vont dans le clip du jeu (gdm) et non sous le masque : l'explosion se voit
+	// aussi dans le brouillard
+	var dm = g["32"]; g["32"] = g["(W3"];
+	g["88rS("](mc);
+	g["32"] = dm;
+	api.addScore(C["0,cN["]);
+	g["4AH-"](x, y);
+}
+function updateFalling(g) {
+	var C = findClass("*r");
+	var S = C["-Wa["]; var N = C["}lo41("];
+	var grid = g[";AH0"];
+	for (var i = falling.length - 1; i >= 0; i--) {
+		var f = falling[i]; var p = f.p;
+		flicker(p["-iB="].ktBomb);
+		var row = Math.floor(p[")("] / S);
+		if (row > N - 1) row = N - 1;
+		while (f.row < row) {
+			f.row = f.row + 1;
+			for (var cx = f.x - 1; cx <= f.x + 1; cx++) {
+				if (cx < 0 || cx >= N) continue;
+				var mc = grid[cx][f.row];
+				if (mc != undefined && mc != null) { explodeBall(g, cx, f.row, mc); f.hit = f.hit + 1; }
+			}
+		}
+		if (f.row >= N - 1) {
+			falling.splice(i, 1);
+			if (f.hit > 0) {
+				g["-,=)"][" 1qEn"]();
+				// les bulles laissées isolées par l'explosion tombent à leur tour
+				if (falling.length == 0 && g["=kIA"] == 2) { g[" eo6*"] = [0]; g["5Hy6b"](2); }
+			}
+		}
+	}
+}
+function installBombHooks(G) {
+	if (G == undefined || G.prototype.__ktBombSel != undefined) return;
+	var p = G.prototype;
+	p.__ktBombSel = p["-o=3,"];
+	p["-o=3,"] = function() { var r = this.__ktBombSel.apply(this, arguments); unselectBombs(this); return r; };
+	p.__ktBombStep = p["5Hy6b"];
+	p["5Hy6b"] = function(s) {
+		var n0 = this["17dU+"].length;
+		var r = this.__ktBombStep.apply(this, arguments);
+		if (s == 2 && bombs.length > 0) catchFalling(this, n0);
+		return r;
+	};
+	p.__ktBombMain = p["0D 6"];
+	p["0D 6"] = function() {
+		// tant que la bombe tombe, la partie attend (pas de nouveau choix ni de fin de partie)
+		if (falling.length > 0 && this["=kIA"] == 2 && this["2VhU6"] < 2) this["2VhU6"] = 2;
+		var r = this.__ktBombMain.apply(this, arguments);
+		for (var i = 0; i < bombs.length; i++) flicker(bombs[i].mc.ktBomb);
+		if (falling.length > 0) updateFalling(this);
+		return r;
+	};
+}
+function startBombMode() {
+	var C = findClass("*r");
+	if (C == undefined) return;
+	var g = C["+-(0"];
+	if (g != undefined && g != null) placeBomb(g);
+}
+
 function flushSounds() {
 	if (pops > 0) {
 		// 4 sons de plus en plus fournis selon le nombre de bulles éclatées ensemble
@@ -260,7 +432,9 @@ _root.onEnterFrame = function() {
 		// le code du clip attaché s'exécute à la fin de la frame : on attend que Manager existe
 		var m = findManager();
 		if (m != undefined && m != null) {
-			waiting = 0; manager = m; managerInit(manager, codeClip); installHooks(); notify("start");
+			waiting = 0; manager = m; managerInit(manager, codeClip); installHooks();
+			if (GID == "kk-opalus2" && MODE == "bombe") startBombMode();
+			notify("start");
 		} else {
 			waiting++;
 			if (waiting > 200) { waiting = 0; tBest.text = "Manager introuvable"; notify("nomanager"); }

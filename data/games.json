@@ -41,7 +41,7 @@
    "tech": "MotionTypes/AS → Flash 6-8 (AVM1)",
    "plan": "ruffle-shim",
    "status": "jouable",
-   "notes": "SWF d'origine (MotionTypes, Flash 8) lancé par le loader KadoKado de KotionTwin, qui simule KKApi (score et record en local) et réinjecte la bibliothèque d'exécution MotionTypes du loader d'origine. Images vérifiées (toutes décodables et non vides). Le jeu n'avait ni musique ni bruitage à l'origine. Testé en partie automatique sans erreur ; la fin de partie n'a pas été atteinte par le test aléatoire.",
+   "notes": "SWF d'origine (MotionTypes, Flash 8) lancé par le loader KadoKado de KotionTwin, qui simule KKApi (score et record en local) et réinjecte la bibliothèque d'exécution MotionTypes du loader d'origine. Images vérifiées (toutes décodables et non vides). Le jeu n'avait ni musique ni bruitage à l'origine. Testé en partie automatique sans erreur ; la fin de partie n'a pas été atteinte par le test aléatoire. Mode « Bulle bombe » ajouté par KotionTwin : une bulle noire cachée dans la grille explose tout ce qu'elle traverse sur 3 colonnes si elle tombe.",
    "stats": {
     "swf": 2,
     "hx": 0,
@@ -80,7 +80,7 @@
    "tech": "MotionTypes/AS → Flash 6-8 (AVM1)",
    "plan": "ruffle-shim",
    "status": "jouable",
-   "notes": "SWF d'origine (MotionTypes, Flash 8) lancé par le loader KadoKado de KotionTwin, qui simule KKApi (score et record en local) et réinjecte la bibliothèque d'exécution MotionTypes du loader d'origine. Images vérifiées (toutes décodables et non vides). Le jeu n'avait ni musique ni bruitage à l'origine : KotionTwin ajoute un son par élément au moment de la transformation (ElevenLabs) et trois musiques d'ambiance enchaînées au hasard (Suno). Testé en partie automatique sans erreur ; la fin de partie n'a pas été atteinte par le test aléatoire.",
+   "notes": "SWF d'origine (MotionTypes, Flash 8) lancé par le loader KadoKado de KotionTwin, qui simule KKApi (score et record en local) et réinjecte la bibliothèque d'exécution MotionTypes du loader d'origine. Images vérifiées (toutes décodables et non vides). Le jeu n'avait ni musique ni bruitage à l'origine : KotionTwin ajoute un son par élément au moment de la transformation (ElevenLabs) et trois musiques d'ambiance enchaînées au hasard (Suno). Testé en partie automatique sans erreur ; la fin de partie n'a pas été atteinte par le test aléatoire. Mode « Bulle bombe » ajouté par KotionTwin : une bulle noire cachée dans la grille explose tout ce qu'elle traverse sur 3 colonnes si elle tombe.",
    "stats": {
     "swf": 3,
     "hx": 0,
@@ -273,7 +273,7 @@
    "tech": "MotionTypes/AS → Flash 6-8 (AVM1)",
    "plan": "ruffle-shim",
    "status": "jouable",
-   "notes": "SWF d'origine (MotionTypes, Flash 8) lancé par le loader KadoKado de KotionTwin, qui simule KKApi (score et record en local) et réinjecte la bibliothèque d'exécution MotionTypes du loader d'origine. Images vérifiées (toutes décodables et non vides). Le jeu n'avait ni musique ni bruitage à l'origine. Testé en partie automatique sans erreur ; la fin de partie n'a pas été atteinte par le test aléatoire.",
+   "notes": "SWF d'origine (MotionTypes, Flash 8) lancé par le loader KadoKado de KotionTwin, qui simule KKApi (score et record en local) et réinjecte la bibliothèque d'exécution MotionTypes du loader d'origine. Images vérifiées (toutes décodables et non vides). Le jeu n'avait ni musique ni bruitage à l'origine. Testé en partie automatique sans erreur ; la fin de partie n'a pas été atteinte par le test aléatoire. Mode « Bulle bombe » ajouté par KotionTwin : une bulle noire cachée dans la grille explose tout ce qu'elle traverse sur 3 colonnes si elle tombe.",
    "stats": {
     "swf": 2,
     "hx": 0,
@@ -596,7 +596,7 @@
    "tech": "MotionTypes/AS → Flash 6-8 (AVM1)",
    "plan": "ruffle-shim",
    "status": "jouable",
-   "notes": "SWF d'origine (MotionTypes, Flash 8) lancé par le loader KadoKado de KotionTwin, qui simule KKApi (score et record en local) et réinjecte la bibliothèque d'exécution MotionTypes du loader d'origine. Images vérifiées (toutes décodables et non vides). Le jeu n'avait ni musique ni bruitage à l'origine. Testé en partie automatique sans erreur ; la fin de partie n'a pas été atteinte par le test aléatoire. Le niveau est généré au démarrage, ce qui peut prendre quelques secondes.",
+   "notes": "SWF d'origine (MotionTypes, Flash 8) lancé par le loader KadoKado de KotionTwin, qui simule KKApi (score et record en local) et réinjecte la bibliothèque d'exécution MotionTypes du loader d'origine. Images vérifiées (toutes décodables et non vides). Le jeu n'avait ni musique ni bruitage à l'origine. Testé en partie automatique sans erreur ; la fin de partie n'a pas été atteinte par le test aléatoire. Mode « Bulle bombe » ajouté par KotionTwin : une bulle noire cachée dans la grille explose tout ce qu'elle traverse sur 3 colonnes si elle tombe. Le niveau est généré au démarrage, ce qui peut prendre quelques secondes.",
    "stats": {
     "swf": 2,
     "hx": 0,
@@ -980,7 +980,7 @@
    "tech": "MotionTypes/AS → Flash 6-8 (AVM1)",
    "plan": "ruffle-shim",
    "status": "jouable",
-   "notes": "SWF d'origine (MotionTypes, Flash 8) lancé par le loader KadoKado de KotionTwin, qui simule KKApi (score et record en local) et réinjecte la bibliothèque d'exécution MotionTypes du loader d'origine. Images vérifiées (toutes décodables et non vides). Le jeu n'avait ni musique ni bruitage à l'origine. Testé en partie automatique sans erreur ; la fin de partie n'a pas été atteinte par le test aléatoire.",
+   "notes": "SWF d'origine (MotionTypes, Flash 8) lancé par le loader KadoKado de KotionTwin, qui simule KKApi (score et record en local) et réinjecte la bibliothèque d'exécution MotionTypes du loader d'origine. Images vérifiées (toutes décodables et non vides). Le jeu n'avait ni musique ni bruitage à l'origine. Testé en partie automatique sans erreur ; la fin de partie n'a pas été atteinte par le test aléatoire. Mode « Bulle bombe » ajouté par KotionTwin : une bulle noire cachée dans la grille explose tout ce qu'elle traverse sur 3 colonnes si elle tombe.",
    "stats": {
     "swf": 2,
     "hx": 0,
@@ -1058,7 +1058,7 @@
    "tech": "MotionTypes/AS → Flash 6-8 (AVM1)",
    "plan": "ruffle-shim",
    "status": "jouable",
-   "notes": "SWF d'origine (MotionTypes, Flash 8) lancé par le loader KadoKado de KotionTwin, qui simule KKApi (score et record en local) et réinjecte la bibliothèque d'exécution MotionTypes du loader d'origine. Images vérifiées (toutes décodables et non vides). Le jeu n'avait ni musique ni bruitage à l'origine. Testé en partie automatique sans erreur ; la fin de partie n'a pas été atteinte par le test aléatoire.",
+   "notes": "SWF d'origine (MotionTypes, Flash 8) lancé par le loader KadoKado de KotionTwin, qui simule KKApi (score et record en local) et réinjecte la bibliothèque d'exécution MotionTypes du loader d'origine. Images vérifiées (toutes décodables et non vides). Le jeu n'avait ni musique ni bruitage à l'origine. Testé en partie automatique sans erreur ; la fin de partie n'a pas été atteinte par le test aléatoire. Mode « Bulle bombe » ajouté par KotionTwin : une bulle noire cachée dans la grille explose tout ce qu'elle traverse sur 3 colonnes si elle tombe.",
    "stats": {
     "swf": 2,
     "hx": 0,
@@ -1358,7 +1358,7 @@
    "tech": "MotionTypes/AS → Flash 6-8 (AVM1)",
    "plan": "ruffle-shim",
    "status": "jouable",
-   "notes": "SWF d'origine (MotionTypes, Flash 8) lancé par le loader KadoKado de KotionTwin, qui simule KKApi (score et record en local) et réinjecte la bibliothèque d'exécution MotionTypes du loader d'origine. Images vérifiées (toutes décodables et non vides). Le jeu n'avait ni musique ni bruitage à l'origine. Testé en partie automatique sans erreur ; la fin de partie n'a pas été atteinte par le test aléatoire. SWF final absent de l'archive : reconstruit depuis code.swf et gfx.swf (src/kk-kaskade).",
+   "notes": "SWF d'origine (MotionTypes, Flash 8) lancé par le loader KadoKado de KotionTwin, qui simule KKApi (score et record en local) et réinjecte la bibliothèque d'exécution MotionTypes du loader d'origine. Images vérifiées (toutes décodables et non vides). Le jeu n'avait ni musique ni bruitage à l'origine. Testé en partie automatique sans erreur ; la fin de partie n'a pas été atteinte par le test aléatoire. Mode « Bulle bombe » ajouté par KotionTwin : une bulle noire cachée dans la grille explose tout ce qu'elle traverse sur 3 colonnes si elle tombe. SWF final absent de l'archive : reconstruit depuis code.swf et gfx.swf (src/kk-kaskade).",
    "stats": {
     "swf": 2,
     "hx": 0,
@@ -1718,7 +1718,7 @@
    "tech": "MotionTypes/AS → Flash 6-8 (AVM1)",
    "plan": "ruffle-shim",
    "status": "jouable",
-   "notes": "SWF d'origine (MotionTypes, Flash 8) lancé par le loader KadoKado de KotionTwin, qui simule KKApi (score et record en local) et réinjecte la bibliothèque d'exécution MotionTypes du loader d'origine. Images vérifiées (toutes décodables et non vides). Le jeu n'avait ni musique ni bruitage à l'origine. Testé en partie automatique sans erreur ; la fin de partie n'a pas été atteinte par le test aléatoire.",
+   "notes": "SWF d'origine (MotionTypes, Flash 8) lancé par le loader KadoKado de KotionTwin, qui simule KKApi (score et record en local) et réinjecte la bibliothèque d'exécution MotionTypes du loader d'origine. Images vérifiées (toutes décodables et non vides). Le jeu n'avait ni musique ni bruitage à l'origine. Testé en partie automatique sans erreur ; la fin de partie n'a pas été atteinte par le test aléatoire. Mode « Bulle bombe » ajouté par KotionTwin : une bulle noire cachée dans la grille explose tout ce qu'elle traverse sur 3 colonnes si elle tombe.",
    "stats": {
     "swf": 3,
     "hx": 0,
@@ -1813,7 +1813,7 @@
    "tech": "MotionTypes/AS → Flash 6-8 (AVM1)",
    "plan": "ruffle-shim",
    "status": "jouable",
-   "notes": "SWF d'origine (MotionTypes, Flash 8) lancé par le loader KadoKado de KotionTwin, qui simule KKApi (score et record en local) et réinjecte la bibliothèque d'exécution MotionTypes du loader d'origine. Images vérifiées (toutes décodables et non vides). Le jeu n'avait ni musique ni bruitage à l'origine. Testé en partie automatique sans erreur ; la fin de partie n'a pas été atteinte par le test aléatoire.",
+   "notes": "SWF d'origine (MotionTypes, Flash 8) lancé par le loader KadoKado de KotionTwin, qui simule KKApi (score et record en local) et réinjecte la bibliothèque d'exécution MotionTypes du loader d'origine. Images vérifiées (toutes décodables et non vides). Le jeu n'avait ni musique ni bruitage à l'origine. Testé en partie automatique sans erreur ; la fin de partie n'a pas été atteinte par le test aléatoire. Mode « Bulle bombe » ajouté par KotionTwin : une bulle noire cachée dans la grille explose tout ce qu'elle traverse sur 3 colonnes si elle tombe.",
    "stats": {
     "swf": 3,
     "hx": 0,
@@ -1852,7 +1852,7 @@
    "tech": "MotionTypes/AS → Flash 6-8 (AVM1)",
    "plan": "ruffle-shim",
    "status": "jouable",
-   "notes": "SWF d'origine (MotionTypes, Flash 8) lancé par le loader KadoKado de KotionTwin, qui simule KKApi (score et record en local) et réinjecte la bibliothèque d'exécution MotionTypes du loader d'origine. Images vérifiées (toutes décodables et non vides). Le jeu n'avait ni musique ni bruitage à l'origine : KotionTwin ajoute un bruit de bulles qui éclatent (quatre variantes selon le nombre de bulles éclatées ensemble), créé avec ElevenLabs. Testé en partie automatique sans erreur ; la fin de partie n'a pas été atteinte par le test aléatoire.",
+   "notes": "SWF d'origine (MotionTypes, Flash 8) lancé par le loader KadoKado de KotionTwin, qui simule KKApi (score et record en local) et réinjecte la bibliothèque d'exécution MotionTypes du loader d'origine. Images vérifiées (toutes décodables et non vides). Le jeu n'avait ni musique ni bruitage à l'origine : KotionTwin ajoute un bruit de bulles qui éclatent (quatre variantes selon le nombre de bulles éclatées ensemble), créé avec ElevenLabs. Testé en partie automatique sans erreur ; la fin de partie n'a pas été atteinte par le test aléatoire. Mode « Bulle bombe » ajouté par KotionTwin : une bulle noire cachée dans la grille explose tout ce qu'elle traverse sur 3 colonnes si elle tombe.",
    "stats": {
     "swf": 3,
     "hx": 0,
@@ -1872,6 +1872,21 @@
      "gid": "kk-opalus2",
      "mt": "1"
     },
+    "modes": [
+     {
+      "id": "classique",
+      "label": "Classique",
+      "desc": "Le jeu d'origine."
+     },
+     {
+      "id": "bombe",
+      "label": "Bulle bombe",
+      "desc": "Une bulle noire cachée dans la grille est une bombe : si elle tombe, elle fait exploser toutes les bulles de sa chute sur 3 colonnes.",
+      "flashvars": {
+       "mode": "bombe"
+      }
+     }
+    ],
     "bgcolor": "#ffffff",
     "config": {
      "preferredRenderer": "wgpu-webgl"
@@ -2014,7 +2029,7 @@
    "tech": "MotionTypes/AS → Flash 6-8 (AVM1)",
    "plan": "ruffle-shim",
    "status": "jouable",
-   "notes": "SWF d'origine (MotionTypes, Flash 8) lancé par le loader KadoKado de KotionTwin, qui simule KKApi (score et record en local) et réinjecte la bibliothèque d'exécution MotionTypes du loader d'origine. Images vérifiées (toutes décodables et non vides). Le jeu n'avait ni musique ni bruitage à l'origine. Testé en partie automatique sans erreur ; la fin de partie n'a pas été atteinte par le test aléatoire.",
+   "notes": "SWF d'origine (MotionTypes, Flash 8) lancé par le loader KadoKado de KotionTwin, qui simule KKApi (score et record en local) et réinjecte la bibliothèque d'exécution MotionTypes du loader d'origine. Images vérifiées (toutes décodables et non vides). Le jeu n'avait ni musique ni bruitage à l'origine. Testé en partie automatique sans erreur ; la fin de partie n'a pas été atteinte par le test aléatoire. Mode « Bulle bombe » ajouté par KotionTwin : une bulle noire cachée dans la grille explose tout ce qu'elle traverse sur 3 colonnes si elle tombe.",
    "stats": {
     "swf": 4,
     "hx": 0,
@@ -2665,7 +2680,7 @@
    "tech": "MotionTypes/AS → Flash 6-8 (AVM1)",
    "plan": "ruffle-shim",
    "status": "jouable",
-   "notes": "SWF d'origine (MotionTypes, Flash 8) lancé par le loader KadoKado de KotionTwin, qui simule KKApi (score et record en local) et réinjecte la bibliothèque d'exécution MotionTypes du loader d'origine. Images vérifiées (toutes décodables et non vides). Le jeu n'avait ni musique ni bruitage à l'origine. Testé en partie automatique sans erreur ; la fin de partie n'a pas été atteinte par le test aléatoire.",
+   "notes": "SWF d'origine (MotionTypes, Flash 8) lancé par le loader KadoKado de KotionTwin, qui simule KKApi (score et record en local) et réinjecte la bibliothèque d'exécution MotionTypes du loader d'origine. Images vérifiées (toutes décodables et non vides). Le jeu n'avait ni musique ni bruitage à l'origine. Testé en partie automatique sans erreur ; la fin de partie n'a pas été atteinte par le test aléatoire. Mode « Bulle bombe » ajouté par KotionTwin : une bulle noire cachée dans la grille explose tout ce qu'elle traverse sur 3 colonnes si elle tombe.",
    "stats": {
     "swf": 2,
     "hx": 0,
@@ -2865,7 +2880,7 @@
    "tech": "MotionTypes/AS → Flash 6-8 (AVM1)",
    "plan": "ruffle-shim",
    "status": "jouable",
-   "notes": "SWF d'origine (MotionTypes, Flash 8) lancé par le loader KadoKado de KotionTwin, qui simule KKApi (score et record en local) et réinjecte la bibliothèque d'exécution MotionTypes du loader d'origine. Images vérifiées (toutes décodables et non vides). Le jeu n'avait ni musique ni bruitage à l'origine. Testé en partie automatique sans erreur ; la fin de partie n'a pas été atteinte par le test aléatoire.",
+   "notes": "SWF d'origine (MotionTypes, Flash 8) lancé par le loader KadoKado de KotionTwin, qui simule KKApi (score et record en local) et réinjecte la bibliothèque d'exécution MotionTypes du loader d'origine. Images vérifiées (toutes décodables et non vides). Le jeu n'avait ni musique ni bruitage à l'origine. Testé en partie automatique sans erreur ; la fin de partie n'a pas été atteinte par le test aléatoire. Mode « Bulle bombe » ajouté par KotionTwin : une bulle noire cachée dans la grille explose tout ce qu'elle traverse sur 3 colonnes si elle tombe.",
    "stats": {
     "swf": 2,
     "hx": 0,
