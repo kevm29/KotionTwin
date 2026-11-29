@@ -70,6 +70,8 @@ avec deux curseurs de volume (bruitages, musique) sous le jeu.
 
 La page du jeu propose les modes décrits dans `entry.modes` de `data/games.json` sur l'écran de
 lancement ; les `flashvars` du mode choisi s'ajoutent à celles de l'entrée (FlashVar `mode`).
+Chaque mode a son propre record et son propre classement (local et en ligne) : le premier mode
+de la liste garde l'identifiant du jeu, les autres utilisent `<id>--<mode>` (ex. `kk-opalus2--bombe`).
 
 | jeu | mode | effet |
 |---|---|---|

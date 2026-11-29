@@ -34,9 +34,11 @@ var gameClip = null;
 var codeClip = null;
 var lastShown = -1;
 
+// record propre à chaque mode ("<gid>--<mode>", comme le classement de la page)
+var BEST_KEY = GID; if (MODE != "") BEST_KEY = GID + "--" + MODE;
 var so = SharedObject.getLocal("kotiontwin-kadokado", "/");
 if (so.data.best == undefined) so.data.best = {};
-if (so.data.best[GID] != undefined) best = so.data.best[GID];
+if (so.data.best[BEST_KEY] != undefined) best = so.data.best[BEST_KEY];
 
 function notify(ev) {
 	if (flash.external.ExternalInterface.available) {
@@ -116,7 +118,7 @@ function endGame(p) {
 	if (over) return;
 	over = true; overTimer = 0;
 	if (score > best) {
-		best = score; so.data.best[GID] = best; so.flush(); showBest();
+		best = score; so.data.best[BEST_KEY] = best; so.flush(); showBest();
 	}
 	showScore();
 	notify("gameover");
