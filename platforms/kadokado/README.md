@@ -23,6 +23,7 @@ FlashVars :
 | `gid`    | identifiant du jeu, clé du record local |
 | `attach` | nom d'export du clip de code (défaut `90D*`, repli `code`) |
 | `mt`     | `1` pour les anciens jeux MotionTypes : installe le runtime MT d'origine |
+| `mode`   | mode de jeu ajouté par KotionTwin (vide = jeu d'origine), choisi sur la page du jeu via `entry.modes` |
 
 ## Fonctionnement
 
@@ -67,10 +68,12 @@ avec deux curseurs de volume (bruitages, musique) sous le jeu.
 
 ## Modes de jeu ajoutés
 
-Le loader lit la FlashVar `mode` (choisie sur l'écran de lancement, voir `entry.modes` dans `data/games.json`).
+La page du jeu propose les modes décrits dans `entry.modes` de `data/games.json` sur l'écran de
+lancement ; les `flashvars` du mode choisi s'ajoutent à celles de l'entrée (FlashVar `mode`).
 
 | jeu | mode | effet |
 |---|---|---|
+| Opalus 2 | `bombe` | une bulle noire à mèche est cachée au hasard dans la grille (jamais au bord ni près du départ). Elle ne se clique pas et n'éclate pas en chaîne ; si elle se retrouve isolée et tombe, elle détruit rangée après rangée toutes les bulles de sa chute sur 3 colonnes (750 points chacune), puis les bulles laissées isolées tombent à leur tour. Crochets sur `Game.initSel`, `Game.initStep` et `Game.main` (noms obfusqués dans `build/loader.as`). |
 | Opalus 2 | `oeil` | une bulle au hasard, cachée dans le brouillard (à 3 à 5 cases du centre), porte un œil visible à travers lui. Quand elle est attrapée (éclatée ou tombée), le brouillard se lève pour le reste de la partie : le masque du plateau (la gelée) est remplacé par un cercle qui grandit depuis l'œil. À la fin de partie, la gelée redevient le masque pour l'animation de fermeture. Crochet : `44{N.prototype["0D 6"]` (Game.main), enchaîné sur la version courante. |
 
 ## Reconstruire
