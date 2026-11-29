@@ -1885,6 +1885,14 @@
       "flashvars": {
        "mode": "bombe"
       }
+     },
+     {
+      "id": "oeil",
+      "label": "Bulle à œil",
+      "desc": "Une bulle cachée dans le brouillard porte un œil : attrapez-la (éclatée ou tombée) pour lever le brouillard jusqu'à la fin de la partie.",
+      "flashvars": {
+       "mode": "oeil"
+      }
      }
     ],
     "bgcolor": "#ffffff",
