@@ -428,4 +428,3 @@ kbd { background: var(--bg2); border: 1px solid var(--line); border-bottom-width
 .mode-btn[aria-checked="true"] { background: #ffd966; color: #2a1d00; }
 .mode-btn:focus-visible { outline: 3px solid #fff; outline-offset: 2px; }
 .launch .mode-desc { min-height: 2.6em; max-width: 36ch; opacity: 1; }
-.mode-tag { margin-left: 6px; padding: 1px 7px; border-radius: 999px; background: var(--surface-hi); border: 1px solid var(--line); font-size: .75rem; color: var(--muted); white-space: nowrap; }

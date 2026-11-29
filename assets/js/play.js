@@ -72,7 +72,12 @@ function currentMode(g) {
   return modes.find(m => m.id === id) || modes[0];
 }
 function setMode(g, id) { try { localStorage.setItem(modeKey(g), id); } catch { /* stockage indisponible */ } }
-const modeLabel = (g, id) => g.entry?.modes?.find(m => m.id === id)?.label || id;
+// Classement propre à chaque mode : le premier mode (jeu d'origine) garde l'identifiant du jeu,
+// les autres ont le leur, « <id>--<mode> » (compatible avec la contrainte [a-z0-9-] de Supabase).
+function boardId(g) {
+  const m = currentMode(g);
+  return m && m !== g.entry.modes[0] ? `${g.id}--${m.id}` : g.id;
+}
 // Entrée effective : les flashvars du mode choisi s'ajoutent à celles du jeu.
 function withMode(g) {
   const m = currentMode(g);
@@ -90,13 +95,13 @@ function modePicker(g) {
     desc.textContent = cur.desc || '';
   };
   btns.forEach((b, i) => {
-    b.addEventListener('click', () => { setMode(g, b.dataset.id); sync(); });
+    b.addEventListener('click', () => { setMode(g, b.dataset.id); sync(); onModeChange(g); });
     b.addEventListener('keydown', e => {
       const d = e.key === 'ArrowRight' || e.key === 'ArrowDown' ? 1 : e.key === 'ArrowLeft' || e.key === 'ArrowUp' ? -1 : 0;
       if (!d) return;
       e.preventDefault();
       const n = btns[(i + d + btns.length) % btns.length];
-      setMode(g, n.dataset.id); sync(); n.focus();
+      setMode(g, n.dataset.id); sync(); onModeChange(g); n.focus();
     });
   });
   sync();
@@ -141,22 +146,20 @@ function toast(msg) {
 //  - Tout autre code de la page : window.KotionTwin.submitScore(1234).
 function installScoreApi(g) {
   const submit = (score, extra) => {
-    extra = extra && typeof extra === 'object' ? { ...extra } : {};
-    const m = currentMode(g);
-    if (m && m !== g.entry.modes[0]) extra.mode = m.id; // partie jouée dans un mode ajouté
-    const r = store.addScore(g.id, score, extra);
+    const id = boardId(g);
+    const r = store.addScore(id, score, extra && typeof extra === 'object' ? extra : {});
     if (!r) return false;
     renderScores(g);
-    submitOnline(g.id, store.pseudo, r.entry.score).then(ok => { if (ok) renderOnline(g); }).catch(() => {});
-    if (r.rank === 1 && store.scores(g.id).length > 1) toast(`Nouveau record : ${fmtScore(r.entry.score)} !`);
+    submitOnline(id, store.pseudo, r.entry.score).then(ok => { if (ok) renderOnline(g); }).catch(() => {});
+    if (r.rank === 1 && store.scores(id).length > 1) toast(`Nouveau record : ${fmtScore(r.entry.score)} !`);
     else if (r.rank <= 10) toast(`Score enregistré : ${fmtScore(r.entry.score)} (n° ${r.rank})`);
     return true;
   };
   const api = {
     gameId: g.id,
     submitScore: submit,
-    getBest: () => store.best(g.id)?.score ?? null,
-    getScores: () => store.scores(g.id).map(s => s.score),
+    getBest: () => store.best(boardId(g))?.score ?? null,
+    getScores: () => store.scores(boardId(g)).map(s => s.score),
     getPlayer: () => store.pseudo,
   };
   window.KotionTwin = api;
@@ -176,15 +179,28 @@ function installScoreApi(g) {
   addEventListener('pagehide', api.flushProgress);
 }
 
+// Titres des blocs de scores : avec plusieurs modes, ils indiquent le mode affiché.
+function scoreTitles(g) {
+  const m = currentMode(g);
+  const suffix = m ? ` · ${m.label}` : '';
+  $('scores-title').textContent = 'Meilleurs scores' + suffix;
+  $('online-title').textContent = 'Classement en ligne' + suffix;
+}
+function onModeChange(g) {
+  scoreTitles(g);
+  renderScores(g);
+  if (g.status === 'jouable') renderOnline(g);
+}
+
 function renderScores(g) {
-  const list = store.scores(g.id);
-  $('scores').replaceChildren(...list.map((s, i) => scoreRow(s, i, null, s.name || 'Anonyme', s.date, s.mode && modeLabel(g, s.mode))));
+  const list = store.scores(boardId(g));
+  $('scores').replaceChildren(...list.map((s, i) => scoreRow(s, i, null, s.name || 'Anonyme', s.date)));
   $('scores-empty').hidden = list.length > 0;
 }
 
-const scoreRow = (s, i, me, name, date, mode) => el('li', { class: me && name.toLowerCase() === me ? 'me' : null },
+const scoreRow = (s, i, me, name, date) => el('li', { class: me && name.toLowerCase() === me ? 'me' : null },
   el('span', { class: 'rank' }, i === 0 ? '🏆' : `${i + 1}.`),
-  el('span', { class: 'who' }, el('b', {}, fmtScore(s.score)), el('span', { class: 'pname' }, name), mode ? el('span', { class: 'mode-tag' }, mode) : ''),
+  el('span', { class: 'who' }, el('b', {}, fmtScore(s.score)), el('span', { class: 'pname' }, name)),
   el('span', { class: 'muted small' }, fmtDate(date)));
 
 // Onglets « Mes scores » / « Tous les joueurs » du bloc des meilleurs scores.
@@ -212,7 +228,9 @@ async function renderOnline(g) {
   panel.hidden = false;
   $('scores-tabs').hidden = false;
   try {
-    const { best, all } = await onlineBoards(g.id, 10);
+    const id = boardId(g);
+    const { best, all } = await onlineBoards(id, 10);
+    if (id !== boardId(g)) return; // le mode a changé pendant le chargement
     const me = store.pseudo.toLowerCase();
     $('online').replaceChildren(...best.map((s, i) => scoreRow(s, i, me, s.pseudo, s.created_at)));
     $('scores-others').replaceChildren(...all.map((s, i) => scoreRow(s, i, me, s.pseudo, s.created_at)));
@@ -446,6 +464,7 @@ async function main() {
   // Scores.
   installScoreApi(g);
   bindScoreTabs();
+  scoreTitles(g);
   renderScores(g);
   if (g.status !== 'jouable') $('scores-panel').hidden = true;
   else renderOnline(g);
