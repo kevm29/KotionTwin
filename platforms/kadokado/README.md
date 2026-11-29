@@ -65,6 +65,14 @@ avec deux curseurs de volume (bruitages, musique) sous le jeu.
 | Opalus 2 | `638J.prototype[" 1qEn"]` (le cadre recalcule sa taille) | `gelee` quand le cadre grandit (aucun fichier pour l'instant) |
 | Alchimie | `4FAK.prototype["5aiB)("]` (passage de l'état 0 à 1 de l'élément cible d'une fusion) | `element`, 1 à 12 selon le type fusionné |
 
+## Modes de jeu ajoutés
+
+Le loader lit la FlashVar `mode` (choisie sur l'écran de lancement, voir `entry.modes` dans `data/games.json`).
+
+| jeu | mode | effet |
+|---|---|---|
+| Opalus 2 | `oeil` | une bulle au hasard, cachée dans le brouillard (à 3 à 5 cases du centre), porte un œil visible à travers lui. Quand elle est attrapée (éclatée ou tombée), le brouillard se lève pour le reste de la partie : le masque du plateau (la gelée) est remplacé par un cercle qui grandit depuis l'œil. À la fin de partie, la gelée redevient le masque pour l'animation de fermeture. Crochet : `44{N.prototype["0D 6"]` (Game.main), enchaîné sur la version courante. |
+
 ## Reconstruire
 
 Aucun compilateur Flash n'est nécessaire : `build/avm1c.py` est un petit compilateur
