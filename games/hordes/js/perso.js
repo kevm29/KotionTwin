@@ -895,6 +895,11 @@
         (me.infected ? btn('infirmary', 'Soigner l\'infection (5 PA)', ['infect']) : '') + (me.wounded ? btn('infirmary', 'Soigner la blessure (5 PA)', ['wound']) : '') + '</div></div>';
     return h + heroBox(s);
   });
+  // fiche d'un citoyen (onglet Citoyens, PR sociale) : soins du chaman
+  H.onUI('citizenCard', function (s, c, i) {
+    if (!s.me.shaman || !c.alive || !c.status || !c.status.length || c.healed === s.day) return '';
+    return btn('shamanHeal', 'Soigner (' + c.status.map(function (k) { return { terror: 'terreur', drunk: 'ivresse', drugged: 'drogue', infected: 'infection' }[k]; }).join(', ') + ', 2 actions)', [i]);
+  });
   H.onUI('outside', function (s) {
     var me = s.me, h = '';
     if (me.shaman) h += '<div class="box"><h2>Chaman</h2><p class="small">' + (me.shamanPA || 0) + ' action(s) chamanique(s). La danse de la pluie fait fondre 3 à 6 zombies de la zone (75 % de réussite).</p>' + btn('rainDance', 'Danse de la pluie (3 actions)') + '</div>';
