@@ -29,6 +29,14 @@ fichier `games/hordes/js/<module>.js`, chargé dans `index.html` **entre** `engi
 - **Interface** : remplir `window.HordesUI` : `tabs` (onglets en ville ; même `id` qu'un onglet existant = le remplace),
   `boxes.ville|banque|maison|dehors|depart|mort` (encadrés ajoutés à ces écrans), `pills` (bandeau), `clicks` (gestion des boutons).
   Chaque fonction reçoit l'état et `api` (`run`, `render`, `modal`, `toast`, `icon`, `slot`, `setTab`…).
+- **Autres points du moteur** : `outsideNight(s, news)` (renvoyer `true` sauve le joueur resté dehors, pour le camping),
+  `nightStart(s, news, attackLog)` (juste avant l'attaque), `finishBuilding(s, b)`. Valeurs modifiables par
+  `Hordes.reduce` (chaque fonction reçoit la valeur puis les arguments et peut en renvoyer une nouvelle) : `attackZombies(z, s, day)`,
+  `terrorChance(60, s)`, `buildCost(pa, s, b)` (aussi `Hordes.buildCost(s, b)`), `buildingDef(def, s, clé)`, `cityDefense(détail, s)`,
+  `homeDef(def, s)`, `chestCapacity(n, s)`.
+- **Autres points de l'interface** : `boxes.chantiers`, `boxes.buildRow` (reçoit le chantier en 3e argument), `boxes.side`,
+  `screens` (remplace la vue principale, par exemple dans une ruine), `keys(s, e, api)`, `itemMenu(s, it, where, idx, acts)`
+  (`acts.push([action, libellé])` appelle `run(action, where, idx)`), et `data-act="action" data-args='[…]'` sur un bouton.
 
 ## Régénérer les données
 

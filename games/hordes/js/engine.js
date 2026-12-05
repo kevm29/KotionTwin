@@ -33,12 +33,22 @@
   // ------------------------------------------------------------------ extensions (modules js/*.js chargés après ce fichier)
   // Hordes.on(nom, fn) : fn est appelée aux moments clés. Pour beforeAction, renvoyer un résultat (ok/no) annule l'action.
   //   newGame(s) · beforeAction(s, nom, args) · afterAction(s, nom, args, res) · citizensDay(s, news)
-  //   afterAttack(s, { day, deads, news, attack }) · newDay(s, news)
+  //   afterAttack(s, { day, deads, news, attack, zombies, def }) · newDay(s, news)
+  //   outsideNight(s, news) : renvoyer true sauve le joueur resté dehors à minuit (camping)
+  //   nightStart(s, news, attackLog) : juste avant le calcul de l'attaque · finishBuilding(s, b)
+  // reduce(nom, valeur, ...args) : chaque fn(valeur, ...args) peut renvoyer une nouvelle valeur (undefined = inchangée)
+  //   attackZombies(z, s, day) · terrorChance(60, s) · buildCost(pa, s, b) · buildingDef(def, s, key)
+  //   cityDefense(détail, s) · homeDef(def, s) · chestCapacity(n, s)
   var HOOKS = {};
   function on(name, fn) { (HOOKS[name] = HOOKS[name] || []).push(fn); }
   function emit(name) {
     var l = HOOKS[name] || [], args = [].slice.call(arguments, 1);
     for (var i = 0; i < l.length; i++) { var r = l[i].apply(null, args); if (r !== undefined) return r; }
+  }
+  function reduce(name, v) {
+    var l = HOOKS[name] || [], args = [].slice.call(arguments, 2);
+    for (var i = 0; i < l.length; i++) { var r = l[i].apply(null, [v].concat(args)); if (r !== undefined) v = r; }
+    return v;
   }
 
   // ------------------------------------------------------------------ aléatoire déterministe
@@ -161,7 +171,7 @@
     s.me.bag.forEach(function (it) { if (hasType(it.k, 'Bag') && ITEM[it.k].transport) c += ITEM[it.k].transport; });
     return c;
   }
-  function chestCapacity(s) { return C.DefaultTrunkCapacity + (s.me.home >= 3 ? 1 : 0) + (s.me.home >= 5 ? 1 : 0); }
+  function chestCapacity(s) { return reduce('chestCapacity', C.DefaultTrunkCapacity + (s.me.home >= 3 ? 1 : 0) + (s.me.home >= 5 ? 1 : 0), s); }
   function canCarry(s, k) {
     if (s.me.bag.length >= bagCapacity(s)) return false;
     if (ITEM[k] && ITEM[k].heavy && s.me.bag.some(function (it) { return ITEM[it.k] && ITEM[it.k].heavy; })) return false;
@@ -198,11 +208,11 @@
   function myHomeDef(s) {
     var items = 0;
     s.me.chest.forEach(function (it) { if (!it.br && hasType(it.k, 'Armor')) items++; });
-    return homeDef({ home: s.me.home, items: items, job: s.me.job });
+    return reduce('homeDef', homeDef({ home: s.me.home, items: items, job: s.me.job }), s);
   }
   function buildingDef(s) {
     var d = 0;
-    Object.keys(s.town.built).forEach(function (k) { if (BUILD[k]) d += BUILD[k].def || 0; });
+    Object.keys(s.town.built).forEach(function (k) { if (BUILD[k]) d += reduce('buildingDef', BUILD[k].def || 0, s, k); });
     return d;
   }
   function cityDefense(s) {
@@ -216,7 +226,7 @@
     users = Math.floor(users * (s.town.built.roundSection ? 0.8 : 0.4));
     var b = buildingDef(s), temp = s.town.tempDef || 0;
     var total = C.BaseDefense + temp + items + b + users + guards;
-    return { total: total, base: C.BaseDefense, items: items, buildings: b, homes: users, guards: guards, temp: temp };
+    return reduce('cityDefense', { total: total, base: C.BaseDefense, items: items, buildings: b, homes: users, guards: guards, temp: temp }, s);
   }
   function livingInTown(s) {
     var l = s.citizens.filter(function (c) { return c.alive; });
@@ -426,12 +436,15 @@
     if (WATER_BUILD[b.key]) s.town.water += WATER_BUILD[b.key];
     addLog(s, 'build', 'Le chantier <strong>' + esc(b.name) + '</strong> est terminé' + (who ? ' grâce à ' + esc(who) : '') + ' !' +
       (b.def ? ' (+' + b.def + ' défense)' : '') + (WATER_BUILD[b.key] ? ' (+' + WATER_BUILD[b.key] + ' rations au puits)' : ''));
+    emit('finishBuilding', s, b);
   }
+  function buildCost(s, b) { return reduce('buildCost', b.pa, s, b); } // coût réel en PA d'un chantier
   A.build = function (s, key, n) {
     var b = BUILD[key];
     if (s.me.out || !b) return no('Impossible.');
     if (!available(s, b)) return no('Ce chantier n\'est pas disponible.');
-    n = Math.max(1, Math.min(n || 1, b.pa - (s.town.progress[key] || 0)));
+    var cost = buildCost(s, b);
+    n = Math.max(1, Math.min(n || 1, cost - (s.town.progress[key] || 0)));
     var free = Math.min(s.me.techPA, n);
     if (s.me.pa + free < n) return no(T('NeedPA', { n: n }));
     if (s.town.progress[key] == null) {
@@ -441,9 +454,9 @@
     }
     s.me.techPA -= free; spendPA(s, n - free);
     s.town.progress[key] += n;
-    if (s.town.progress[key] >= b.pa) { finishBuilding(s, b, 'vous'); return ok('Vous terminez le chantier <strong>' + esc(b.name) + '</strong> !'); }
+    if (s.town.progress[key] >= cost) { finishBuilding(s, b, 'vous'); return ok('Vous terminez le chantier <strong>' + esc(b.name) + '</strong> !'); }
     addLog(s, 'build', 'Vous avez investi ' + n + ' PA dans le chantier <strong>' + esc(b.name) + '</strong>.');
-    return ok('Vous investissez ' + n + ' PA dans <strong>' + esc(b.name) + '</strong> (' + s.town.progress[key] + '/' + b.pa + ').');
+    return ok('Vous investissez ' + n + ' PA dans <strong>' + esc(b.name) + '</strong> (' + s.town.progress[key] + '/' + cost + ').');
   };
   A.vote = function (s, key) {
     if (!BUILD[key] || !available(s, BUILD[key])) return no('Impossible.');
@@ -933,9 +946,9 @@
         if (missingRes(s, b).length) { if (!refined) break; continue; }
         startBuilding(s, b);
       }
-      var need = b.pa - s.town.progress[b.key], put = Math.min(need, pa);
+      var bcost = buildCost(s, b), need = bcost - s.town.progress[b.key], put = Math.min(need, pa);
       s.town.progress[b.key] += put; pa -= put;
-      if (s.town.progress[b.key] >= b.pa) { finishBuilding(s, b, null); news.push('Le chantier <strong>' + esc(b.name) + '</strong> a été achevé.'); }
+      if (s.town.progress[b.key] >= bcost) { finishBuilding(s, b, null); news.push('Le chantier <strong>' + esc(b.name) + '</strong> a été achevé.'); }
     }
     var fk = Object.keys(found);
     if (fk.length) {
@@ -960,7 +973,9 @@
   A.endDay = function (s) {
     if (s.over) return no('La partie est terminée.');
     var day = s.day, news = [], attackLog = [];
-    if (s.me.out && !isCity(s, curZone(s))) {
+    if (s.me.out && emit('outsideNight', s, news)) {
+      // un module (camping...) a sauvé le joueur resté dehors
+    } else if (s.me.out && !isCity(s, curZone(s))) {
       killMe(s, 'Dévoré(e) dans l\'Outre-Monde : vous n\'êtes pas rentré(e) avant minuit.');
     } else if (s.me.out) {
       killMe(s, 'Resté(e) coincé(e) devant les portes de la ville à minuit : la horde vous a trouvé(e) avant les citoyens.');
@@ -974,8 +989,9 @@
     var outDeaths = simulateCitizens(s, news);
     emit('citizensDay', s, news);
     if (s.town.door === 'open') { s.town.door = 'closed'; news.push('Au crépuscule, les citoyens ont refermé les portes de la ville.'); }
+    emit('nightStart', s, news, attackLog);
     // attaque
-    var zombies = attackFor(s, day);
+    var zombies = reduce('attackZombies', attackFor(s, day), s, day);
     s.day = day + 1;
     attackLog.push(T('CL_Attack_ZombiesCount', { z: zombies }));
     var remaining = zombies, deads = [];
@@ -1044,7 +1060,7 @@
         if (z > 0 && z > hd) {
           deads.push(c);
           attackLog.push(T('CL_Attack_Death', { name: '<strong>' + esc(c.name) + '</strong>', zombies: z }));
-        } else if (z > 0 && c === s.me && rnd(s, 100) < 60) {
+        } else if (z > 0 && c === s.me && rnd(s, 100) < reduce('terrorChance', 60, s)) {
           s.me.terror = true;
         }
       });
@@ -1057,7 +1073,7 @@
       else if (c === s.me) killMe(s, 'Dévoré(e) par ' + zz(myAttack.z) + ' pendant l\'attaque (défense de votre maison : ' + myAttack.def + (myAttack.killed ? ', ' + zz(myAttack.killed) + ' abattus avec vos armes' : '') + ').');
       else { c.alive = false; c.cause = 'Dévoré(e) pendant l\'attaque'; c.day = day; }
     });
-    emit('afterAttack', s, { day: day, deads: deads, news: news, attack: attackLog });
+    emit('afterAttack', s, { day: day, deads: deads, news: news, attack: attackLog, zombies: zombies, def: def });
     // nouvelle journée
     regenMap(s);
     Object.keys(s.town.built).forEach(function (k) { if (BUILD[k] && BUILD[k].temp) delete s.town.built[k]; });
@@ -1116,8 +1132,9 @@
     maxPA: maxPA, hasType: hasType, guardInfo: guardInfo, guardWeapons: guardWeapons, G: G, repOf: repOf, livingInTown: livingInTown, camouflaged: camouflaged,
     JOBS: JOBS, DAY_START: DAY_START, DAY_END: DAY_END,
     // pour les modules d'extension
-    on: on, A: A, lib: { rnd: rnd, pick: pick, weighted: weighted, shuffle: shuffle, seeded: seeded, ok: ok, no: no, iname: iname, zz: zz,
+    on: on, emit: emit, reduce: reduce, A: A, buildCost: buildCost, lib: { rnd: rnd, pick: pick, weighted: weighted, shuffle: shuffle, seeded: seeded, ok: ok, no: no, iname: iname, zz: zz,
       addLog: addLog, bankAdd: bankAdd, bankTake: bankTake, findMine: findMine, canCarry: canCarry, giveItem: giveItem, homeDef: homeDef,
-      needPA: needPA, spendPA: spendPA, advance: advance, killMe: killMe }
+      needPA: needPA, spendPA: spendPA, advance: advance, killMe: killMe, randomSpread: randomSpread, zoneLevel: zoneLevel,
+      isBuilding: isBuilding, guardInfo: guardInfo, doorLocked: doorLocked, MOVE_TIME: MOVE_TIME, GRACE: GRACE }
   };
 })(typeof window !== 'undefined' ? window : globalThis);

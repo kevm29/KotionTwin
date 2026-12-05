@@ -9,10 +9,14 @@
   //   tabs [{ id, label, render(s, api) }] (même id qu'un onglet existant = le remplace)
   //   boxes { ville|banque|maison|dehors|depart|mort : [fn(s, api) -> html] } · pills [fn(s, api) -> html]
   //   clicks [fn(bouton, dataset, s, api) -> true si géré]
+  //   boxes aussi : chantiers (haut de l'onglet), buildRow (fn(s, api, b), dans chaque ligne de chantier), side (colonne de droite)
+  //   screens [fn(s, api) -> html : remplace la vue principale (ruine explorée...)] · keys [fn(s, e, api) -> true si géré]
+  //   itemMenu [fn(s, it, where, idx, acts) : acts.push([action, libellé]) appellera run(action, where, idx)]
+  //   boutons : data-act="action" data-args='[...]' appelle run(action, ...args)
   var X = window.HordesUI = window.HordesUI || {};
-  ['tabs', 'pills', 'clicks'].forEach(function (k) { X[k] = X[k] || []; });
+  ['tabs', 'pills', 'clicks', 'screens', 'keys', 'itemMenu'].forEach(function (k) { X[k] = X[k] || []; });
   X.boxes = X.boxes || {};
-  function ext(where, st) { return (X.boxes[where] || []).map(function (f) { return f(st || s, X.api) || ''; }).join(''); }
+  function ext(where, st, b) { return (X.boxes[where] || []).map(function (f) { return f(st || s, X.api, b) || ''; }).join(''); }
 
   // ------------------------------------------------------------------ sauvegarde, pseudo, score
   function load() { try { var t = localStorage.getItem(SAVE); return t ? JSON.parse(t) : null; } catch (e) { return null; } }
@@ -110,6 +114,7 @@
     h += '<div class="box"><h2>Sac à dos (' + me.bag.length + '/' + cap + ')</h2><div class="slots">' +
       me.bag.map(function (it, i) { return slot(it.k, 'data-item="bag:' + i + '"', 1, it.br); }).join('') + emptySlots(Math.max(0, cap - me.bag.length)) +
       '</div><p class="small">Cliquez sur un objet pour l\'utiliser. Un seul objet encombrant (point rouge) à la fois.</p></div>';
+    h += ext('side');
     h += '<div class="box"><h2>Journal</h2><ul class="log">' + s.log.slice(-40).reverse().map(function (l) {
       return '<li><img class="ic" src="img/log/' + l.k + '.gif" alt=""><span><time>J' + l.d + ' ' + H.clock(l.t) + '</time> ' + l.h + '</span></li>';
     }).join('') + '</ul></div>';
@@ -188,7 +193,7 @@
   }
   function townBuild() {
     var h = '<div class="box"><h2>Chantiers</h2><p class="small">Les ressources sont prises dans la banque au lancement du chantier, puis il faut y investir des PA. ' +
-      'Les autres citoyens construisent chaque soir ; « Recommander » leur indique votre priorité. Les plans trouvés dans le désert débloquent de nouveaux chantiers.</p><div class="blist">';
+      'Les autres citoyens construisent chaque soir ; « Recommander » leur indique votre priorité. Les plans trouvés dans le désert débloquent de nouveaux chantiers.</p>' + ext('chantiers') + '<div class="blist">';
     var shown = D.buildings.filter(function (b) {
       if (b.mod && b.mod !== 'GUARDIAN') return false;
       if (s.town.built[b.key]) return true;
@@ -197,17 +202,17 @@
     var byParent = {};
     shown.forEach(function (b) { var p = b.parent && shown.some(function (x) { return x.key === b.parent; }) ? b.parent : ''; (byParent[p] = byParent[p] || []).push(b); });
     function row(b, depth) {
-      var done = !!s.town.built[b.key], prog = s.town.progress[b.key], miss = H.missingRes(s, b);
+      var done = !!s.town.built[b.key], prog = s.town.progress[b.key], miss = H.missingRes(s, b), cost = H.buildCost(s, b);
       var cls = 'bld-row' + (depth ? ' child' : '') + (done ? ' done' : '') + (prog != null ? ' started' : '') + (s.town.vote === b.key ? ' voted' : '');
       var out = '<div class="' + cls + '" style="margin-left:' + (depth * 16) + 'px">' + bicon(b) + '<div><strong>' + esc(b.name) + '</strong>' +
         (b.def ? ' <span class="small">+' + b.def + ' déf.' + (b.temp ? ' (une nuit)' : '') + '</span>' : '') +
         (done ? ' <span class="small">— construit</span>' : '') +
         (!done ? '<div class="res">' + resHtml(b) + '</div>' : '') +
-        (!done && prog != null ? '<div class="bar ok"><i style="width:' + Math.round(100 * prog / b.pa) + '%"></i></div>' : '') +
-        (b.desc ? '<div class="small">' + esc(b.desc) + '</div>' : '') + '</div>';
+        (!done && prog != null ? '<div class="bar ok"><i style="width:' + Math.round(100 * prog / cost) + '%"></i></div>' : '') +
+        (b.desc ? '<div class="small">' + esc(b.desc) + '</div>' : '') + ext('buildRow', s, b) + '</div>';
       if (!done) {
-        var left = b.pa - (prog || 0), can = prog != null || !miss.length;
-        out += '<div class="acts"><span class="small">' + (prog || 0) + '/' + b.pa + ' PA</span>' +
+        var left = cost - (prog || 0), can = prog != null || !miss.length;
+        out += '<div class="acts"><span class="small">' + (prog || 0) + '/' + cost + ' PA</span>' +
           '<button data-build="' + b.key + '" data-n="1"' + (can ? '' : ' disabled') + '>+1 PA</button>' +
           '<button data-build="' + b.key + '" data-n="' + Math.min(left, s.me.pa + s.me.techPA) + '"' + (can && s.me.pa + s.me.techPA > 1 ? '' : ' disabled') + '>Tout</button>' +
           '<button class="alt" data-vote="' + b.key + '">' + (s.town.vote === b.key ? 'Recommandé ✓' : 'Recommander') + '</button></div>';
@@ -335,6 +340,7 @@
       if (d.action === 'smoke' && d.parts && ITEM[d.parts[0]]) lb += ' (avec ' + iname(d.parts[0]) + ', calme la terreur)';
       acts.push(['use', lb]);
     }
+    X.itemMenu.forEach(function (f) { f(s, it, where, idx, acts); });
     if (!s.me.out) {
       acts.push(['deposit', 'Déposer à la banque']);
       if (where === 'bag') acts.push(['toChest', 'Ranger dans mon coffre']); else acts.push(['fromChest', 'Mettre dans mon sac']);
@@ -392,7 +398,7 @@
   function render() {
     renderTop();
     if (!s) { renderStart(); return; }
-    var main = s.me.out ? renderOutside() : renderTown();
+    var main = X.screens.map(function (f) { return f(s, X.api) || ''; }).join('') || (s.me.out ? renderOutside() : renderTown());
     $('screen').innerHTML = '<div class="cols"><div>' + main + '</div><div>' + renderSide() + '</div></div>';
   }
 
@@ -411,7 +417,7 @@
     if (X.clicks.some(function (f) { return f(t, ds, s, X.api); })) return;
     if (!s) return;
     if (ds.tab) { tab = ds.tab; lastMsg = null; render(); return; }
-    if (ds.act) { run(ds.act); return; }
+    if (ds.act) { run.apply(null, [ds.act].concat(ds.args ? JSON.parse(ds.args) : [])); return; }
     if (ds.move) { var mv = ds.move.split(','); run('move', +mv[0], +mv[1]); return; }
     if (ds.end != null) { confirmEnd(); return; }
     if (ds.abandon != null) {
@@ -432,6 +438,7 @@
       if (ds.mact === 'use' || ds.mact === 'deposit' || ds.mact === 'pourWater' || ds.mact === 'refine') run(ds.mact, w, i);
       else if (ds.mact === 'toChest' || ds.mact === 'drop') run(ds.mact, i);
       else if (ds.mact === 'fromChest') run('fromChest', i);
+      else run(ds.mact, w, i);
       return;
     }
   });
@@ -440,7 +447,9 @@
   });
   document.addEventListener('keydown', function (e) {
     if (e.key === 'Escape') { closeMenu(); if (!$('modal').hidden && !(s && s.over)) closeModal(); return; }
-    if (!s || !s.me.out || !$('modal').hidden || e.target.closest('input, textarea')) return;
+    if (!s || !$('modal').hidden || e.target.closest('input, textarea')) return;
+    if (X.keys.some(function (f) { return f(s, e, X.api); })) { e.preventDefault(); return; }
+    if (!s.me.out) return;
     var k = { ArrowUp: [0, -1], ArrowDown: [0, 1], ArrowLeft: [-1, 0], ArrowRight: [1, 0] }[e.key];
     if (k) { e.preventDefault(); run('move', k[0], k[1]); }
   });
