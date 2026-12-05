@@ -134,6 +134,14 @@
       '<h3>Estimation de l\'attaque de cette nuit</h3><p>Entre <strong>' + est.min + '</strong> et <strong>' + est.max + '</strong> zombies <span class="small">(fiabilité ' + est.q + ' %' +
       (s.town.built.tower ? '' : ', construisez la Tour de guet pour l\'améliorer') + ')</span></p>' +
       '<div class="bar' + (def.total >= est.max ? ' ok' : '') + '"><i style="width:' + Math.min(100, Math.round(100 * def.total / Math.max(1, est.max))) + '%"></i></div></div>';
+    if (s.town.built.roundPath) {
+      var gi = H.guardInfo(s), gw = H.guardWeapons(s);
+      h += '<div class="box"><h2>Veilles' + (s.me.watch ? ' : vous veillez cette nuit' : '') + '</h2><p>Depuis le <strong>Chemin de ronde</strong>, les veilleurs retiennent les zombies qui ont passé les défenses, avant qu\'ils atteignent les maisons. ' +
+        'Votre défense de veilleur : <strong>' + gi.def + '</strong> (base ' + H.G.base + ', armes du sac +' + gi.weapons + '). Risques : <strong>' + gi.death + ' %</strong> de mourir, ' + gi.impact + ' % d\'être blessé(e) ou terrorisé(e)' +
+        ((s.me.guards || 0) ? ' (+5 % par nuit déjà veillée : ' + s.me.guards + ')' : '') + '.</p>' +
+        (gw.length ? '<p class="small">Armes qui serviront : ' + gw.map(function (it) { return icon(it.k) + ' ' + iname(it.k) + ' (+' + H.G.weapons[it.k] + ')'; }).join(', ') + '. Elles peuvent se casser ou être perdues.</p>' : '<p class="small">Mettez des armes ou des objets lourds dans votre sac pour augmenter votre défense de veilleur.</p>') +
+        '<button data-act="watch">' + (s.me.watch ? 'Ne plus veiller' : 'Veiller cette nuit') + '</button></div>';
+    } else h += '<div class="box"><h2>Veilles</h2><p class="small">Construisez le <strong>Chemin de ronde</strong> (après la Muraille) pour pouvoir veiller sur les remparts la nuit avec vos armes.</p></div>';
     h += '<div class="box"><h2>Fin de journée</h2><p>Il est ' + H.clock(s.time) + '. Quand vous avez fini vos actions, attendez minuit : les autres citoyens ' +
       'rentrent, travaillent aux chantiers, puis la horde attaque.</p><div class="row"><button class="danger big" data-end>Attendre minuit</button>' +
       '<button class="alt" data-abandon>Abandonner cette ville</button></div></div>';
@@ -206,6 +214,12 @@
         '</p><button data-act="homeUp">Améliorer ma maison</button>';
     }
     h += '<p class="small">Quand la horde déborde les défenses de la ville, les zombies se répartissent entre les maisons : si votre maison en reçoit plus que sa défense, vous mourez.</p></div>';
+    var hw = me.bag.concat(me.chest).filter(function (it) { return !it.br && H.hasType(it.k, 'Weapon'); });
+    h += '<div class="box"><h2>Armes à la maison</h2><p>Si cette nuit des zombies forcent votre porte et sont plus nombreux que la défense de votre maison, ' +
+      (me.homeFight === false ? 'vous <strong>ne toucherez pas</strong> à vos armes.' : 'vous vous <strong>défendrez</strong> avec les armes de votre sac et de votre coffre (elles peuvent se casser ou s\'épuiser).') + '</p>' +
+      (hw.length ? '<p class="small">Armes disponibles : ' + hw.map(function (it) { return icon(it.k) + ' ' + iname(it.k); }).join(', ') + '.</p>' : '<p class="small">Vous n\'avez aucune arme pour le moment.</p>') +
+      '<button data-act="homeFight">' + (me.homeFight === false ? 'Me défendre avec mes armes' : 'Garder mes armes intactes') + '</button>' +
+      '<p class="small">Règle ajoutée par KotionTwin : dans le Hordes d\'origine, les armes ne servent la nuit qu\'aux veilleurs.</p></div>';
     h += '<div class="box"><h2>Mon coffre (' + me.chest.length + '/' + cap + ')</h2><div class="slots">' +
       me.chest.map(function (it, i) { return slot(it.k, 'data-item="chest:' + i + '"', 1, it.br); }).join('') + emptySlots(Math.max(0, cap - me.chest.length)) + '</div></div>';
     if (s.town.built.command) h += '<div class="box"><h2>Atelier</h2><p>Transformez vos objets « bruts » (planches tordues, ferraille…) en éléments de chantier pour ' + (s.town.built.factory ? 2 : 3) +
@@ -260,7 +274,9 @@
     var dist = Math.abs(me.x - s.map.cx) + Math.abs(me.y - s.map.cy);
     h += '<div class="box"><h2>' + (city ? 'Aux portes de la ville' : 'Zone ' + (me.x - s.map.cx) + ' / ' + (s.map.cy - me.y) + ' — ' + dist + ' PA de la ville') + '</h2>';
     if (city) {
-      h += '<p>Les portes sont ' + (s.town.door === 'open' ? 'ouvertes' : 'fermées') + '.</p><button class="big" data-act="enterTown">Rentrer en ville</button>';
+      h += s.town.door === 'open' ? '<p>Les portes sont ouvertes.</p><button class="big" data-act="enterTown">Rentrer en ville</button>' :
+        '<p>Les portes sont <strong>fermées</strong> ! Si personne ne vous ouvre avant minuit, vous resterez coincé(e) dehors.' + (s.town.built.doorLock ? ' Le Portail les bloque à partir de 23h40.' : '') + '</p>' +
+        '<button class="big" data-act="knock">Frapper aux portes (10 min)</button>';
     } else {
       var ctl = H.control(s), lost = H.zoneLost(s), out = H.outnumbered(s);
       if (z.b != null) {
@@ -347,6 +363,8 @@
   function confirmEnd() {
     var warn = [];
     if (s.me.out && !H.isCity(s, H.curZone(s))) warn.push('<strong>Vous êtes dans l\'Outre-Monde : vous mourrez cette nuit.</strong>');
+    else if (s.me.out) warn.push('<strong>Vous êtes devant les portes, pas en ville : vous mourrez cette nuit. Rentrez d\'abord !</strong>');
+    if (s.me.watch) warn.push('Vous veillez cette nuit sur les remparts (risque de mort : ' + H.guardInfo(s).death + ' %).');
     if (!s.me.drank) warn.push(s.me.thirst >= 1 ? '<strong>Vous n\'avez pas bu aujourd\'hui et vous avez déjà soif : vous mourrez de déshydratation.</strong>' : 'Vous n\'avez pas bu aujourd\'hui : vous aurez soif demain.');
     if (s.me.pa > 0) warn.push('Il vous reste ' + s.me.pa + ' PA.');
     modal('<h2>Attendre minuit ?</h2>' + warn.map(function (w) { return '<p>' + w + '</p>'; }).join('') +

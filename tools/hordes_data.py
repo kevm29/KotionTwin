@@ -161,6 +161,16 @@ for r in rows[1:]:
 
 attacks = [num(r[2], 0) for r in ods_sheet(ods, 'Attaques')[1:] if r and r[0].strip().isdigit()]
 
+# veilleurs (ods/veilleurs.ods) : défense de base, bonus de métier et d'état, défense apportée par chaque objet
+vods = os.path.join(SRC, 'ods', 'veilleurs.ods')
+guard = {'base': num(ods_sheet(vods, 'Resume')[1][1], 10), 'jobs': {}, 'status': {}, 'weapons': {}}
+for r in ods_sheet(vods, 'Jobs')[1:]:
+    if len(r) > 3 and r[0].strip() and not r[0].startswith('$'): guard['jobs'][r[0].strip()] = {'def': num(r[2], 0), 'surv': num(r[3], 0)}
+for r in ods_sheet(vods, 'Status')[1:]:
+    if len(r) > 2 and r[0].strip().startswith('is'): guard['status'][r[0].strip()] = {'def': num(r[1], 0), 'surv': num(r[2], 0)}
+for r in ods_sheet(vods, 'Weapons')[1:]:
+    if len(r) > 6 and r[0].strip() in item_keys and num(r[6]) is not None: guard['weapons'][r[0].strip()] = num(r[6], 0)
+
 # ---------------------------------------------------------------- divers
 jobs = [{'id': int(j.attrib['id']), 'key': j.attrib['key'], 'name': j.attrib['name'], 'icon': j.attrib.get('icon'),
          'desc': clean(j.text)} for j in read_xml('jobs.xml').iter('job')]
@@ -183,7 +193,7 @@ for t in read_xml('locale.xml').iter('t'):
 
 data = {
     'source': 'Motion Twin, Hordes (WebGamesArchives, CC BY-NC-SA 4.0)',
-    'items': items, 'dropList': drop_list, 'outside': outside, 'buildings': buildings, 'attacks': attacks,
+    'items': items, 'guard': guard, 'dropList': drop_list, 'outside': outside, 'buildings': buildings, 'attacks': attacks,
     'jobs': jobs, 'home': home, 'quotes': quotes, 'texts': texts,
     'names': {k: groups[k] for k in groups if k in ('cityPrefixes', 'citySuffixes', 'cityAdjectives')},
     'const': {k: const[k] for k in ('PA', 'DefaultBagCapacity', 'DefaultTrunkCapacity', 'BaseDefense', 'GatherChance',
@@ -193,7 +203,7 @@ data = {
                                     'MinZombiesOnSmallMap', 'ZombieStartIterations', 'KillsDeducedFromZombies',
                                     'BuriedChance', 'Diggers', 'MaxOutsideBuildingsRNE', 'CityMinSpawnRadius',
                                     'OverThresholdGrowChance', 'MapRegenDropCount', 'MapRegenBDropCount',
-                                    'MapRegenSaturate', 'MaxPlayers', 'CigaretChance', 'RepairRatio', 'WaterLost', 'HeroDefBonus')
+                                    'MapRegenSaturate', 'MaxPlayers', 'CigaretChance', 'GuardianDeathChance', 'GuardianImpactChance', 'GuardianChanceLost', 'RepairRatio', 'WaterLost', 'HeroDefBonus')
               if k in const},
 }
 missing = [k for k in ('cityPrefixes',) if k not in data['names']]

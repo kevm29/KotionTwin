@@ -387,6 +387,7 @@
   };
   A.door = function (s) {
     if (s.me.out) return no('Vous êtes dehors.');
+    if (s.town.door === 'closed' && doorLocked(s)) return no('Le <strong>Portail</strong> bloque les portes de 23h40 à minuit.');
     var e = needPA(s, 1); if (e) return e;
     spendPA(s, 1);
     s.town.door = s.town.door === 'open' ? 'closed' : 'open';
@@ -470,9 +471,24 @@
     addLog(s, 'door_open', 'Vous avez quitté la ville.');
     return ok('Vous franchissez les portes. L\'Outre-Monde s\'étend devant vous...');
   };
+  function doorLocked(s) { return s.town.built.doorLock && s.time >= 23 * 60 + 40; }
+  A.knock = function (s) { // frapper aux portes fermées : un citoyen viendra peut-être ouvrir
+    if (!s.me.out || !isCity(s, curZone(s))) return no('Il faut être devant les portes.');
+    if (s.town.door === 'open') return no('Les portes sont ouvertes.');
+    if (doorLocked(s)) return no('Le <strong>Portail</strong> bloque les portes depuis 23h40 : plus personne ne peut les ouvrir avant l\'attaque.');
+    var late = advance(s, 10);
+    var ch = s.time >= 23 * 60 ? 25 : s.time >= 21 * 60 ? 55 : 85;
+    if (!late && rnd(s, 100) < ch) {
+      s.town.door = 'open';
+      addLog(s, 'door_open', 'Un citoyen a entendu vos coups et a rouvert les portes.');
+      return ok('Après quelques minutes à tambouriner, <strong>un citoyen vous ouvre les portes</strong>. Entrez vite !');
+    }
+    if (late) return Object.assign(ok('Personne ne vient...'), { night: true });
+    return ok('Vous tambourinez sur les portes... <strong>personne ne vient</strong> (il est ' + clock(s.time) + ').');
+  };
   A.enterTown = function (s) {
     if (!s.me.out || !isCity(s, curZone(s))) return no('Il faut être aux portes de la ville.');
-    if (s.town.door !== 'open') return no('Les portes sont fermées... Les autres citoyens finissent par vous ouvrir.');
+    if (s.town.door !== 'open') return no('Les portes sont <strong>fermées</strong> ! Frappez pour qu\'un citoyen vienne vous ouvrir.');
     s.me.out = false;
     addLog(s, 'door_closed', 'Vous êtes rentré(e) en ville.');
     return ok('Vous êtes de retour en ville, sain(e) et sauf(ve).');
@@ -490,6 +506,10 @@
       s.me.wounded = true; addLog(s, 'death', 'Un zombie vous a griffé en partant : vous êtes <strong>blessé(e)</strong>.');
     }
     s.me.x = to.x; s.me.y = to.y; s.me.fled = false;
+    if (s.town.door === 'open' && s.time >= 19 * 60 && rnd(s, 100) < (s.time >= 22 * 60 ? 30 : 12)) {
+      s.town.door = 'closed';
+      addLog(s, 'door_closed', 'Pendant votre absence, un citoyen prudent a <strong>refermé les portes</strong> de la ville.');
+    }
     to.seen = s.day; to.seenZ = to.z;
     s.me.grace = to.z > control(s) ? s.time + MOVE_TIME + GRACE : null;
     var late = advance(s, MOVE_TIME);
@@ -739,6 +759,84 @@
   };
   function maxPA(s) { return C.PA - (s.me.wounded ? 1 : 0); }
 
+  // ------------------------------------------------------------------ veilleurs (data.Guardians, User.getGuardianInfo)
+  var G = D.guard || { base: 10, jobs: {}, status: {}, weapons: {} };
+  function guardWeapons(s) { return s.me.bag.filter(function (it) { return !it.br && G.weapons[it.k] != null; }); }
+  function guardInfo(s) {
+    var me = s.me, j = G.jobs[me.job] || { def: 0, surv: 0 }, def = G.base + j.def, surv = j.surv, st = [];
+    if (me.thirst >= 2) st.push('isDehydrated');
+    if (me.drugged) st.push('isDrugged');
+    if (me.drunk) st.push('isDrunk');
+    if (me.wounded) st.push('isWounded');
+    if (me.terror) st.push('isTerrorized');
+    st.forEach(function (k) { if (G.status[k]) { def += G.status[k].def; surv += G.status[k].surv; } });
+    var w = 0; guardWeapons(s).forEach(function (it) { w += G.weapons[it.k]; });
+    def += w;
+    var lost = (C.GuardianChanceLost || 5) * (me.guards || 0);
+    return { def: Math.max(0, def), weapons: w,
+      death: Math.max(0, Math.min(100, (C.GuardianDeathChance || 5) - surv + lost)),
+      impact: Math.max(0, Math.min(100, (C.GuardianImpactChance || 10) - surv + lost)) };
+  }
+  A.watch = function (s) {
+    if (s.me.out) return no('Il faut être en ville.');
+    if (!s.town.built.roundPath) return no(T('BuildingRequired', null, 'Impossible, vous avez besoin de construire') + ' : <strong>' + esc(BUILD.roundPath ? BUILD.roundPath.name : 'Chemin de ronde') + '</strong>.');
+    s.me.watch = !s.me.watch;
+    if (s.me.watch) addLog(s, 'citizen', 'Vous serez veilleur cette nuit.');
+    return ok(s.me.watch ? T('guard_city') : T('unguard_city'));
+  };
+  A.homeFight = function (s) {
+    s.me.homeFight = s.me.homeFight === false;
+    return ok(s.me.homeFight ? 'Cette nuit, si des zombies forcent votre porte, vous vous défendrez avec les armes de votre sac et de votre coffre.' :
+      'Cette nuit, vous ne toucherez pas à vos armes : elles ne risquent rien, mais votre maison ne compte que sur sa défense.');
+  };
+  // usure des armes d'un veilleur après la nuit (HordeAttack.resolve)
+  function wearGuardWeapons(s, z, dead) {
+    var out = [];
+    s.me.bag.slice().forEach(function (it) {
+      if (it.br || G.weapons[it.k] == null) return;
+      var d = ITEM[it.k], i = s.me.bag.indexOf(it), rep = repOf(it.k);
+      if (hasType(it.k, 'SoulLocked')) return;
+      if (dead) { s.me.bag.splice(i, 1); return; }
+      var proba = rnd(s, Math.max(1, 75 - z));
+      if (hasType(it.k, 'Food')) { s.me.bag.splice(i, 1); out.push(iname(it.k) + ' (mangé)'); }
+      else if (d.action === 'waterGun') {
+        var e = rep && rep[0];
+        while (e && ITEM[e] && ITEM[e].action === 'waterGun' && repOf(e)) e = repOf(e)[0];
+        if (e && ITEM[e]) s.me.bag[i] = { k: e }; else s.me.bag.splice(i, 1);
+        out.push(iname(it.k) + ' (vidé)');
+      } else if (d.broken > 0) {
+        if (proba < d.broken) { if (rep && ITEM[rep[0]]) s.me.bag[i] = { k: rep[0] }; else it.br = 1; out.push(iname(it.k) + ' (cassé)'); }
+      } else {
+        if (rep && ITEM[rep[0]] && !hasType(it.k, 'Refinable')) s.me.bag[i] = { k: rep[0] }; else s.me.bag.splice(i, 1);
+        out.push(iname(it.k) + ' (perdu)');
+      }
+    });
+    return out;
+  }
+  // règle KotionTwin : se défendre chez soi avec ses armes quand la horde force la porte
+  function homeWeapons(s, z, hd) {
+    var used = [], killed = 0;
+    if (s.me.homeFight === false || s.me.terror) return { z: z, used: used, killed: 0 };
+    var lists = [s.me.bag, s.me.chest];
+    for (var l = 0; l < lists.length && z > hd; l++) {
+      lists[l].slice().forEach(function (it) {
+        if (z <= hd || it.br || !hasType(it.k, 'Weapon')) return;
+        var d = ITEM[it.k], list = lists[l], i = list.indexOf(it), act = d.action, p = d.power || 0, k = 0;
+        if (!/^(combatHit|batGun|batGunUp|waterGun|laserGun|grenade|jerryGun|flash)$/.test(act || '')) return;
+        if (act === 'grenade' || act === 'flash') k = Math.floor(p + (d.random ? rnd(s, d.random + 1) : 0));
+        else if (p < 1) k = rnd(s, 100) < p * 100 ? 1 : 0;
+        else k = Math.floor(p);
+        k = Math.min(k, z); z -= k; killed += k;
+        var rep = repOf(it.k), note = '';
+        if (act === 'combatHit') { if (rnd(s, 100) < (d.broken || 0)) { if (rep && ITEM[rep[0]]) list[i] = { k: rep[0] }; else it.br = 1; note = ', cassé'; } }
+        else if (act === 'batGun' || act === 'batGunUp') { if (rnd(s, 100) < (d.loss || 0)) { if (rep && ITEM[rep[0]]) list[i] = { k: rep[0] }; note = ', plus de pile'; } }
+        else { if (rep && ITEM[rep[0]]) list[i] = { k: rep[0] }; else list.splice(i, 1); note = ', utilisé'; }
+        used.push(iname(it.k) + ' : ' + zz(k) + note);
+      });
+    }
+    return { z: z, used: used, killed: killed };
+  }
+
   // ------------------------------------------------------------------ la journée des citoyens simulés
   function bestBuilding(s) {
     var av = D.buildings.filter(function (b) { return available(s, b); });
@@ -802,6 +900,12 @@
       }
       if (rnd(s, 100) < 15) c.items = Math.min(8, (c.items || 0) + 1);
     });
+    // veilleurs simulés (il faut le Chemin de ronde)
+    if (s.town.built.roundPath) s.citizens.forEach(function (c) {
+      if (!c.alive) return;
+      c.gear = Math.min(40, (c.gear || 0) + rnd(s, 6));
+      c.watch = rnd(s, 100) < (c.job === 'guardian' ? 45 : 7) && (c.guards || 0) < 6;
+    });
     // chantiers
     var guard = 0;
     while (pa > 0 && guard++ < 20) {
@@ -846,7 +950,10 @@
     var day = s.day, news = [], attackLog = [];
     if (s.me.out && !isCity(s, curZone(s))) {
       killMe(s, 'Dévoré(e) dans l\'Outre-Monde : vous n\'êtes pas rentré(e) avant minuit.');
-    } else if (s.me.out) { s.me.out = false; }
+    } else if (s.me.out) {
+      killMe(s, 'Resté(e) coincé(e) devant les portes de la ville à minuit : la horde vous a trouvé(e) avant les citoyens.');
+    }
+    if (!s.me.alive) s.me.watch = false;
     // soif du joueur
     if (s.me.alive) {
       if (!s.me.drank) s.me.thirst++;
@@ -873,8 +980,40 @@
       if (remaining <= 0) attackLog.push(T('CL_Attack_CityDefAll'));
       else attackLog.push(remaining > 1 ? T('CL_Attack_CityDef', { r: remaining }) : T('CL_Attack_CityDefOne'));
     }
-    var myAttack = null;
-    if (remaining > 0 && inTown.length) {
+    var myAttack = null, myWatch = null;
+    // veilleurs (citoyens simulés + vous) : ils encaissent ce qui a passé les défenses
+    if (s.town.built.roundPath) {
+      var watchers = inTown.filter(function (c) { return c === s.me ? s.me.watch : c.watch; });
+      if (!watchers.length) attackLog.push(T('CL_Attack_NoGuardians'));
+      else {
+        attackLog.push(watchers.length === 1 ? T('CL_Attack_HasGuardiansSingle') + ' ' + T('CL_Attack_GuardiansListSingle', { guardianName: '<strong>' + esc(watchers[0].name) + '</strong>' }) :
+          T('CL_Attack_HasGuardians', { n: watchers.length }) + ' ' + T('CL_Attack_GuardiansList', { guardiansName: watchers.map(function (c) { return '<strong>' + esc(c.name) + '</strong>'; }).join(', ') }));
+        var killedZ = 0;
+        shuffle(s, watchers.slice()).forEach(function (c) {
+          var gi = c === s.me ? guardInfo(s) : { def: G.base + ((G.jobs[c.job] || {}).def || 0) + (c.gear || 0), death: Math.max(0, 5 - ((G.jobs[c.job] || {}).surv || 0) + 5 * (c.guards || 0)), impact: Math.max(0, 10 - ((G.jobs[c.job] || {}).surv || 0) + 5 * (c.guards || 0)) };
+          var z = gi.def, ch = rnd(s, 100), gdead = false;
+          if (remaining <= 0) z = 0;
+          if (ch < gi.death) {
+            z = Math.floor(Math.min(remaining, gi.def - 1)); gdead = true;
+            attackLog.push(z >= 2 ? T('CL_Attack_Death', { name: '<strong>' + esc(c.name) + '</strong>', zombies: z }) : T('CL_Attack_Death_Fail', { name: '<strong>' + esc(c.name) + '</strong>' }));
+            deads.push(c);
+          } else if (ch < gi.death + gi.impact) {
+            if (rnd(s, 2) === 0) { attackLog.push(T('CL_Attack_WoundedGuardian', { name: '<strong>' + esc(c.name) + '</strong>' })); if (c === s.me) s.me.wounded = true; }
+            else { attackLog.push(T('CL_Attack_TerrorizedGuardian', { name: '<strong>' + esc(c.name) + '</strong>' })); if (c === s.me) s.me.terror = true; }
+          }
+          var k = Math.max(0, Math.floor(Math.min(remaining, z)));
+          remaining -= k; killedZ += k;
+          if (c === s.me) myWatch = { def: gi.def, killed: k, dead: gdead, wear: wearGuardWeapons(s, gi.def, gdead) };
+          else if (!gdead && rnd(s, 3) === 0) c.gear = Math.max(0, (c.gear || 0) - 5);
+          if (!gdead) c.guards = (c.guards || 0) + 1;
+        });
+        if (remaining <= 0) attackLog.push(T('CL_Attack_GuardianDefAll'));
+        else attackLog.push(T('CL_Attack_GuardiansKillZombies', { z: killedZ }) + ' ' + T('CL_Attack_ZombiesRemainAfterGuardian', { z: remaining }));
+      }
+    }
+    var alive2 = inTown.filter(function (c) { return deads.indexOf(c) < 0; });
+    if (remaining > 0 && alive2.length) {
+      inTown = alive2;
       var houses = Math.max(inTown.length, 15), coef = Math.max(1, s.day / 10);
       var avg = Math.floor(s.day * coef);
       var onHouses = Math.min(remaining, avg * houses);
@@ -885,7 +1024,10 @@
         var z = rep.pop() || 0;
         if (immune > 0) { discarded += z; z = 0; immune--; }
         var hd = c === s.me ? myHomeDef(s) : homeDef(c);
-        if (c === s.me) myAttack = { z: z, def: hd };
+        if (c === s.me) {
+          myAttack = { z: z, def: hd, used: [] };
+          if (z > hd) { var hw = homeWeapons(s, z, hd); myAttack.used = hw.used; myAttack.killed = hw.killed; myAttack.z0 = z; z = hw.z; myAttack.z = z; }
+        }
         if (z > 0 && z > hd) {
           deads.push(c);
           attackLog.push(T('CL_Attack_Death', { name: '<strong>' + esc(c.name) + '</strong>', zombies: z }));
@@ -898,7 +1040,8 @@
     if (!deads.length) attackLog.push(inTown.length ? T('CL_Attack_NoDeath') : T('CL_Attack_Devastation'));
     else attackLog.push(deads.length === 1 ? T('CL_Attack_SingleDeath') : T('CL_Attack_Deaths', { n: deads.length }));
     deads.forEach(function (c) {
-      if (c === s.me) killMe(s, 'Dévoré(e) par ' + zz(myAttack.z) + ' pendant l\'attaque (défense de votre maison : ' + myAttack.def + ').');
+      if (c === s.me && myWatch && myWatch.dead) killMe(s, 'Mort(e) en veillant sur les remparts, après avoir retenu ' + zz(myWatch.killed) + '.');
+      else if (c === s.me) killMe(s, 'Dévoré(e) par ' + zz(myAttack.z) + ' pendant l\'attaque (défense de votre maison : ' + myAttack.def + (myAttack.killed ? ', ' + zz(myAttack.killed) + ' abattus avec vos armes' : '') + ').');
       else { c.alive = false; c.cause = 'Dévoré(e) pendant l\'attaque'; c.day = day; }
     });
     // nouvelle journée
@@ -909,12 +1052,18 @@
     var me = s.me;
     me.pa = maxPA(s); me.drank = false; me.ate = false; me.wellTaken = 0; me.explored = {}; me.drunk = false;
     me.techPA = me.job === 'tech' ? 3 : 0; me.steps = 0; me.grace = null; me.fled = false;
+    if (me.watch && me.alive) me.guards = (me.guards || 0) + 1;
+    me.watch = false;
+    s.citizens.forEach(function (c) { c.watch = false; });
     if (me.terror && rnd(s, 2) === 0 && !myAttack) me.terror = false;
     if (myAttack && myAttack.z === 0) me.terror = false;
     s.time = DAY_START;
     var survivors = s.citizens.filter(function (c) { return c.alive; }).length;
     var lines = attackLog.slice();
     news.push('Il reste <strong>' + survivors + '</strong> citoyen' + (survivors > 1 ? 's' : '') + ' en vie' + (me.alive ? ' en plus de vous' : '') + '. Le puits contient <strong>' + s.town.water + '</strong> rations.');
+    if (myWatch && me.alive) news.unshift('Sur les remparts, vous avez retenu <strong>' + zz(myWatch.killed) + '</strong> (défense de veilleur ' + myWatch.def + ').' +
+      (myWatch.wear.length ? ' Vos armes : ' + myWatch.wear.join(', ') + '.' : ''));
+    if (myAttack && myAttack.used && myAttack.used.length && me.alive) news.unshift('Des zombies ont forcé votre porte : vous vous êtes défendu(e) avec vos armes (' + myAttack.used.join(' ; ') + ').');
     if (myAttack && me.alive) {
       if (myAttack.z) news.unshift(me.terror ? '<strong>' + zz(myAttack.z) + '</strong> ont attaqué votre maison cette nuit (défense ' + myAttack.def + '). Vous avez tenu bon, mais vous êtes <strong>terrorisé(e)</strong>.' :
         '<strong>' + zz(myAttack.z) + '</strong> ont attaqué votre maison cette nuit (défense ' + myAttack.def + '). Vous avez tenu bon !');
@@ -946,7 +1095,7 @@
     zone: zone, curZone: curZone, isCity: isCity, cityDefense: cityDefense, myHomeDef: myHomeDef,
     estimate: estimate, watchQuality: watchQuality, attackFor: attackFor, available: available, missingRes: missingRes,
     control: control, zoneLost: zoneLost, outnumbered: outnumbered, bagCapacity: bagCapacity, chestCapacity: chestCapacity,
-    maxPA: maxPA, hasType: hasType, repOf: repOf, livingInTown: livingInTown, camouflaged: camouflaged,
+    maxPA: maxPA, hasType: hasType, guardInfo: guardInfo, guardWeapons: guardWeapons, G: G, repOf: repOf, livingInTown: livingInTown, camouflaged: camouflaged,
     JOBS: JOBS, DAY_START: DAY_START, DAY_END: DAY_END
   };
 })(typeof window !== 'undefined' ? window : globalThis);

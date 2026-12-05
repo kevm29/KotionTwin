@@ -41,6 +41,10 @@ relancer le script après avoir ajouté un texte.
 - **Fouille** : `OutsideActions.startGather` et `Zone.getRandomRessource` (60 % de chances, +20 % pour le fouineur, 2 h ou 1 h 30,
   liste `drop_list.xml`, zone épuisée → 35 %), bâtiments avec leur propre liste (`outside_buildings.xml`).
 - **Objets** : `ToolActions` (boire, manger, drogues, boîtes et ouvre-boîtes, assemblages, armes avec usure, plans de chantier).
+- **Veilleurs** : `CityActions.doGuardCity`, `User.getGuardianStats`, `data/Guardians.hx` et `veilleurs.ods` (Chemin de ronde
+  obligatoire, défense de base 10 + métier + états + armes du sac, risque de mort 5 % + 5 % par nuit déjà veillée, blessure ou
+  terreur, usure des armes après la veille, textes du journal d'origine).
+- **Portes** : un citoyen resté dehors à minuit meurt, même devant les portes. Portail : les portes se verrouillent à 23 h 40.
 - **Maison** : `home_upgrades.xml`. **Chantiers** : feuille « Chantiers » de `chantiers.ods` (PA, défense, ressources, parent, rareté du plan).
 
 ## Ce qui est simplifié ou inventé
@@ -51,5 +55,10 @@ relancer le script après avoir ajouté un texte.
 - Les 39 autres citoyens sont simulés chaque soir : eau, expéditions (objets tirés de la vraie liste de fouille, risque de mort croissant),
   travail sur les chantiers (choix par rapport défense/PA, priorité à l'eau si le puits baisse), atelier, maisons.
 - Le puits démarre à 90 + aléa(90) rations. Une ration par jour (deux avec la Pompe). Pompe +15, Foreuse +40, Projet Eden +70, Réseau +15.
-- Pas encore : camping, ruines explorables, goules, banissement, veilleurs, chantiers évolutifs, ermite et apprivoiseur, soif liée aux pas
+- Portes : en fin de journée, un citoyen peut fermer les portes pendant que vous êtes dehors (12 % par déplacement après 19 h,
+  30 % après 22 h) ; il faut alors frapper (10 min, chance d'ouverture décroissante avec l'heure).
+- **Règle KotionTwin (ajout)** : si des zombies entrent chez vous la nuit, vous pouvez utiliser les armes du sac puis du coffre
+  (réglable dans « Ma maison »). Chaque zombie tué compte avant de comparer avec la défense de la maison.
+- Les autres citoyens se portent veilleurs une fois le Chemin de ronde construit (45 % des gardiens, 7 % des autres, 6 au plus).
+- Pas encore : camping, ruines explorables, goules, banissement, chantiers évolutifs, ermite et apprivoiseur, soif liée aux pas
   au-delà de l'état « soif ».
