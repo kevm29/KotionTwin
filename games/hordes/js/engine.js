@@ -94,19 +94,21 @@
   function isBuilding(z) { return z.b != null; }
 
   function generateMap(s) {
-    var w = MAP_W, r = C.CityMinSpawnRadius, zones = [];
+    // taille, rayon d'apparition de la ville et bâtiments : modifiables par js/modes.js (grandes cartes)
+    var P = reduce('mapParams', { w: MAP_W, radius: C.CityMinSpawnRadius, buildings: C.MaxOutsideBuildingsRNE, buildMinLevel: 3, fountainMinLevel: 2, iter: 200 }, s);
+    var w = P.w, r = P.radius, zones = [];
     var cx = r + rnd(s, w - 2 * r), cy = r + rnd(s, w - 2 * r);
     for (var y = 0; y < w; y++) for (var x = 0; x < w; x++) {
       var dc = Math.ceil(C.DropCount * 0.7), bdc = Math.ceil(C.BDropCount * 0.7);
       zones.push({ x: x, y: y, lvl: Math.max(1, zoneLevel(cx, cy, x, y)), z: 0, kills: 0,
         drop: dc + rnd(s, dc), bdrop: bdc + rnd(s, bdc), items: [], seen: -1, seenZ: 0 });
     }
-    s.map = { w: w, cx: cx, cy: cy, z: zones };
+    s.map = { w: w, cx: cx, cy: cy, z: zones, fml: P.fountainMinLevel };
     var city = zone(s, cx, cy); city.lvl = 0; city.seen = 1;
     // bâtiments de l'Outre-Monde (MapGenerator.addOutsideBuildings)
     var all = D.outside.filter(function (b) { return b.probaMap > 0 && b.level < 999; });
-    var cand = zones.filter(function (z) { return z.lvl >= 3; });
-    var count = C.MaxOutsideBuildingsRNE, iter = 200;
+    var cand = zones.filter(function (z) { return z.lvl >= P.buildMinLevel; });
+    var count = P.buildings, iter = P.iter;
     while (count > 0 && iter-- > 0) {
       var z = pick(s, cand);
       if (isBuilding(z) || isCity(s, z)) continue;
@@ -125,7 +127,7 @@
   }
 
   function createFountains(s) {
-    var zi = s.map.z.filter(function (z) { return !isBuilding(z) && !isCity(s, z) && z.lvl > 2; });
+    var zi = s.map.z.filter(function (z) { return !isBuilding(z) && !isCity(s, z) && z.lvl > (s.map.fml != null ? s.map.fml : 2); });
     for (var i = 0; i < C.ZombieSeeds; i++) { var z = pick(s, zi); z.z = rnd(s, 3); }
     s.map.z.forEach(function (z) { if (isBuilding(z)) z.z = Math.max(0, z.lvl + 1); });
   }
@@ -151,7 +153,7 @@
   }
 
   function regenMap(s) {
-    var min = C.MinZombiesOnSmallMap * s.day * 0.5, count = 0;
+    var min = reduce('minZombiesOnMap', C.MinZombiesOnSmallMap, s) * s.day * 0.5, count = 0;
     s.map.z.forEach(function (z) { count += z.z; });
     if (s.day > 2 && count < min) { createFountains(s); for (var i = 0; i < 3 + Math.floor(s.day / 5); i++) spreadZombies(s); }
     spreadZombies(s);
@@ -286,6 +288,7 @@
   function newGame(opts) {
     var seed = opts.seed != null ? opts.seed | 0 : (Date.now() ^ (Math.random() * 1e9)) | 0;
     var s = { v: 1, seed: seed, rng: seed, day: 1, time: DAY_START, over: false, log: [], news: [] };
+    if (opts.mode) s.mode = String(opts.mode); // mode de jeu (js/modes.js), lu dès la génération de la carte
     var pre = D.names.cityPrefixes || ['Plaine'], suf = D.names.citySuffixes || ['des Hordes'];
     s.townName = pick(s, pre) + ' ' + pick(s, suf);
     generateMap(s);
@@ -556,7 +559,7 @@
     var key = null;
     if (z.drop <= 0) {
       var dl = OUT[9996];
-      if (rnd(s, 100) < C.OverflowGatherChance && dl) key = weighted(s, dl.tools);
+      if (rnd(s, 100) < reduce('overflowChance', C.OverflowGatherChance, s) && dl) key = weighted(s, dl.tools);
     } else {
       var ch = reduce('gatherChance', C.GatherChance + (s.me.job === 'collec' ? C.GathererBonus : 0), s);
       if (rnd(s, 100) < ch) key = weighted(s, D.dropList);
@@ -594,7 +597,7 @@
     if ((s.me.explored[id] || 0) >= max) return no(T('AlreadyDoneZone'));
     s.me.explored[id] = (s.me.explored[id] || 0) + 1;
     var b = OUT[z.b], key = null;
-    if (z.bdrop > 0 && rnd(s, 100) >= b.probaEmpty && b.tools.length) key = weighted(s, b.tools);
+    if (z.bdrop > 0 && rnd(s, 100) >= reduce('exploreEmpty', b.probaEmpty, s) && b.tools.length) key = weighted(s, b.tools);
     z.bdrop--;
     if (!key || !ITEM[key]) return ok('Vous fouillez <strong>' + esc(b.name) + '</strong> de fond en comble... ' + T('NothingFound'));
     var where = giveItem(s, key);
@@ -800,9 +803,9 @@
     var w = 0; guardWeapons(s).forEach(function (it) { w += G.weapons[it.k]; });
     def += w;
     var lost = (C.GuardianChanceLost || 5) * (me.guards || 0);
-    return { def: Math.max(0, def), weapons: w,
+    return reduce('guardInfo', { def: Math.max(0, def), weapons: w, surv: surv,
       death: Math.max(0, Math.min(100, (C.GuardianDeathChance || 5) - surv + lost)),
-      impact: Math.max(0, Math.min(100, (C.GuardianImpactChance || 10) - surv + lost)) };
+      impact: Math.max(0, Math.min(100, (C.GuardianImpactChance || 10) - surv + lost)) }, s, s.me);
   }
   A.watch = function (s) {
     if (s.me.out) return no('Il faut être en ville.');
@@ -934,6 +937,7 @@
       c.watch = rnd(s, 100) < (c.job === 'guardian' ? 45 : 7) && (c.guards || 0) < 6;
     });
     // chantiers
+    pa = reduce('citizensPA', pa, s, news); // réparations avant les chantiers (js/modes.js)
     var guard = 0;
     while (pa > 0 && guard++ < 20) {
       var b = bestBuilding(s);
@@ -1011,6 +1015,8 @@
       if (remaining <= 0) attackLog.push(T('CL_Attack_CityDefAll'));
       else attackLog.push(remaining > 1 ? T('CL_Attack_CityDef', { r: remaining }) : T('CL_Attack_CityDefOne'));
     }
+    // dégâts sur les chantiers et la banque (Pandémonium, js/modes.js) : avant les veilleurs, comme HordeAttack.resolve
+    fire('cityAttack', s, attackLog, { zombies: zombies, def: def, door: s.town.door === 'open' });
     var myAttack = null, myWatch = null;
     // veilleurs (citoyens simulés + vous) : ils encaissent ce qui a passé les défenses
     if (s.town.built.roundPath) {
@@ -1021,7 +1027,7 @@
           T('CL_Attack_HasGuardians', { n: watchers.length }) + ' ' + T('CL_Attack_GuardiansList', { guardiansName: watchers.map(function (c) { return '<strong>' + esc(c.name) + '</strong>'; }).join(', ') }));
         var killedZ = 0;
         shuffle(s, watchers.slice()).forEach(function (c) {
-          var gi = c === s.me ? guardInfo(s) : { def: G.base + ((G.jobs[c.job] || {}).def || 0) + (c.gear || 0), death: Math.max(0, 5 - ((G.jobs[c.job] || {}).surv || 0) + 5 * (c.guards || 0)), impact: Math.max(0, 10 - ((G.jobs[c.job] || {}).surv || 0) + 5 * (c.guards || 0)) };
+          var gi = c === s.me ? guardInfo(s) : reduce('guardInfo', { def: G.base + ((G.jobs[c.job] || {}).def || 0) + (c.gear || 0), surv: (G.jobs[c.job] || {}).surv || 0, death: Math.max(0, 5 - ((G.jobs[c.job] || {}).surv || 0) + 5 * (c.guards || 0)), impact: Math.max(0, 10 - ((G.jobs[c.job] || {}).surv || 0) + 5 * (c.guards || 0)) }, s, c);
           var z = gi.def, ch = rnd(s, 100), gdead = false;
           if (remaining <= 0) z = 0;
           if (ch < gi.death) {
