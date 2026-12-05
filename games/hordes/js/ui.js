@@ -2,6 +2,8 @@
 (function () {
   'use strict';
   var H = window.Hordes, D = H.D, ITEM = H.ITEM, BUILD = H.BUILD, OUT = H.OUT, esc = H.esc;
+  // morceaux d'interface ajoutés par les extensions (Hordes.onUI(zone, fn)) : chaque fn renvoie du HTML ou rien
+  function ext(zone) { var a = [].slice.call(arguments, 1); return (H.ui[zone] || []).map(function (f) { return f.apply(null, a) || ''; }).join(''); }
   var SAVE = 'kotiontwin:hordes:save';
   var s = null, tab = 'ville', lastMsg = null, chosenJob = 'basic', bankQuery = '';
   var $ = function (id) { return document.getElementById(id); };
@@ -101,6 +103,7 @@
     h += '<div class="box"><h2>Sac à dos (' + me.bag.length + '/' + cap + ')</h2><div class="slots">' +
       me.bag.map(function (it, i) { return slot(it.k, 'data-item="bag:' + i + '"', 1, it.br); }).join('') + emptySlots(Math.max(0, cap - me.bag.length)) +
       '</div><p class="small">Cliquez sur un objet pour l\'utiliser. Un seul objet encombrant (point rouge) à la fois.</p></div>';
+    h += ext('side', s);
     h += '<div class="box"><h2>Journal</h2><ul class="log">' + s.log.slice(-40).reverse().map(function (l) {
       return '<li><img class="ic" src="img/log/' + l.k + '.gif" alt=""><span><time>J' + l.d + ' ' + H.clock(l.t) + '</time> ' + l.h + '</span></li>';
     }).join('') + '</ul></div>';
@@ -142,6 +145,7 @@
         (gw.length ? '<p class="small">Armes qui serviront : ' + gw.map(function (it) { return icon(it.k) + ' ' + iname(it.k) + ' (+' + H.G.weapons[it.k] + ')'; }).join(', ') + '. Elles peuvent se casser ou être perdues.</p>' : '<p class="small">Mettez des armes ou des objets lourds dans votre sac pour augmenter votre défense de veilleur.</p>') +
         '<button data-act="watch">' + (s.me.watch ? 'Ne plus veiller' : 'Veiller cette nuit') + '</button></div>';
     } else h += '<div class="box"><h2>Veilles</h2><p class="small">Construisez le <strong>Chemin de ronde</strong> (après la Muraille) pour pouvoir veiller sur les remparts la nuit avec vos armes.</p></div>';
+    h += ext('townMain', s);
     h += '<div class="box"><h2>Fin de journée</h2><p>Il est ' + H.clock(s.time) + '. Quand vous avez fini vos actions, attendez minuit : les autres citoyens ' +
       'rentrent, travaillent aux chantiers, puis la horde attaque.</p><div class="row"><button class="danger big" data-end>Attendre minuit</button>' +
       '<button class="alt" data-abandon>Abandonner cette ville</button></div></div>';
@@ -172,7 +176,7 @@
   }
   function townBuild() {
     var h = '<div class="box"><h2>Chantiers</h2><p class="small">Les ressources sont prises dans la banque au lancement du chantier, puis il faut y investir des PA. ' +
-      'Les autres citoyens construisent chaque soir ; « Recommander » leur indique votre priorité. Les plans trouvés dans le désert débloquent de nouveaux chantiers.</p><div class="blist">';
+      'Les autres citoyens construisent chaque soir ; « Recommander » leur indique votre priorité. Les plans trouvés dans le désert débloquent de nouveaux chantiers.</p>' + ext('townBuild', s) + '<div class="blist">';
     var shown = D.buildings.filter(function (b) {
       if (b.mod && b.mod !== 'GUARDIAN') return false;
       if (s.town.built[b.key]) return true;
@@ -181,17 +185,17 @@
     var byParent = {};
     shown.forEach(function (b) { var p = b.parent && shown.some(function (x) { return x.key === b.parent; }) ? b.parent : ''; (byParent[p] = byParent[p] || []).push(b); });
     function row(b, depth) {
-      var done = !!s.town.built[b.key], prog = s.town.progress[b.key], miss = H.missingRes(s, b);
+      var done = !!s.town.built[b.key], prog = s.town.progress[b.key], miss = H.missingRes(s, b), cost = H.buildCost(s, b);
       var cls = 'bld-row' + (depth ? ' child' : '') + (done ? ' done' : '') + (prog != null ? ' started' : '') + (s.town.vote === b.key ? ' voted' : '');
       var out = '<div class="' + cls + '" style="margin-left:' + (depth * 16) + 'px">' + bicon(b) + '<div><strong>' + esc(b.name) + '</strong>' +
         (b.def ? ' <span class="small">+' + b.def + ' déf.' + (b.temp ? ' (une nuit)' : '') + '</span>' : '') +
         (done ? ' <span class="small">— construit</span>' : '') +
         (!done ? '<div class="res">' + resHtml(b) + '</div>' : '') +
-        (!done && prog != null ? '<div class="bar ok"><i style="width:' + Math.round(100 * prog / b.pa) + '%"></i></div>' : '') +
-        (b.desc ? '<div class="small">' + esc(b.desc) + '</div>' : '') + '</div>';
+        (!done && prog != null ? '<div class="bar ok"><i style="width:' + Math.round(100 * prog / cost) + '%"></i></div>' : '') +
+        (b.desc ? '<div class="small">' + esc(b.desc) + '</div>' : '') + ext('buildRow', s, b) + '</div>';
       if (!done) {
-        var left = b.pa - (prog || 0), can = prog != null || !miss.length;
-        out += '<div class="acts"><span class="small">' + (prog || 0) + '/' + b.pa + ' PA</span>' +
+        var left = cost - (prog || 0), can = prog != null || !miss.length;
+        out += '<div class="acts"><span class="small">' + (prog || 0) + '/' + cost + ' PA</span>' +
           '<button data-build="' + b.key + '" data-n="1"' + (can ? '' : ' disabled') + '>+1 PA</button>' +
           '<button data-build="' + b.key + '" data-n="' + Math.min(left, s.me.pa + s.me.techPA) + '"' + (can && s.me.pa + s.me.techPA > 1 ? '' : ' disabled') + '>Tout</button>' +
           '<button class="alt" data-vote="' + b.key + '">' + (s.town.vote === b.key ? 'Recommandé ✓' : 'Recommander') + '</button></div>';
@@ -220,6 +224,7 @@
       (hw.length ? '<p class="small">Armes disponibles : ' + hw.map(function (it) { return icon(it.k) + ' ' + iname(it.k); }).join(', ') + '.</p>' : '<p class="small">Vous n\'avez aucune arme pour le moment.</p>') +
       '<button data-act="homeFight">' + (me.homeFight === false ? 'Me défendre avec mes armes' : 'Garder mes armes intactes') + '</button>' +
       '<p class="small">Règle ajoutée par KotionTwin : dans le Hordes d\'origine, les armes ne servent la nuit qu\'aux veilleurs.</p></div>';
+    h += ext('townHome', s);
     h += '<div class="box"><h2>Mon coffre (' + me.chest.length + '/' + cap + ')</h2><div class="slots">' +
       me.chest.map(function (it, i) { return slot(it.k, 'data-item="chest:' + i + '"', 1, it.br); }).join('') + emptySlots(Math.max(0, cap - me.chest.length)) + '</div></div>';
     if (s.town.built.command) h += '<div class="box"><h2>Atelier</h2><p>Transformez vos objets « bruts » (planches tordues, ferraille…) en éléments de chantier pour ' + (s.town.built.factory ? 2 : 3) +
@@ -297,6 +302,7 @@
       h += '<h3>Au sol</h3>' + (z.items.length ? '<div class="slots">' + z.items.map(function (it, i) { return slot(it.k, 'data-ground="' + i + '"', 1, it.br); }).join('') + '</div>' : '<p class="small">Rien.</p>');
     }
     h += '</div>';
+    h += ext('outside', s);
     if (me.out) h += '<div class="box"><h2>Fin de journée</h2><p class="small">Si vous restez dehors à minuit, vous mourrez.</p><button class="danger" data-end>Attendre minuit ici</button></div>';
     return h;
   }
@@ -318,6 +324,7 @@
       if (d.action === 'smoke' && d.parts && ITEM[d.parts[0]]) lb += ' (avec ' + iname(d.parts[0]) + ', calme la terreur)';
       acts.push(['use', lb]);
     }
+    (H.ui.itemMenu || []).forEach(function (f) { f(s, it, where, idx, acts); }); // acts.push([action, libellé]) : run(action, where, idx)
     if (!s.me.out) {
       acts.push(['deposit', 'Déposer à la banque']);
       if (where === 'bag') acts.push(['toChest', 'Ranger dans mon coffre']); else acts.push(['fromChest', 'Mettre dans mon sac']);
@@ -375,7 +382,7 @@
   function render() {
     renderTop();
     if (!s) { renderStart(); return; }
-    var main = s.me.out ? renderOutside() : renderTown();
+    var main = ext('screen', s) || (s.me.out ? renderOutside() : renderTown()); // un écran d'extension (ruine...) remplace la vue
     $('screen').innerHTML = '<div class="cols"><div>' + main + '</div><div>' + renderSide() + '</div></div>';
   }
 
@@ -393,7 +400,7 @@
     if (ds.close != null) { closeMenu(); return; }
     if (!s) return;
     if (ds.tab) { tab = ds.tab; lastMsg = null; render(); return; }
-    if (ds.act) { run(ds.act); return; }
+    if (ds.act) { run.apply(null, [ds.act].concat(ds.args ? JSON.parse(ds.args) : [])); return; }
     if (ds.move) { var mv = ds.move.split(','); run('move', +mv[0], +mv[1]); return; }
     if (ds.end != null) { confirmEnd(); return; }
     if (ds.abandon != null) {
@@ -414,6 +421,7 @@
       if (ds.mact === 'use' || ds.mact === 'deposit' || ds.mact === 'pourWater' || ds.mact === 'refine') run(ds.mact, w, i);
       else if (ds.mact === 'toChest' || ds.mact === 'drop') run(ds.mact, i);
       else if (ds.mact === 'fromChest') run('fromChest', i);
+      else run(ds.mact, w, i);
       return;
     }
   });
@@ -422,7 +430,9 @@
   });
   document.addEventListener('keydown', function (e) {
     if (e.key === 'Escape') { closeMenu(); if (!$('modal').hidden && !(s && s.over)) closeModal(); return; }
-    if (!s || !s.me.out || !$('modal').hidden || e.target.closest('input, textarea')) return;
+    if (!s || !$('modal').hidden || e.target.closest('input, textarea')) return;
+    if ((H.ui.keys || []).some(function (f) { return f(s, e, run); })) { e.preventDefault(); return; }
+    if (!s.me.out) return;
     var k = { ArrowUp: [0, -1], ArrowDown: [0, 1], ArrowLeft: [-1, 0], ArrowRight: [1, 0] }[e.key];
     if (k) { e.preventDefault(); run('move', k[0], k[1]); }
   });
