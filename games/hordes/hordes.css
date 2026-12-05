@@ -163,3 +163,8 @@ img.ic { width: 16px; height: 16px; vertical-align: -3px; image-rendering: pixel
 .pictos { display: flex; flex-wrap: wrap; gap: 6px; margin: 6px 0; }
 .picto { display: inline-flex; align-items: center; gap: 3px; background: rgba(255, 248, 228, .7); border: 1px solid #d8bd8a; border-radius: 3px; padding: 2px 5px; font-size: 12px; }
 .picto img { width: 16px; height: 16px; image-rendering: pixelated; }
+/* modes de jeu (js/modes.js) : le choix du type de ville passe avant le métier, grandes cartes plus denses */
+.start { display: flex; flex-direction: column; }
+.start > .box:first-child { order: -2; }
+.start > .box.modes { order: -1; }
+.map[style*="repeat(2"] .cell { font-size: 9px; }
