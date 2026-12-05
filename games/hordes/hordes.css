@@ -39,6 +39,9 @@ img.ic { width: 16px; height: 16px; vertical-align: -3px; image-rendering: pixel
 .box { background: var(--clair); border: 1px solid #b08850; border-radius: 4px; padding: 8px 10px; margin-bottom: 10px; }
 .box h2 { margin: -8px -10px 8px; padding: 4px 10px; font: bold 12px/1.4 Verdana, sans-serif; text-transform: uppercase;
   letter-spacing: .5px; color: #fff3d6; background: linear-gradient(#8a4b1a, #5c2b20); border-radius: 3px 3px 0 0; }
+.box h2.with-search { display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap; padding-top: 3px; padding-bottom: 3px; }
+.box h2 input { font: 12px Verdana, sans-serif; text-transform: none; letter-spacing: 0; padding: 3px 7px; border: 1px solid #3b1d10;
+  border-radius: 3px; background: #fff7e2; color: var(--encre); width: min(220px, 100%); }
 .box h3 { font-size: 13px; margin: 8px 0 4px; color: var(--brun); }
 .small { font-size: 11px; color: #6a4a2a; }
 .row { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; }
