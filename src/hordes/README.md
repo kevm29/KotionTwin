@@ -139,5 +139,29 @@ Choisis sur l'écran de départ, comme les trois sortes de villes de Hordes (`Ma
 - **Règle KotionTwin (ajout)** : si des zombies entrent chez vous la nuit, vous pouvez utiliser les armes du sac puis du coffre
   (réglable dans « Ma maison »). Chaque zombie tué compte avant de comparer avec la défense de la maison.
 - Les autres citoyens se portent veilleurs une fois le Chemin de ronde construit (45 % des gardiens, 7 % des autres, 6 au plus).
-- Pas encore : camping, ruines explorables, goules, banissement, chantiers évolutifs, ermite et apprivoiseur, soif liée aux pas
-  au-delà de l'état « soif ».
+- Pas encore : camping, ruines explorables, banissement, chantiers évolutifs, soif liée aux pas au-delà de l'état « soif ».
+
+## Règles du personnage (`js/perso.js`)
+
+Module chargé entre `engine.js` et `ui.js`, branché sur le socle d'extension. Textes d'origine dans `js/perso-textes.js`,
+généré par `python3 tools/hordes_perso_textes.py WebGamesArchives/Hordes` (relancer après avoir ajouté un `TX("Id")`).
+
+- **Effets d'objets** (`ToolActions`) : café et cafetière, alcool et cidre, drogues (dépendance, drogue aléatoire, calmant,
+  Hydratone, Paracétoïde), poisons et objets piégés, animaux (grenade dehors, Boucherie en ville), chaton furieux, club de golf,
+  nounours, vibro, dés, cartes, Sport-Elec, kits de réparation, cartons et barricades, objets à allumer/éteindre et camouflage,
+  balise Radius, fusée éclairante, désherbant, fumigène, coffres-forts, guitare, sérum pour goule, potion chamanique, âmes.
+  Les objets « héros », « ville seulement », « dehors seulement » et « une fois par jour » suivent leurs attributs de `tools.xml`.
+- **États** (`User.hx`, `Cron.horde`) : infection (50 % de mort à minuit, 75 % en Pandémonium, une blessure non soignée s'infecte),
+  dépendance (mort sans drogue du jour), ivresse puis gueule de bois, convalescence, immunité, six types de blessure
+  (bras : portes et chantiers interdits ; main : armes et outils ; jambe : 15 % de chute ; œil : fouille divisée par deux).
+  Infobulle sur chaque état du bandeau : effet, quoi faire, urgence.
+- **Goules** : transformation en mangeant (attribut `ghoulProba`), faim +25 par nuit et mort au-delà de 40, l'eau blesse,
+  dévorer un citoyen une fois par jour (détection), dévorer un cadavre frais.
+- **Héros** (`heroUpgrades.xml`) : en solo, chaque jour survécu compte comme un jour de héros (stockage local). Places de sac et de
+  coffre, Corps sain, Armoire à glace, objets de départ, Second souffle, Vaincre la mort, Veilleur Pro. Les métiers de héros ont
+  +1 place de sac comme à l'origine.
+- **Métiers** : Ermite (Manuel de survie : boire ou manger une fois par jour à 3 km de la ville au moins) et Apprivoiseur
+  (Bichon : renvoie le sac au coffre ou à la banque si les portes sont ouvertes, stéroïdes pour porter un encombrant).
+- **Chaman** : 5 actions par jour, potion chamanique, danse de la pluie, soins des citoyens ; âmes errantes qui deviennent
+  torturées et renforcent l'attaque (4 % chacune, 20 % au plus). Option sur l'écran de départ en attendant l'élection.
+- **Infirmerie** : 5 PA pour soigner une infection ou une blessure.
