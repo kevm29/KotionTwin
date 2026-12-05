@@ -4400,7 +4400,7 @@
    "tech": "Haxe 2 serveur + clients Flash 8",
    "plan": "portage",
    "status": "jouable",
-   "notes": "Portage solo en JavaScript des règles serveur d'origine (attaque, défenses, fouilles, objets, chantiers) ; l'interface est refaite, les icônes viennent de MyHordes (CC BY-NC-SA 4.0). Pas encore : camping, ruines explorables, veilleurs, ermite et apprivoiseur. Détails : src/hordes/README.md.",
+   "notes": "Portage solo en JavaScript des règles serveur d'origine (attaque, défenses, fouilles, objets, chantiers) ; l'interface est refaite, les icônes viennent de MyHordes (CC BY-NC-SA 4.0). Trois types de ville au choix : Région non éloignée, Région éloignée (grande carte) et Pandémonium. Pas encore : camping, ruines explorables, veilleurs, ermite et apprivoiseur. Détails : src/hordes/README.md.",
    "stats": {
     "swf": 16,
     "hx": 83,

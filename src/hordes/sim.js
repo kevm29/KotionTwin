@@ -1,13 +1,14 @@
-// Simulation sans interface : node src/hordes/sim.js [parties] [stratégie passif|actif]
+// Simulation sans interface : node src/hordes/sim.js [parties] [stratégie passif|actif] [mode rne|re|pande]
 // Sert à équilibrer le moteur (games/hordes/js/engine.js).
 global.window = global;
 require('../../games/hordes/data.js');
 require('../../games/hordes/js/engine.js');
+require('../../games/hordes/js/modes.js');
 const H = window.Hordes;
-const N = +process.argv[2] || 20, mode = process.argv[3] || 'passif';
+const N = +process.argv[2] || 20, mode = process.argv[3] || 'passif', type = process.argv[4] || 'rne';
 const res = [];
 for (let g = 0; g < N; g++) {
-  const s = H.newGame({ pseudo: 'Test', job: 'basic', seed: 1000 + g });
+  const s = H.newGame({ pseudo: 'Test', job: 'basic', seed: 1000 + g, mode: type });
   let guard = 0;
   while (!s.over && guard++ < 60) {
     if (mode === 'actif') {
