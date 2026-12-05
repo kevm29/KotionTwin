@@ -1,0 +1,397 @@
+/* Hordes solo : interface (DOM). Le moteur est dans engine.js. */
+(function () {
+  'use strict';
+  var H = window.Hordes, D = H.D, ITEM = H.ITEM, BUILD = H.BUILD, OUT = H.OUT, esc = H.esc;
+  var SAVE = 'kotiontwin:hordes:save';
+  var s = null, tab = 'ville', lastMsg = null, chosenJob = 'basic';
+  var $ = function (id) { return document.getElementById(id); };
+
+  // ------------------------------------------------------------------ sauvegarde, pseudo, score
+  function load() { try { var t = localStorage.getItem(SAVE); return t ? JSON.parse(t) : null; } catch (e) { return null; } }
+  function save() { try { if (s) localStorage.setItem(SAVE, JSON.stringify(s)); } catch (e) { /* stockage plein ou indisponible */ } }
+  function clearSave() { try { localStorage.removeItem(SAVE); } catch (e) { /* rien */ } }
+  function pseudo() {
+    try { var st = JSON.parse(localStorage.getItem('kotiontwin:v1') || '{}'); if (st.pseudo) return st.pseudo; } catch (e) { /* rien */ }
+    return 'Citoyen';
+  }
+  function sendScore() {
+    if (!s || !s.over || s.scoreSent) return;
+    s.scoreSent = true; save();
+    try { parent.postMessage({ type: 'kotiontwin:score', score: s.score, extra: { ville: s.townName, metier: s.me.job } }, '*'); } catch (e) { /* hors du site */ }
+  }
+
+  // ------------------------------------------------------------------ petits outils
+  function icon(k) {
+    var it = ITEM[k];
+    return it && it.icon ? '<img class="ic" src="img/item/' + it.icon + '.gif" alt="">' : '<img class="ic" src="img/status/status_unknown.gif" alt="">';
+  }
+  function iname(k) { return esc(ITEM[k] ? ITEM[k].name : k); }
+  function bicon(b) { return b && b.icon ? '<img class="ic" src="img/building/' + b.icon + '.gif" alt="">' : '<img class="ic" src="img/log/build.gif" alt="">'; }
+  function slot(k, attrs, n, br) {
+    var it = ITEM[k] || { name: k };
+    return '<button class="slot' + (br ? ' br' : '') + (it.heavy ? ' heavy' : '') + '" ' + attrs + ' title="' + esc(it.name + (br ? ' (cassé)' : '')) + '">' +
+      (it.icon ? '<img src="img/item/' + it.icon + '.gif" alt="' + esc(it.name) + '">' : '<span>?</span>') + (n > 1 ? '<span class="n">' + n + '</span>' : '') + '</button>';
+  }
+  function emptySlots(n) { var h = ''; for (var i = 0; i < n; i++) h += '<span class="slot empty"></span>'; return h; }
+  function toast(msg, fail) {
+    var t = $('toast'); t.innerHTML = msg; t.className = 'show' + (fail ? ' fail' : '');
+    clearTimeout(toast.tm); toast.tm = setTimeout(function () { t.className = ''; }, fail ? 4200 : 3200);
+  }
+  function modal(html) { $('modalBox').innerHTML = html; $('modal').hidden = false; var b = $('modalBox').querySelector('button'); if (b) b.focus(); }
+  function closeModal() { $('modal').hidden = true; }
+  function closeMenu() { $('menu').hidden = true; }
+
+  function run() {
+    var args = [].slice.call(arguments);
+    var r = H.act.apply(null, [s].concat(args));
+    closeMenu();
+    lastMsg = r;
+    if (!r.ok) toast(r.msg, true);
+    save();
+    render();
+    if (r.night || r.nightResult) { showGazette(); }
+    return r;
+  }
+
+  // ------------------------------------------------------------------ bandeau
+  function renderTop() {
+    var b = $('banner');
+    b.className = 'banner' + (s && s.me.out ? ' out' : '') + (s && s.time >= 20 * 60 ? ' night' : '');
+    if (!s) { $('townName').textContent = 'Hordes'; $('dayLine').textContent = 'Survivre dans le désert, une nuit après l\'autre'; $('stats').innerHTML = ''; return; }
+    $('townName').textContent = s.townName;
+    $('dayLine').textContent = 'Jour ' + s.day + ' · ' + H.clock(s.time) + (s.me.out ? ' · Outre-Monde' : ' · En ville') + ' · attaque à minuit';
+    var me = s.me, st = [];
+    st.push('<span class="pill"><img class="ic" src="img/icons/ap_small_fr.gif" alt="PA"><b>' + me.pa + '</b> / ' + H.maxPA(s) + '</span>');
+    if (me.techPA) st.push('<span class="pill" title="Points de chantier du technicien">🔧 <b>' + me.techPA + '</b></span>');
+    var stat = function (f, t, warn) { st.push('<span class="pill' + (warn ? ' warn' : '') + '" title="' + t + '"><img class="ic" src="img/status/' + f + '.gif" alt="">' + t + '</span>'); };
+    if (me.drank) stat('status_hasdrunk', 'A bu');
+    if (me.ate) stat('status_haseaten', 'A mangé');
+    if (me.thirst === 1) stat('status_thirst1', 'Soif', true);
+    if (me.thirst >= 2) stat('status_thirst2', 'Déshydraté(e)', true);
+    if (me.wounded) stat('status_wound1', 'Blessé(e)', true);
+    if (me.terror) stat('status_terror', 'Terrorisé(e)', true);
+    if (me.drugged) stat('status_drugged', 'Drogué(e)');
+    if (me.drunk) stat('status_drunk', 'Ivre');
+    if (me.pa <= 0) stat('status_tired', 'Épuisé(e)', true);
+    $('stats').innerHTML = st.join('');
+  }
+
+  // ------------------------------------------------------------------ écran de départ
+  function renderStart() {
+    var saved = load();
+    var jobs = D.jobs.filter(function (j) { return H.JOBS.indexOf(j.key) >= 0; });
+    var h = '<div class="start"><div class="box"><h2>Hordes, en solo</h2>' +
+      '<p>Vous vous réveillez dans une ville perdue au milieu du désert, avec 39 autres citoyens. Chaque nuit à minuit, une horde de zombies attaque. ' +
+      'Explorez l\'<strong>Outre-Monde</strong> pour rapporter des ressources, construisez des <strong>chantiers</strong> pour défendre la ville, renforcez votre <strong>maison</strong>... et ' +
+      'n\'oubliez pas de boire. Votre score est le jour que vous atteignez.</p>' +
+      '<p class="small">Les règles (force des attaques, défenses, fouilles, objets, chantiers) viennent du code source de Hordes publié par Motion Twin. Les autres citoyens sont simulés.</p>' +
+      (saved && !saved.over ? '<p><button class="big" data-start="continue">Continuer la partie</button> <span class="small">' + esc(saved.townName) + ', jour ' + saved.day + '</span></p>' : '') +
+      '</div><div class="box"><h2>Choisissez votre métier</h2><div class="jobs">' +
+      jobs.map(function (j) {
+        return '<button class="job' + (j.key === chosenJob ? ' on' : '') + '" data-job="' + j.key + '"><b><img class="ic" src="img/job/' + j.key + '.gif" alt=""> ' + esc(j.name) + '</b><span>' + esc(j.desc) + '</span></button>';
+      }).join('') + '</div><p style="margin-top:10px"><button class="big" data-start="new">' + (saved && !saved.over ? 'Nouvelle partie (efface l\'ancienne)' : 'Entrer dans la ville') + '</button></p>' +
+      '<p class="small">Joueur : <strong>' + esc(pseudo()) + '</strong>.</p></div></div>';
+    $('screen').innerHTML = h;
+  }
+
+  // ------------------------------------------------------------------ inventaire (colonne de droite)
+  function renderSide() {
+    var me = s.me, h = '';
+    var cap = H.bagCapacity(s);
+    h += '<div class="box"><h2>Sac à dos (' + me.bag.length + '/' + cap + ')</h2><div class="slots">' +
+      me.bag.map(function (it, i) { return slot(it.k, 'data-item="bag:' + i + '"', 1, it.br); }).join('') + emptySlots(Math.max(0, cap - me.bag.length)) +
+      '</div><p class="small">Cliquez sur un objet pour l\'utiliser. Un seul objet encombrant (point rouge) à la fois.</p></div>';
+    h += '<div class="box"><h2>Journal</h2><ul class="log">' + s.log.slice(-40).reverse().map(function (l) {
+      return '<li><img class="ic" src="img/log/' + l.k + '.gif" alt=""><span><time>J' + l.d + ' ' + H.clock(l.t) + '</time> ' + l.h + '</span></li>';
+    }).join('') + '</ul></div>';
+    return h;
+  }
+  function msgBox() {
+    if (!lastMsg) return '';
+    return '<div class="msgbox' + (lastMsg.ok ? '' : ' fail') + '">' + lastMsg.msg + '</div>';
+  }
+
+  // ------------------------------------------------------------------ ville
+  function renderTown() {
+    var tabs = [['ville', 'Ville'], ['banque', 'Banque'], ['chantiers', 'Chantiers'], ['maison', 'Ma maison'], ['citoyens', 'Citoyens'], ['gazette', 'Gazette']];
+    var h = '<div class="tabs">' + tabs.map(function (t) { return '<button class="' + (tab === t[0] ? 'on' : '') + '" data-tab="' + t[0] + '">' + t[1] + '</button>'; }).join('') + '</div>';
+    h += msgBox();
+    h += ({ ville: townMain, banque: townBank, chantiers: townBuild, maison: townHome, citoyens: townCitizens, gazette: townGazette }[tab] || townMain)();
+    return h;
+  }
+  function townMain() {
+    var def = H.cityDefense(s), est = H.estimate(s, H.watchQuality(s)), max = s.town.built.pump ? 2 : 1;
+    var h = '<div class="box"><h2>Le puits</h2><p><img class="ic" src="img/log/well.gif" alt=""> Il reste <strong>' + s.town.water + '</strong> rations d\'eau. ' +
+      'Vous avez pris ' + s.me.wellTaken + '/' + max + ' ration(s) aujourd\'hui.</p><div class="row"><button data-act="takeWater">Prendre une ration</button></div></div>';
+    h += '<div class="box"><h2>Les portes</h2><p>Les portes sont <strong>' + (s.town.door === 'open' ? 'ouvertes' : 'fermées') + '</strong>. ' +
+      'Les citoyens les referment toujours avant minuit, mais celui qui reste dehors est perdu.</p><div class="row">' +
+      '<button data-act="door">' + (s.town.door === 'open' ? 'Fermer' : 'Ouvrir') + ' les portes (1 PA)</button>' +
+      '<button data-act="goOut"' + (s.town.door === 'open' ? '' : ' disabled') + '>Sortir dans l\'Outre-Monde</button></div></div>';
+    h += '<div class="box"><h2>Défense de la ville : ' + def.total + '</h2><div class="kv">' +
+      '<span>Défense de base</span><b>' + def.base + '</b><span>Chantiers</span><b>' + def.buildings + '</b>' +
+      '<span>Objets de défense en banque</span><b>' + def.items + '</b><span>Maisons des citoyens (40 %)</span><b>' + def.homes + '</b>' +
+      '<span>Gardiens</span><b>' + def.guards + '</b></div>' +
+      '<h3>Estimation de l\'attaque de cette nuit</h3><p>Entre <strong>' + est.min + '</strong> et <strong>' + est.max + '</strong> zombies <span class="small">(fiabilité ' + est.q + ' %' +
+      (s.town.built.tower ? '' : ', construisez la Tour de guet pour l\'améliorer') + ')</span></p>' +
+      '<div class="bar' + (def.total >= est.max ? ' ok' : '') + '"><i style="width:' + Math.min(100, Math.round(100 * def.total / Math.max(1, est.max))) + '%"></i></div></div>';
+    h += '<div class="box"><h2>Fin de journée</h2><p>Il est ' + H.clock(s.time) + '. Quand vous avez fini vos actions, attendez minuit : les autres citoyens ' +
+      'rentrent, travaillent aux chantiers, puis la horde attaque.</p><div class="row"><button class="danger big" data-end>Attendre minuit</button>' +
+      '<button class="alt" data-abandon>Abandonner cette ville</button></div></div>';
+    return h;
+  }
+  function townBank() {
+    var keys = Object.keys(s.town.bank).sort(function (a, b) { return iname(a.replace('!', '')).localeCompare(iname(b.replace('!', ''))); });
+    var h = '<div class="box"><h2>Banque de la ville</h2>';
+    if (!keys.length) h += '<p>La banque est vide.</p>';
+    else h += '<div class="slots">' + keys.map(function (k) { return slot(k.replace('!', ''), 'data-bank="' + esc(k) + '"', s.town.bank[k], k.indexOf('!') > 0); }).join('') + '</div>';
+    h += '<p class="small">Tous les objets rapportés par les citoyens arrivent ici. Les objets de défense déposés renforcent la ville (+1 chacun). Cliquez pour prendre un objet.</p></div>';
+    return h;
+  }
+  function resHtml(b) {
+    if (!b.res.length) return '<span>aucune ressource</span>';
+    return b.res.map(function (r) {
+      var have = s.town.bank[r.key] || 0, started = s.town.progress[b.key] != null;
+      return '<span class="' + (!started && have < r.n ? 'miss' : '') + '">' + icon(r.key) + ' ' + (started ? r.n : Math.min(have, r.n) + '/' + r.n) + ' ' + iname(r.key) + '</span>';
+    }).join('');
+  }
+  function townBuild() {
+    var h = '<div class="box"><h2>Chantiers</h2><p class="small">Les ressources sont prises dans la banque au lancement du chantier, puis il faut y investir des PA. ' +
+      'Les autres citoyens construisent chaque soir ; « Recommander » leur indique votre priorité. Les plans trouvés dans le désert débloquent de nouveaux chantiers.</p><div class="blist">';
+    var shown = D.buildings.filter(function (b) {
+      if (b.mod && b.mod !== 'GUARDIAN') return false;
+      if (s.town.built[b.key]) return true;
+      return H.available(s, b);
+    });
+    var byParent = {};
+    shown.forEach(function (b) { var p = b.parent && shown.some(function (x) { return x.key === b.parent; }) ? b.parent : ''; (byParent[p] = byParent[p] || []).push(b); });
+    function row(b, depth) {
+      var done = !!s.town.built[b.key], prog = s.town.progress[b.key], miss = H.missingRes(s, b);
+      var cls = 'bld-row' + (depth ? ' child' : '') + (done ? ' done' : '') + (prog != null ? ' started' : '') + (s.town.vote === b.key ? ' voted' : '');
+      var out = '<div class="' + cls + '" style="margin-left:' + (depth * 16) + 'px">' + bicon(b) + '<div><strong>' + esc(b.name) + '</strong>' +
+        (b.def ? ' <span class="small">+' + b.def + ' déf.' + (b.temp ? ' (une nuit)' : '') + '</span>' : '') +
+        (done ? ' <span class="small">— construit</span>' : '') +
+        (!done ? '<div class="res">' + resHtml(b) + '</div>' : '') +
+        (!done && prog != null ? '<div class="bar ok"><i style="width:' + Math.round(100 * prog / b.pa) + '%"></i></div>' : '') +
+        (b.desc ? '<div class="small">' + esc(b.desc) + '</div>' : '') + '</div>';
+      if (!done) {
+        var left = b.pa - (prog || 0), can = prog != null || !miss.length;
+        out += '<div class="acts"><span class="small">' + (prog || 0) + '/' + b.pa + ' PA</span>' +
+          '<button data-build="' + b.key + '" data-n="1"' + (can ? '' : ' disabled') + '>+1 PA</button>' +
+          '<button data-build="' + b.key + '" data-n="' + Math.min(left, s.me.pa + s.me.techPA) + '"' + (can && s.me.pa + s.me.techPA > 1 ? '' : ' disabled') + '>Tout</button>' +
+          '<button class="alt" data-vote="' + b.key + '">' + (s.town.vote === b.key ? 'Recommandé ✓' : 'Recommander') + '</button></div>';
+      } else out += '<div></div>';
+      out += '</div>';
+      (byParent[b.key] || []).forEach(function (c) { out += row(c, depth + 1); });
+      return out;
+    }
+    (byParent[''] || []).forEach(function (b) { h += row(b, 0); });
+    return h + '</div></div>';
+  }
+  function townHome() {
+    var me = s.me, home = D.home[me.home], next = D.home[me.home + 1], cap = H.chestCapacity(s);
+    var h = '<div class="box"><h2>Ma maison</h2><div class="row"><img src="img/home/' + me.home + '.gif" alt="" style="image-rendering:pixelated;width:48px">' +
+      '<div><strong>' + esc(home.name) + '</strong><br>Défense de la maison : <strong>' + H.myHomeDef(s) + '</strong> <span class="small">(habitation ' + home.def +
+      (me.job !== 'basic' ? ', héros +2' : '') + (me.job === 'guardian' ? ', gardien +1' : '') + ', objets de défense rangés dans le coffre +1 chacun)</span></div></div>';
+    if (next) {
+      h += '<h3>Amélioration : ' + esc(next.name) + ' (défense ' + next.def + ')</h3><p>' + next.pa + ' PA' +
+        (next.req.length ? ' et ' + next.req.map(function (r) { return r.n + ' × ' + icon(r.key) + ' ' + iname(r.key); }).join(', ') + ' (dans votre sac ou votre coffre)' : '') +
+        '</p><button data-act="homeUp">Améliorer ma maison</button>';
+    }
+    h += '<p class="small">Quand la horde déborde les défenses de la ville, les zombies se répartissent entre les maisons : si votre maison en reçoit plus que sa défense, vous mourez.</p></div>';
+    h += '<div class="box"><h2>Mon coffre (' + me.chest.length + '/' + cap + ')</h2><div class="slots">' +
+      me.chest.map(function (it, i) { return slot(it.k, 'data-item="chest:' + i + '"', 1, it.br); }).join('') + emptySlots(Math.max(0, cap - me.chest.length)) + '</div></div>';
+    if (s.town.built.command) h += '<div class="box"><h2>Atelier</h2><p>Transformez vos objets « bruts » (planches tordues, ferraille…) en éléments de chantier pour ' + (s.town.built.factory ? 2 : 3) +
+      ' PA : cliquez sur l\'objet dans votre sac ou votre coffre, puis « Transformer à l\'atelier ».</p></div>';
+    return h;
+  }
+  function townCitizens() {
+    var alive = s.citizens.filter(function (c) { return c.alive; }).length;
+    var jobName = {}; D.jobs.forEach(function (j) { jobName[j.key] = j.name; });
+    return '<div class="box"><h2>Citoyens (' + (alive + (s.me.alive ? 1 : 0)) + ' en vie)</h2><div class="citizens">' +
+      '<div><img class="ic" src="img/job/' + s.me.job + '.gif" alt=""> <strong>' + esc(s.me.name) + '</strong> (vous)</div>' +
+      s.citizens.map(function (c) {
+        return '<div class="' + (c.alive ? '' : 'dead') + '" title="' + esc(c.alive ? (jobName[c.job] + ', ' + D.home[c.home].name) : (c.cause + ' (jour ' + c.day + ')')) + '">' +
+          '<img class="ic" src="img/' + (c.alive ? 'job/' + c.job : 'icons/death') + '.gif" alt=""> ' + esc(c.name) + '</div>';
+      }).join('') + '</div></div>';
+  }
+  function gazetteHtml(n) {
+    if (!n) return '';
+    return '<div class="gazette"><h3>La Gazette du jour ' + n.day + '</h3>' +
+      (n.attack ? '<div class="att">' + n.attack.map(function (l) { return '<p>' + l + '</p>'; }).join('') + '</div>' : '') +
+      n.lines.map(function (l) { return '<p>' + l + '</p>'; }).join('') +
+      (n.quote ? '<p class="quote">« ' + esc(n.quote) + ' »</p>' : '') + '</div>';
+  }
+  function townGazette() {
+    return '<div class="box"><h2>Gazette</h2>' + gazetteHtml(s.news[s.news.length - 1]) +
+      (s.news.length > 1 ? '<h3>Les jours précédents</h3>' + s.news.slice(0, -1).reverse().map(function (n) {
+        return '<p class="small">Jour ' + n.day + (n.zombies != null ? ' : ' + n.zombies + ' zombies contre ' + n.def + ' de défense, ' + n.deads.length + ' mort(s).' : '') + '</p>';
+      }).join('') : '') + '</div>';
+  }
+
+  // ------------------------------------------------------------------ Outre-Monde
+  function renderOutside() {
+    var me = s.me, z = H.curZone(s), w = s.map.w, city = H.isCity(s, z);
+    var h = msgBox() + '<div class="box"><h2>Carte de l\'Outre-Monde</h2><div class="mapwrap"><div class="map' + (s.time >= 20 * 60 ? ' night' : '') + '" style="grid-template-columns:repeat(' + w + ',1fr);grid-template-rows:repeat(' + w + ',1fr)">';
+    s.map.z.forEach(function (c) {
+      var isMe = c.x === me.x && c.y === me.y, near = Math.abs(c.x - me.x) + Math.abs(c.y - me.y) === 1;
+      var isC = c.x === s.map.cx && c.y === s.map.cy, seen = c.seen >= 0;
+      var cls = 'cell' + (isC ? ' city' : seen ? ' seen' : ' fog') + (isMe ? ' me' : '') + (near ? ' near' : '');
+      var zn = isMe ? c.z : c.seenZ;
+      if (seen && !isC && zn) cls += zn >= 6 ? ' z3' : zn >= 3 ? ' z2' : ' z1';
+      if (seen && c.items.length) cls += ' items';
+      var title = isC ? 'La ville' : seen ? ('Zone ' + (c.x - s.map.cx) + ' / ' + (s.map.cy - c.y) + (c.b != null ? ' — ' + OUT[c.b].name : '') + (zn ? ' — ' + zn + ' zombie(s) vu(s) au jour ' + c.seen : '')) : 'Zone inexplorée';
+      h += '<button class="' + cls + '" title="' + esc(title) + '"' + (near ? ' data-move="' + (c.x - me.x) + ',' + (c.y - me.y) + '"' : ' tabindex="-1"') + '>' +
+        (seen && c.b != null ? '<span class="bld' + (c.dig ? ' dig' : '') + '"></span>' : '') +
+        (seen && !isC && zn && !isMe ? zn : '') + (seen && c.items.length ? '<span class="it"></span>' : '') + '</button>';
+    });
+    h += '</div></div><div class="legend"><span><i style="background:#3fa8ff"></i>vous</span><span><i style="background:#ffd36a"></i>bâtiment</span>' +
+      '<span><i style="background:#8fe3ff;border-radius:50%"></i>objets au sol</span><span><i style="background:rgba(150,10,0,.7)"></i>beaucoup de zombies</span></div>' +
+      '<div class="pad"><span></span><button data-move="0,-1" aria-label="Nord">▲</button><span></span><button data-move="-1,0" aria-label="Ouest">◀</button>' +
+      '<span class="small" style="text-align:center;align-self:center">1 PA</span><button data-move="1,0" aria-label="Est">▶</button><span></span><button data-move="0,1" aria-label="Sud">▼</button><span></span></div></div>';
+    // la zone
+    var dist = Math.abs(me.x - s.map.cx) + Math.abs(me.y - s.map.cy);
+    h += '<div class="box"><h2>' + (city ? 'Aux portes de la ville' : 'Zone ' + (me.x - s.map.cx) + ' / ' + (s.map.cy - me.y) + ' — ' + dist + ' PA de la ville') + '</h2>';
+    if (city) {
+      h += '<p>Les portes sont ' + (s.town.door === 'open' ? 'ouvertes' : 'fermées') + '.</p><button class="big" data-act="enterTown">Rentrer en ville</button>';
+    } else {
+      var ctl = H.control(s), lost = H.zoneLost(s), out = H.outnumbered(s);
+      if (z.b != null) {
+        var b = OUT[z.b];
+        h += '<div class="zone-illu">' + (b.icon ? '<img src="img/ruin/' + b.icon + '.gif" alt="">' : '') + '<div><strong>' + esc(b.name) + '</strong><br><span class="small">' + esc(b.desc) + '</span>' +
+          (z.dig ? '<p><img class="ic" src="img/icons/buried.gif" alt=""> Enseveli : encore <strong>' + z.dig + '</strong> tas de sable à déblayer.</p>' : '') + '</div></div>';
+      }
+      h += '<p><strong>' + (z.z ? z.z + ' zombie' + (z.z > 1 ? 's' : '') : 'Aucun zombie') + '</strong> dans la zone. Votre contrôle : <span class="ctrl ' + (out ? 'bad' : 'good') + '">' + ctl + '</span>' +
+        (out ? (lost ? ' — <strong>les zombies contrôlent la zone !</strong>' : ' — ils sont plus nombreux : partez vite ou faites le ménage.') : '') + '</p>';
+      if (z.z) { h += '<div class="zombies">'; for (var i = 0; i < Math.min(z.z, 60); i++) h += '<span></span>'; h += '</div>'; }
+      h += '<div class="row">' +
+        '<button data-act="search"' + (out ? ' disabled' : '') + '>Fouiller la zone (' + (me.job === 'collec' ? '1 h 30' : '2 h') + ')</button>' +
+        (z.b != null && !z.dig ? '<button data-act="explore"' + (out ? ' disabled' : '') + '>Fouiller le bâtiment</button>' : '') +
+        (z.b != null && z.dig ? '<button data-act="dig">Déblayer (1 PA)</button>' : '') +
+        (z.z ? '<button data-act="wrestle">Se battre à mains nues (1 PA)</button>' : '') +
+        (lost && !H.camouflaged(s) ? '<button class="danger" data-act="flee">Fuir</button>' : '') + '</div>';
+      h += '<p class="small">Zone ' + (z.drop > 0 ? 'encore riche' : '<strong>épuisée</strong>') + '. Il faut <strong>' + dist + ' PA</strong> pour rentrer, et être en ville avant minuit (il est ' + H.clock(s.time) + ').</p>';
+      h += '<h3>Au sol</h3>' + (z.items.length ? '<div class="slots">' + z.items.map(function (it, i) { return slot(it.k, 'data-ground="' + i + '"', 1, it.br); }).join('') + '</div>' : '<p class="small">Rien.</p>');
+    }
+    h += '</div>';
+    if (me.out) h += '<div class="box"><h2>Fin de journée</h2><p class="small">Si vous restez dehors à minuit, vous mourrez.</p><button class="danger" data-end>Attendre minuit ici</button></div>';
+    return h;
+  }
+
+  // ------------------------------------------------------------------ menu d'objet
+  function itemMenu(btn, where, idx) {
+    var list = where === 'chest' ? s.me.chest : s.me.bag, it = list[idx]; if (!it) return;
+    var d = ITEM[it.k], acts = [];
+    var label = { drink: 'Boire', eat: 'Manger', useDrug: 'Prendre', randomDrug: 'Prendre', alcohol: 'Boire', heal: 'Se soigner', open: 'Ouvrir', openMulti: 'Ouvrir',
+      assemble: 'Assembler', assembleOne: 'Assembler', assembleIdenticals: 'Assembler', combatHit: 'Frapper un zombie', batGun: 'Tirer sur un zombie', batGunUp: 'Tirer sur un zombie',
+      waterGun: 'Arroser un zombie', laserGun: 'Tirer', grenade: 'Lancer', jerryGun: 'Arroser', flash: 'Lancer', unlockBuilding: 'Lire le plan', getBuildingPlan: 'Fouiller la sacoche',
+      purifyWater: 'Verser au purificateur', book: 'Lire', genBook: 'Lire' };
+    if (d.action && label[d.action]) acts.push(['use', label[d.action]]);
+    if (!s.me.out) {
+      acts.push(['deposit', 'Déposer à la banque']);
+      if (where === 'bag') acts.push(['toChest', 'Ranger dans mon coffre']); else acts.push(['fromChest', 'Mettre dans mon sac']);
+      if (it.k === 'water' || it.k === 'water_cup' || H.hasType(it.k, 'Jerrycan')) acts.push(['pourWater', 'Verser dans le puits']);
+      if (H.hasType(it.k, 'Refinable') && H.repOf(it.k) && s.town.built.command) acts.push(['refine', 'Transformer à l\'atelier (→ ' + iname(H.repOf(it.k)[0]) + ')']);
+    } else if (where === 'bag') acts.push(['drop', 'Poser par terre']);
+    var tags = [];
+    if (H.hasType(it.k, 'Armor')) tags.push('objet de défense');
+    if (d.heavy) tags.push('encombrant');
+    if (d.power && H.hasType(it.k, 'Weapon')) tags.push('arme, puissance ' + d.power);
+    if (d.parts) tags.push('se combine avec : ' + d.parts.filter(function (p) { return ITEM[p]; }).map(iname).join(', '));
+    var m = $('menu');
+    m.innerHTML = '<div class="head">' + icon(it.k) + ' ' + iname(it.k) + (it.br ? ' (cassé)' : '') + '</div><div class="desc">' + esc(d.desc || '') + (tags.length ? '<br><em>' + esc(tags.join(' · ')) + '</em>' : '') + '</div>' +
+      acts.map(function (a) { return '<button data-mact="' + a[0] + '" data-where="' + where + '" data-idx="' + idx + '">' + a[1] + '</button>'; }).join('') +
+      '<button class="alt" data-close>Fermer</button>';
+    placeMenu(btn);
+  }
+  function simpleMenu(btn, k, label, attr) {
+    var d = ITEM[k] || { name: k };
+    $('menu').innerHTML = '<div class="head">' + icon(k) + ' ' + iname(k) + '</div><div class="desc">' + esc(d.desc || '') + '</div><button ' + attr + '>' + label + '</button><button class="alt" data-close>Fermer</button>';
+    placeMenu(btn);
+  }
+  function placeMenu(btn) {
+    var m = $('menu'), r = btn.getBoundingClientRect();
+    m.hidden = false;
+    var x = Math.min(window.innerWidth - m.offsetWidth - 6, r.left), y = r.bottom + 4;
+    if (y + m.offsetHeight > window.innerHeight - 6) y = Math.max(6, r.top - m.offsetHeight - 4);
+    m.style.left = Math.max(6, x) + 'px'; m.style.top = y + 'px';
+    var f = m.querySelector('button'); if (f) f.focus();
+  }
+
+  // ------------------------------------------------------------------ fin de partie, gazette
+  function showGazette() {
+    var n = s.news[s.news.length - 1];
+    if (s.over) {
+      sendScore();
+      modal('<h2>Vous êtes mort(e)</h2><p>' + esc(s.me.cause || '') + '</p><p>Vous avez tenu jusqu\'au <strong>jour ' + s.score + '</strong> à ' + esc(s.townName) + '.</p>' +
+        gazetteHtml(n) + '<p style="margin-top:10px"><button class="big" data-restart>Nouvelle partie</button> <button class="alt" data-close-modal>Voir la ville une dernière fois</button></p>');
+      return;
+    }
+    modal(gazetteHtml(n) + '<p style="margin-top:10px"><button class="big" data-close-modal>Commencer le jour ' + s.day + '</button></p>');
+  }
+  function confirmEnd() {
+    var warn = [];
+    if (s.me.out && !H.isCity(s, H.curZone(s))) warn.push('<strong>Vous êtes dans l\'Outre-Monde : vous mourrez cette nuit.</strong>');
+    if (!s.me.drank) warn.push(s.me.thirst >= 1 ? '<strong>Vous n\'avez pas bu aujourd\'hui et vous avez déjà soif : vous mourrez de déshydratation.</strong>' : 'Vous n\'avez pas bu aujourd\'hui : vous aurez soif demain.');
+    if (s.me.pa > 0) warn.push('Il vous reste ' + s.me.pa + ' PA.');
+    modal('<h2>Attendre minuit ?</h2>' + warn.map(function (w) { return '<p>' + w + '</p>'; }).join('') +
+      '<p><button class="danger big" data-confirm-end>Attendre l\'attaque</button> <button class="alt" data-close-modal>Pas encore</button></p>');
+  }
+
+  // ------------------------------------------------------------------ rendu
+  function render() {
+    renderTop();
+    if (!s) { renderStart(); return; }
+    var main = s.me.out ? renderOutside() : renderTown();
+    $('screen').innerHTML = '<div class="cols"><div>' + main + '</div><div>' + renderSide() + '</div></div>';
+  }
+
+  // ------------------------------------------------------------------ événements
+  document.addEventListener('click', function (e) {
+    var t = e.target.closest('button, [data-close]');
+    if (!$('menu').hidden && !e.target.closest('#menu')) closeMenu();
+    if (!t) return;
+    var ds = t.dataset;
+    if (ds.job) { chosenJob = ds.job; renderStart(); return; }
+    if (ds.start === 'continue') { s = load(); tab = 'ville'; lastMsg = null; render(); return; }
+    if (ds.start === 'new') { s = H.newGame({ pseudo: pseudo(), job: chosenJob }); save(); tab = 'ville'; lastMsg = null; render(); showGazette(); return; }
+    if (ds.restart != null) { clearSave(); s = null; closeModal(); render(); return; }
+    if (ds.closeModal != null) { closeModal(); return; }
+    if (ds.close != null) { closeMenu(); return; }
+    if (!s) return;
+    if (ds.tab) { tab = ds.tab; lastMsg = null; render(); return; }
+    if (ds.act) { run(ds.act); return; }
+    if (ds.move) { var mv = ds.move.split(','); run('move', +mv[0], +mv[1]); return; }
+    if (ds.end != null) { confirmEnd(); return; }
+    if (ds.abandon != null) {
+      modal('<h2>Abandonner ' + esc(s.townName) + ' ?</h2><p>La partie en cours sera effacée et ne comptera pas au classement.</p>' +
+        '<p><button class="danger" data-restart>Abandonner et recommencer</button> <button class="alt" data-close-modal>Rester</button></p>');
+      return;
+    }
+    if (ds.confirmEnd != null) { closeModal(); run('endDay'); return; }
+    if (ds.build) { run('build', ds.build, +ds.n || 1); return; }
+    if (ds.vote) { run('vote', ds.vote); return; }
+    if (ds.item) { var p = ds.item.split(':'); itemMenu(t, p[0], +p[1]); return; }
+    if (ds.bank) { simpleMenu(t, ds.bank.replace('!', ''), 'Prendre (' + s.town.bank[ds.bank] + ' en banque)', 'data-withdraw="' + esc(ds.bank) + '"'); return; }
+    if (ds.withdraw) { run('withdraw', ds.withdraw); return; }
+    if (ds.ground) { var gi = +ds.ground; simpleMenu(t, H.curZone(s).items[gi].k, 'Ramasser', 'data-take="' + gi + '"'); return; }
+    if (ds.take) { run('take', +ds.take); return; }
+    if (ds.mact) {
+      var w = ds.where, i = +ds.idx;
+      if (ds.mact === 'use' || ds.mact === 'deposit' || ds.mact === 'pourWater' || ds.mact === 'refine') run(ds.mact, w, i);
+      else if (ds.mact === 'toChest' || ds.mact === 'drop') run(ds.mact, i);
+      else if (ds.mact === 'fromChest') run('fromChest', i);
+      return;
+    }
+  });
+  document.addEventListener('keydown', function (e) {
+    if (e.key === 'Escape') { closeMenu(); if (!$('modal').hidden && !(s && s.over)) closeModal(); return; }
+    if (!s || !s.me.out || !$('modal').hidden || e.target.closest('input, textarea')) return;
+    var k = { ArrowUp: [0, -1], ArrowDown: [0, 1], ArrowLeft: [-1, 0], ArrowRight: [1, 0] }[e.key];
+    if (k) { e.preventDefault(); run('move', k[0], k[1]); }
+  });
+
+  var saved = load();
+  s = null;
+  if (saved && saved.v === 1 && !saved.over) { s = saved; }
+  render();
+})();
