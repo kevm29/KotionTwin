@@ -5,6 +5,14 @@
   var SAVE = 'kotiontwin:hordes:save';
   var s = null, tab = 'ville', lastMsg = null, chosenJob = 'basic', bankQuery = '';
   var $ = function (id) { return document.getElementById(id); };
+  // extensions : les modules js/*.js chargés avant ce fichier remplissent window.HordesUI
+  //   tabs [{ id, label, render(s, api) }] (même id qu'un onglet existant = le remplace)
+  //   boxes { ville|banque|maison|dehors|depart|mort : [fn(s, api) -> html] } · pills [fn(s, api) -> html]
+  //   clicks [fn(bouton, dataset, s, api) -> true si géré]
+  var X = window.HordesUI = window.HordesUI || {};
+  ['tabs', 'pills', 'clicks'].forEach(function (k) { X[k] = X[k] || []; });
+  X.boxes = X.boxes || {};
+  function ext(where, st) { return (X.boxes[where] || []).map(function (f) { return f(st || s, X.api) || ''; }).join(''); }
 
   // ------------------------------------------------------------------ sauvegarde, pseudo, score
   function load() { try { var t = localStorage.getItem(SAVE); return t ? JSON.parse(t) : null; } catch (e) { return null; } }
@@ -73,6 +81,7 @@
     if (me.drugged) stat('status_drugged', 'Drogué(e)');
     if (me.drunk) stat('status_drunk', 'Ivre');
     if (me.pa <= 0) stat('status_tired', 'Épuisé(e)', true);
+    X.pills.forEach(function (f) { var p = f(s, X.api); if (p) st.push(p); });
     $('stats').innerHTML = st.join('');
   }
 
@@ -90,7 +99,7 @@
       jobs.map(function (j) {
         return '<button class="job' + (j.key === chosenJob ? ' on' : '') + '" data-job="' + j.key + '"><b><img class="ic" src="img/job/' + j.key + '.gif" alt=""> ' + esc(j.name) + '</b><span>' + esc(j.desc) + '</span></button>';
       }).join('') + '</div><p style="margin-top:10px"><button class="big" data-start="new">' + (saved && !saved.over ? 'Nouvelle partie (efface l\'ancienne)' : 'Entrer dans la ville') + '</button></p>' +
-      '<p class="small">Joueur : <strong>' + esc(pseudo()) + '</strong>.</p></div></div>';
+      '<p class="small">Joueur : <strong>' + esc(pseudo()) + '</strong>.</p></div>' + ext('depart', saved) + '</div>';
     $('screen').innerHTML = h;
   }
 
@@ -114,9 +123,15 @@
   // ------------------------------------------------------------------ ville
   function renderTown() {
     var tabs = [['ville', 'Ville'], ['banque', 'Banque'], ['chantiers', 'Chantiers'], ['maison', 'Ma maison'], ['citoyens', 'Citoyens'], ['gazette', 'Gazette']];
+    var views = { ville: townMain, banque: townBank, chantiers: townBuild, maison: townHome, citoyens: townCitizens, gazette: townGazette };
+    X.tabs.forEach(function (t) {
+      var f = function () { return t.render(s, X.api); };
+      if (views[t.id]) tabs.forEach(function (x) { if (x[0] === t.id) x[1] = t.label; }); else tabs.splice(tabs.length - 1, 0, [t.id, t.label]);
+      views[t.id] = f;
+    });
     var h = '<div class="tabs">' + tabs.map(function (t) { return '<button class="' + (tab === t[0] ? 'on' : '') + '" data-tab="' + t[0] + '">' + t[1] + '</button>'; }).join('') + '</div>';
     h += msgBox();
-    h += ({ ville: townMain, banque: townBank, chantiers: townBuild, maison: townHome, citoyens: townCitizens, gazette: townGazette }[tab] || townMain)();
+    h += (views[tab] || townMain)();
     return h;
   }
   function townMain() {
@@ -142,6 +157,7 @@
         (gw.length ? '<p class="small">Armes qui serviront : ' + gw.map(function (it) { return icon(it.k) + ' ' + iname(it.k) + ' (+' + H.G.weapons[it.k] + ')'; }).join(', ') + '. Elles peuvent se casser ou être perdues.</p>' : '<p class="small">Mettez des armes ou des objets lourds dans votre sac pour augmenter votre défense de veilleur.</p>') +
         '<button data-act="watch">' + (s.me.watch ? 'Ne plus veiller' : 'Veiller cette nuit') + '</button></div>';
     } else h += '<div class="box"><h2>Veilles</h2><p class="small">Construisez le <strong>Chemin de ronde</strong> (après la Muraille) pour pouvoir veiller sur les remparts la nuit avec vos armes.</p></div>';
+    h += ext('ville');
     h += '<div class="box"><h2>Fin de journée</h2><p>Il est ' + H.clock(s.time) + '. Quand vous avez fini vos actions, attendez minuit : les autres citoyens ' +
       'rentrent, travaillent aux chantiers, puis la horde attaque.</p><div class="row"><button class="danger big" data-end>Attendre minuit</button>' +
       '<button class="alt" data-abandon>Abandonner cette ville</button></div></div>';
@@ -161,7 +177,7 @@
     var h = '<div class="box"><h2 class="with-search">Banque de la ville <input type="search" id="bankSearch" placeholder="Rechercher un objet…" aria-label="Rechercher un objet dans la banque" value="' + esc(bankQuery) + '"></h2>';
     h += '<div id="bankSlots">' + bankSlots() + '</div>';
     h += '<p class="small">Tous les objets rapportés par les citoyens arrivent ici. Les objets de défense déposés renforcent la ville (+1 chacun). Cliquez pour prendre un objet.</p></div>';
-    return h;
+    return h + ext('banque');
   }
   function resHtml(b) {
     if (!b.res.length) return '<span>aucune ressource</span>';
@@ -224,7 +240,7 @@
       me.chest.map(function (it, i) { return slot(it.k, 'data-item="chest:' + i + '"', 1, it.br); }).join('') + emptySlots(Math.max(0, cap - me.chest.length)) + '</div></div>';
     if (s.town.built.command) h += '<div class="box"><h2>Atelier</h2><p>Transformez vos objets « bruts » (planches tordues, ferraille…) en éléments de chantier pour ' + (s.town.built.factory ? 2 : 3) +
       ' PA : cliquez sur l\'objet dans votre sac ou votre coffre, puis « Transformer à l\'atelier ».</p></div>';
-    return h;
+    return h + ext('maison');
   }
   function townCitizens() {
     var alive = s.citizens.filter(function (c) { return c.alive; }).length;
@@ -297,6 +313,7 @@
       h += '<h3>Au sol</h3>' + (z.items.length ? '<div class="slots">' + z.items.map(function (it, i) { return slot(it.k, 'data-ground="' + i + '"', 1, it.br); }).join('') + '</div>' : '<p class="small">Rien.</p>');
     }
     h += '</div>';
+    h += ext('dehors');
     if (me.out) h += '<div class="box"><h2>Fin de journée</h2><p class="small">Si vous restez dehors à minuit, vous mourrez.</p><button class="danger" data-end>Attendre minuit ici</button></div>';
     return h;
   }
@@ -355,7 +372,7 @@
     if (s.over) {
       sendScore();
       modal('<h2>Vous êtes mort(e)</h2><p>' + esc(s.me.cause || '') + '</p><p>Vous avez tenu jusqu\'au <strong>jour ' + s.score + '</strong> à ' + esc(s.townName) + '.</p>' +
-        gazetteHtml(n) + '<p style="margin-top:10px"><button class="big" data-restart>Nouvelle partie</button> <button class="alt" data-close-modal>Voir la ville une dernière fois</button></p>');
+        ext('mort') + gazetteHtml(n) + '<p style="margin-top:10px"><button class="big" data-restart>Nouvelle partie</button> <button class="alt" data-close-modal>Voir la ville une dernière fois</button></p>');
       return;
     }
     modal(gazetteHtml(n) + '<p style="margin-top:10px"><button class="big" data-close-modal>Commencer le jour ' + s.day + '</button></p>');
@@ -391,6 +408,7 @@
     if (ds.restart != null) { clearSave(); s = null; closeModal(); render(); return; }
     if (ds.closeModal != null) { closeModal(); return; }
     if (ds.close != null) { closeMenu(); return; }
+    if (X.clicks.some(function (f) { return f(t, ds, s, X.api); })) return;
     if (!s) return;
     if (ds.tab) { tab = ds.tab; lastMsg = null; render(); return; }
     if (ds.act) { run(ds.act); return; }
@@ -427,6 +445,8 @@
     if (k) { e.preventDefault(); run('move', k[0], k[1]); }
   });
 
+  X.api = { run: run, render: render, modal: modal, closeModal: closeModal, toast: toast, icon: icon, iname: iname, slot: slot, esc: esc,
+    state: function () { return s; }, setTab: function (t) { tab = t; lastMsg = null; render(); } };
   var saved = load();
   s = null;
   if (saved && saved.v === 1 && !saved.over) { s = saved; }

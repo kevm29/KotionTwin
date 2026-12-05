@@ -30,6 +30,17 @@
     'Saucisse', 'Bretzel', 'Caramel', 'Pignouf', 'Choucroute', 'Gargouille', 'Tagada', 'Pruneau', 'Boulgour', 'Crapoto',
     'Pétouille', 'Raclette', 'Sardine', 'Barnabé', 'Cassoulet', 'Kiwi', 'Mangouste', 'Bigoudi', 'Frimousse', 'Galopin'];
 
+  // ------------------------------------------------------------------ extensions (modules js/*.js chargés après ce fichier)
+  // Hordes.on(nom, fn) : fn est appelée aux moments clés. Pour beforeAction, renvoyer un résultat (ok/no) annule l'action.
+  //   newGame(s) · beforeAction(s, nom, args) · afterAction(s, nom, args, res) · citizensDay(s, news)
+  //   afterAttack(s, { day, deads, news, attack }) · newDay(s, news)
+  var HOOKS = {};
+  function on(name, fn) { (HOOKS[name] = HOOKS[name] || []).push(fn); }
+  function emit(name) {
+    var l = HOOKS[name] || [], args = [].slice.call(arguments, 1);
+    for (var i = 0; i < l.length; i++) { var r = l[i].apply(null, args); if (r !== undefined) return r; }
+  }
+
   // ------------------------------------------------------------------ aléatoire déterministe
   function rnd(s, n) { // entier dans [0, n[
     var t = (s.rng = (s.rng + 0x6D2B79F5) | 0);
@@ -296,6 +307,7 @@
     if (jd) addLog(s, 'citizen', 'Vous êtes <strong>' + esc(jd.name) + '</strong>. ' + esc(jd.desc));
     s.news.push({ day: 1, lines: ['Les citoyens se réveillent dans une ville fraîchement fondée, au milieu du désert. Personne ne sait combien de temps elle tiendra.'],
       quote: pick(s, D.quotes) });
+    emit('newGame', s);
     return s;
   }
 
@@ -960,6 +972,7 @@
       if (s.me.thirst >= 3) killMe(s, T('DT_Dehydrated', null, 'Déshydratation'));
     }
     var outDeaths = simulateCitizens(s, news);
+    emit('citizensDay', s, news);
     if (s.town.door === 'open') { s.town.door = 'closed'; news.push('Au crépuscule, les citoyens ont refermé les portes de la ville.'); }
     // attaque
     var zombies = attackFor(s, day);
@@ -1044,6 +1057,7 @@
       else if (c === s.me) killMe(s, 'Dévoré(e) par ' + zz(myAttack.z) + ' pendant l\'attaque (défense de votre maison : ' + myAttack.def + (myAttack.killed ? ', ' + zz(myAttack.killed) + ' abattus avec vos armes' : '') + ').');
       else { c.alive = false; c.cause = 'Dévoré(e) pendant l\'attaque'; c.day = day; }
     });
+    emit('afterAttack', s, { day: day, deads: deads, news: news, attack: attackLog });
     // nouvelle journée
     regenMap(s);
     Object.keys(s.town.built).forEach(function (k) { if (BUILD[k] && BUILD[k].temp) delete s.town.built[k]; });
@@ -1058,6 +1072,7 @@
     if (me.terror && rnd(s, 2) === 0 && !myAttack) me.terror = false;
     if (myAttack && myAttack.z === 0) me.terror = false;
     s.time = DAY_START;
+    emit('newDay', s, news);
     var survivors = s.citizens.filter(function (c) { return c.alive; }).length;
     var lines = attackLog.slice();
     news.push('Il reste <strong>' + survivors + '</strong> citoyen' + (survivors > 1 ? 's' : '') + ' en vie' + (me.alive ? ' en plus de vous' : '') + '. Le puits contient <strong>' + s.town.water + '</strong> rations.');
@@ -1081,7 +1096,10 @@
     var f = A[name];
     if (!f) return no('Action inconnue.');
     var args = [s].concat([].slice.call(arguments, 2));
+    var veto = emit('beforeAction', s, name, args.slice(1));
+    if (veto) return veto;
     var res = f.apply(null, args);
+    emit('afterAction', s, name, args.slice(1), res);
     if (res.ok && res.night && name !== 'endDay') {
       var r2 = A.endDay(s);
       res.msg += ' Minuit sonne...';
@@ -1096,6 +1114,10 @@
     estimate: estimate, watchQuality: watchQuality, attackFor: attackFor, available: available, missingRes: missingRes,
     control: control, zoneLost: zoneLost, outnumbered: outnumbered, bagCapacity: bagCapacity, chestCapacity: chestCapacity,
     maxPA: maxPA, hasType: hasType, guardInfo: guardInfo, guardWeapons: guardWeapons, G: G, repOf: repOf, livingInTown: livingInTown, camouflaged: camouflaged,
-    JOBS: JOBS, DAY_START: DAY_START, DAY_END: DAY_END
+    JOBS: JOBS, DAY_START: DAY_START, DAY_END: DAY_END,
+    // pour les modules d'extension
+    on: on, A: A, lib: { rnd: rnd, pick: pick, weighted: weighted, shuffle: shuffle, seeded: seeded, ok: ok, no: no, iname: iname, zz: zz,
+      addLog: addLog, bankAdd: bankAdd, bankTake: bankTake, findMine: findMine, canCarry: canCarry, giveItem: giveItem, homeDef: homeDef,
+      needPA: needPA, spendPA: spendPA, advance: advance, killMe: killMe }
   };
 })(typeof window !== 'undefined' ? window : globalThis);

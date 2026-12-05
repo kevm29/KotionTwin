@@ -17,6 +17,19 @@ jouable seul dans le navigateur, avec 39 citoyens simulés.
 | `tools/hordes_data.py` | Génère `data.js` et `img/` depuis l'archive et le dépôt MyHordes. |
 | `src/hordes/sim.js` | Simulation sans interface pour équilibrer le moteur. |
 
+## Ajouter un module
+
+Pour éviter que plusieurs chantiers modifient le moteur en même temps, une règle nouvelle va de préférence dans son propre
+fichier `games/hordes/js/<module>.js`, chargé dans `index.html` **entre** `engine.js` et `ui.js`.
+
+- **Moteur** : `Hordes.on(nom, fn)` branche une fonction aux moments clés : `newGame(s)`, `beforeAction(s, action, args)`
+  (renvoyer `Hordes.lib.no('…')` annule l'action), `afterAction(s, action, args, res)`, `citizensDay(s, news)` (après la journée
+  des citoyens simulés), `afterAttack(s, { day, deads, news, attack })`, `newDay(s, news)`. Les nouvelles actions s'ajoutent dans
+  `Hordes.A` (appelées par `Hordes.act(s, 'nom', …)`), avec les utilitaires de `Hordes.lib` (aléatoire, banque, journal, résultats…).
+- **Interface** : remplir `window.HordesUI` : `tabs` (onglets en ville ; même `id` qu'un onglet existant = le remplace),
+  `boxes.ville|banque|maison|dehors|depart|mort` (encadrés ajoutés à ces écrans), `pills` (bandeau), `clicks` (gestion des boutons).
+  Chaque fonction reçoit l'état et `api` (`run`, `render`, `modal`, `toast`, `icon`, `slot`, `setTab`…).
+
 ## Régénérer les données
 
 ```sh
