@@ -100,8 +100,8 @@ constantes et textes d'origine cités par `T('…')` dans `js/ville.js`). Vérif
 - **Effets des chantiers** : Potager (+ Fertilisation, Pamplemousses), Pommier, Poulailler, Architectoire, Cantine à bois, eau des
   Derrick, Foreuse améliorée, Percée, Roquette foreuse, Détecteur à eau, Habitations fortifiées, Dernière chance, Montgolfière,
   Roquettes, Fixations de défense, Supports défensifs, Cimetière cadenassé et Cercueils, Réacteur soviétique (dégâts chaque nuit,
-  explosion), Feux d'artifice (option FIREWORK activée), Boucherie, Crémato-Cue, Douches, Cinéma, Infirmerie, Tour des gardiens,
-  Tour des éclaireurs, Robinetterie, Catapulte (+ calibrée), Piston verrou et Piston calibré, Labyrinthe, Conduite d'aération,
+  explosion), Feux d'artifice (option FIREWORK activée), Boucherie, Crémato-Cue, Douches, Cinéma, Tour des gardiens,
+  Tour des éclaireurs, Robinetterie (l'Infirmerie est dans `js/perso.js`), Catapulte (+ calibrée), Piston verrou et Piston calibré, Labyrinthe, Conduite d'aération,
   Stratégies citoyennes (obligatoires au-delà de la Maison), Cantine et Laboratoire centraux, Planificateur, Décharge publique et ses
   variantes (`CityActions.getSinkValues`, sans l'option IMPROVED_DUMP).
 - **Maison des héros** (`home.xml`, `HomeActions`) : Rangements, Verrou, Alarme, Gros rideau, Cuisine, Coin sieste, Cave laboratoire,

@@ -386,15 +386,6 @@
     if (s.me.terror) { s.me.terror = false; r += ' ' + T('CinemaCancelTerror'); }
     return ok(r);
   };
-  H.A.infirmary = function (s) { // UserActions.doHealUser : 5 PA, une fois par jour
-    var e = inTownOnly(s); if (e) return e;
-    if (!built(s, 'infirmary') || done(s, 'infirmary')) return no(T('NoInfirmaryBuilt'));
-    if (s.me.pa < 5) return no(T('NeedPA', { n: 5 }));
-    if (s.me.infected) { _.spendPA(s, 5); s.me.infected = false; return ok(T('InfectionCanceled')); }
-    if (!s.me.wounded) return no(T('Useless'));
-    _.spendPA(s, 5); s.me.wounded = false; mark(s, 'infirmary');
-    return ok(T('WoundedCanceled'));
-  };
   H.A.watchmenRound = function (s) { // HomeActions.doWatchmen : gardien, 1 PA, +10 de défense temporaire
     var e = inTownOnly(s) || needBuilding(s, 'watchmen'); if (e) return e;
     if (s.me.job !== 'guardian' || done(s, 'watchmen')) return no(T('Forbidden'));
@@ -678,7 +669,6 @@
     var acts = [];
     if (built(s, 'showers')) acts.push(btn('shower', null, bimg('showers') + ' Prendre une douche', done(s, 'showers')));
     if (built(s, 'cinema')) acts.push(btn('cinema', null, bimg('cinema') + ' Aller au cinéma', done(s, 'cinema')));
-    if (built(s, 'infirmary')) acts.push(btn('infirmary', null, bimg('infirmary') + ' Se faire soigner (5 PA)', done(s, 'infirmary') || !(s.me.wounded || s.me.infected)));
     if (built(s, 'watchmen') && s.me.job === 'guardian') acts.push(btn('watchmenRound', null, bimg('watchmen') + ' Ronde des gardiens (1 PA, +10 déf.)', done(s, 'watchmen')));
     if (built(s, 'scouts') && s.me.job === 'eclair') acts.push(btn('scoutsReveal', null, bimg('scouts') + ' Révéler un bâtiment', done(s, 'scouts')));
     if (built(s, 'robinet')) acts.push(btn('robinet', null, bimg('robinet') + ' Remplir mes armes à eau'));

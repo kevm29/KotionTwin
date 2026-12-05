@@ -57,7 +57,7 @@ t('Feux d\'artifice constructibles et explosion', () => {
   H.act(s, 'takeWater'); H.act(s, 'use', 'bag', s.me.bag.findIndex(i => i.k === 'water')); H.act(s, 'endDay');
   assert(!s.town.built.fireworks && s.town.tempDef === 700 && s.town.attackPercent === 85);
 });
-t('Boucherie, crémato, douche, cinéma, infirmerie', () => {
+t('Boucherie, crémato, douche, cinéma', () => {
   const s = game(); build(s, 'butcher'); s.me.bag.push({ k: 'pig' });
   assert(H.act(s, 'butcher', 'bag', s.me.bag.length - 1).ok);
   assert.strictEqual(s.me.chest.filter(i => i.k === 'undef').length, 2 + (H.ITEM.pig.heavy ? 2 : 0));
@@ -65,7 +65,6 @@ t('Boucherie, crémato, douche, cinéma, infirmerie', () => {
   assert(H.act(s, 'crema', s.citizens[3].name).ok); assert.strictEqual(s.town.bank.huMeat, 4);
   build(s, 'showers'); assert(H.act(s, 'shower').ok); assert(!H.act(s, 'shower').ok);
   build(s, 'cinema'); s.me.terror = true; assert(H.act(s, 'cinema').ok && !s.me.terror);
-  build(s, 'infirmary'); s.me.wounded = true; assert(H.act(s, 'infirmary').ok && !s.me.wounded);
 });
 t('Terreur : décoration et ménage', () => {
   const s = game(); s.me.chest.push({ k: 'carpet' }, { k: 'chair' }); // 10 + 5
