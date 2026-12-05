@@ -65,7 +65,8 @@
     var me = s.me, st = [];
     st.push('<span class="pill"><img class="ic" src="img/icons/ap_small_fr.gif" alt="PA"><b>' + me.pa + '</b> / ' + H.maxPA(s) + '</span>');
     if (me.techPA) st.push('<span class="pill" title="Points de chantier du technicien">🔧 <b>' + me.techPA + '</b></span>');
-    var stat = function (f, t, warn) { st.push('<span class="pill' + (warn ? ' warn' : '') + '" title="' + t + '"><img class="ic" src="img/status/' + f + '.gif" alt="">' + t + '</span>'); };
+    // infobulle d'un état : Hordes.statusTip(icône, s) (js/perso.js) explique l'effet, quoi faire et l'urgence
+    var stat = function (f, t, warn) { st.push('<span class="pill' + (warn ? ' warn' : '') + '" title="' + esc((H.statusTip && H.statusTip(f, s)) || t) + '"><img class="ic" src="img/status/' + f + '.gif" alt="">' + t + '</span>'); };
     if (me.drank) stat('status_hasdrunk', 'A bu');
     if (me.ate) stat('status_haseaten', 'A mangé');
     if (me.thirst === 1) stat('status_thirst1', 'Soif', true);
