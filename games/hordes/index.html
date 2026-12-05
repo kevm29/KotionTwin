@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Hordes (solo) — KotionTwin</title>
+<link rel="stylesheet" href="hordes.css">
+</head>
+<body>
+<div id="app">
+  <header id="top">
+    <div class="banner" id="banner">
+      <div class="title"><b id="townName">Hordes</b><span id="dayLine"></span></div>
+      <div class="stats" id="stats"></div>
+    </div>
+  </header>
+  <main id="screen"></main>
+  <footer class="credits">
+    Hordes © Motion Twin (2008), sources ouvertes sous licence CC BY-NC-SA 4.0. Graphismes de
+    <a href="https://myhordes.eu" target="_blank" rel="noopener">MyHordes</a> (Eternaltwin, CC BY-NC-SA 4.0).
+    Portage solo non officiel pour KotionTwin.
+  </footer>
+</div>
+<div id="toast" role="status" aria-live="polite"></div>
+<div id="modal" class="modal" hidden><div class="modal-box" id="modalBox"></div></div>
+<div id="menu" class="menu" hidden></div>
+<script src="data.js"></script>
+<script src="js/engine.js"></script>
+<script src="js/ui.js"></script>
+</body>
+</html>

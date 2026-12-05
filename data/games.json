@@ -4398,8 +4398,8 @@
    "source": "Hordes",
    "tech": "Haxe 2 serveur + clients Flash 8",
    "plan": "portage",
-   "status": "a-restaurer",
-   "notes": "Jeu de survie multijoueur côté serveur : version solo à réimplémenter, SWF carte/exploration réutilisables.",
+   "status": "jouable",
+   "notes": "Portage solo en JavaScript des règles serveur d'origine (attaque, défenses, fouilles, objets, chantiers) ; l'interface est refaite, les icônes viennent de MyHordes (CC BY-NC-SA 4.0). Pas encore : camping, ruines explorables, veilleurs, ermite et apprivoiseur. Détails : src/hordes/README.md.",
    "stats": {
     "swf": 16,
     "hx": 83,
@@ -4407,9 +4407,17 @@
     "images": 60,
     "sons": 0
    },
-   "entry": null,
-   "thumb": null,
-   "description": ""
+   "entry": {
+    "type": "html",
+    "url": "games/hordes/index.html",
+    "width": 960,
+    "height": 760,
+    "scale": 1.2
+   },
+   "thumb": "games/hordes/thumb.jpg",
+   "description": "Survivez dans une ville perdue au milieu du désert : chaque nuit à minuit, une horde de zombies attaque. Explorez l'Outre-Monde, fouillez les ruines, construisez des chantiers et renforcez votre maison avec 39 autres citoyens simulés. Score : le jour atteint.",
+   "controls": "À la souris ou au doigt : boutons d'action, objets du sac et cases de la carte.",
+   "credits": "Motion Twin (jeu original) ; graphismes MyHordes / Eternaltwin (CC BY-NC-SA 4.0) ; portage KotionTwin"
   },
   {
    "id": "la-bourinette",
