@@ -1,0 +1,24 @@
+/* Hordes solo : règles du désert (js/desert-ui.js) */
+.good { color: #3d6b12; } .bad { color: #b51d0e; }
+.desert-camp details { margin: 6px 0; } .desert-camp ul { margin: 4px 0 4px 18px; padding: 0; }
+.tags button { font-size: 11px; padding: 3px 6px; } .tags button.on { outline: 2px solid #ffd36a; }
+.cell .dtag { position: absolute; right: 0; top: 0; width: 11px; height: 11px; image-rendering: pixelated; pointer-events: none; }
+.cell.ruin .bld { background: #b07cff; }
+.cell.help::before { content: '!'; position: absolute; left: 2px; bottom: 0; color: #ff4a2a; font-size: 12px; font-weight: bold; text-shadow: 0 0 2px #000; }
+.desert-explo .oxy { margin-bottom: 8px; }
+.desert-explo .oxy .bar { margin-top: 3px; }
+.explo-view { display: grid; grid-template-columns: minmax(0, 240px) minmax(0, 1fr); gap: 10px; align-items: start; }
+@media (max-width: 520px) { .explo-view { grid-template-columns: 1fr; } }
+.explo-tile { position: relative; aspect-ratio: 1; background: #140e0a center / cover no-repeat; border: 2px solid #3b1d10; border-radius: 3px; }
+.explo-you { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%) scale(2); image-rendering: pixelated; }
+.explo-z { position: absolute; left: 6px; right: 6px; top: 6px; display: flex; flex-wrap: wrap; gap: 2px; }
+.explo-z img { width: 24px; image-rendering: pixelated; }
+.explo-door { position: absolute; left: 6px; bottom: 6px; background: rgba(43, 18, 9, .85); color: #fff3d6; font-size: 11px; padding: 2px 6px; border-radius: 3px; }
+.explo-door.locked { background: rgba(150, 20, 10, .9); }
+.explo-map { display: grid; gap: 1px; background: #1d120b; border: 2px solid #3b1d10; aspect-ratio: 1; max-width: 300px; }
+.explo-map i { position: relative; background: #2a1a10; }
+.explo-map i.w { background: #6e5a44; } .explo-map i.v { background: #b39a75; }
+.explo-map i.ro { background: #58a83a; } .explo-map i.rl { background: #c43a20; }
+.explo-map i.ex { box-shadow: inset 0 0 0 2px #ffd36a; }
+.explo-map i.me { background: #3fa8ff; }
+.explo-map i[data-z]::after { content: attr(data-z); position: absolute; inset: 0; font: bold 8px/1 Verdana, sans-serif; color: #fff; display: grid; place-items: center; text-shadow: 0 0 2px #000; }

@@ -382,6 +382,7 @@
     if (s.me.watch) warn.push('Vous veillez cette nuit sur les remparts (risque de mort : ' + H.guardInfo(s).death + ' %).');
     if (!s.me.drank) warn.push(s.me.thirst >= 1 ? '<strong>Vous n\'avez pas bu aujourd\'hui et vous avez déjà soif : vous mourrez de déshydratation.</strong>' : 'Vous n\'avez pas bu aujourd\'hui : vous aurez soif demain.');
     if (s.me.pa > 0) warn.push('Il vous reste ' + s.me.pa + ' PA.');
+    (H.ui.endWarn || []).forEach(function (f) { f(s, warn); }); // une extension peut modifier les avertissements (camping...)
     modal('<h2>Attendre minuit ?</h2>' + warn.map(function (w) { return '<p>' + w + '</p>'; }).join('') +
       '<p><button class="danger big" data-confirm-end>Attendre l\'attaque</button> <button class="alt" data-close-modal>Pas encore</button></p>');
   }
