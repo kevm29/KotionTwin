@@ -2,21 +2,11 @@
 (function () {
   'use strict';
   var H = window.Hordes, D = H.D, ITEM = H.ITEM, BUILD = H.BUILD, OUT = H.OUT, esc = H.esc;
+  // morceaux d'interface ajoutés par les extensions (Hordes.onUI(zone, fn)) : chaque fn renvoie du HTML ou rien
+  function ext(zone) { var a = [].slice.call(arguments, 1); return (H.ui[zone] || []).map(function (f) { return f.apply(null, a) || ''; }).join(''); }
   var SAVE = 'kotiontwin:hordes:save';
   var s = null, tab = 'ville', lastMsg = null, chosenJob = 'basic', bankQuery = '';
   var $ = function (id) { return document.getElementById(id); };
-  // extensions : les modules js/*.js chargés avant ce fichier remplissent window.HordesUI
-  //   tabs [{ id, label, render(s, api) }] (même id qu'un onglet existant = le remplace)
-  //   boxes { ville|banque|maison|dehors|depart|mort : [fn(s, api) -> html] } · pills [fn(s, api) -> html]
-  //   clicks [fn(bouton, dataset, s, api) -> true si géré]
-  //   boxes aussi : chantiers (haut de l'onglet), buildRow (fn(s, api, b), dans chaque ligne de chantier), side (colonne de droite)
-  //   screens [fn(s, api) -> html : remplace la vue principale (ruine explorée...)] · keys [fn(s, e, api) -> true si géré]
-  //   itemMenu [fn(s, it, where, idx, acts) : acts.push([action, libellé]) appellera run(action, where, idx)]
-  //   boutons : data-act="action" data-args='[...]' appelle run(action, ...args)
-  var X = window.HordesUI = window.HordesUI || {};
-  ['tabs', 'pills', 'clicks', 'screens', 'keys', 'itemMenu'].forEach(function (k) { X[k] = X[k] || []; });
-  X.boxes = X.boxes || {};
-  function ext(where, st, b) { return (X.boxes[where] || []).map(function (f) { return f(st || s, X.api, b) || ''; }).join(''); }
 
   // ------------------------------------------------------------------ sauvegarde, pseudo, score
   function load() { try { var t = localStorage.getItem(SAVE); return t ? JSON.parse(t) : null; } catch (e) { return null; } }
@@ -85,7 +75,7 @@
     if (me.drugged) stat('status_drugged', 'Drogué(e)');
     if (me.drunk) stat('status_drunk', 'Ivre');
     if (me.pa <= 0) stat('status_tired', 'Épuisé(e)', true);
-    X.pills.forEach(function (f) { var p = f(s, X.api); if (p) st.push(p); });
+    st.push(ext('pills', s));
     $('stats').innerHTML = st.join('');
   }
 
@@ -103,7 +93,7 @@
       jobs.map(function (j) {
         return '<button class="job' + (j.key === chosenJob ? ' on' : '') + '" data-job="' + j.key + '"><b><img class="ic" src="img/job/' + j.key + '.gif" alt=""> ' + esc(j.name) + '</b><span>' + esc(j.desc) + '</span></button>';
       }).join('') + '</div><p style="margin-top:10px"><button class="big" data-start="new">' + (saved && !saved.over ? 'Nouvelle partie (efface l\'ancienne)' : 'Entrer dans la ville') + '</button></p>' +
-      '<p class="small">Joueur : <strong>' + esc(pseudo()) + '</strong>.</p></div>' + ext('depart', saved) + '</div>';
+      '<p class="small">Joueur : <strong>' + esc(pseudo()) + '</strong>.</p></div>' + ext('start', saved) + '</div>';
     $('screen').innerHTML = h;
   }
 
@@ -114,7 +104,7 @@
     h += '<div class="box"><h2>Sac à dos (' + me.bag.length + '/' + cap + ')</h2><div class="slots">' +
       me.bag.map(function (it, i) { return slot(it.k, 'data-item="bag:' + i + '"', 1, it.br); }).join('') + emptySlots(Math.max(0, cap - me.bag.length)) +
       '</div><p class="small">Cliquez sur un objet pour l\'utiliser. Un seul objet encombrant (point rouge) à la fois.</p></div>';
-    h += ext('side');
+    h += ext('side', s);
     h += '<div class="box"><h2>Journal</h2><ul class="log">' + s.log.slice(-40).reverse().map(function (l) {
       return '<li><img class="ic" src="img/log/' + l.k + '.gif" alt=""><span><time>J' + l.d + ' ' + H.clock(l.t) + '</time> ' + l.h + '</span></li>';
     }).join('') + '</ul></div>';
@@ -129,10 +119,11 @@
   function renderTown() {
     var tabs = [['ville', 'Ville'], ['banque', 'Banque'], ['chantiers', 'Chantiers'], ['maison', 'Ma maison'], ['citoyens', 'Citoyens'], ['gazette', 'Gazette']];
     var views = { ville: townMain, banque: townBank, chantiers: townBuild, maison: townHome, citoyens: townCitizens, gazette: townGazette };
-    X.tabs.forEach(function (t) {
-      var f = function () { return t.render(s, X.api); };
+    // Hordes.onUI('tabs', fn) : fn(s) renvoie { id, label, render() } ; un id existant remplace l'onglet, sinon il s'ajoute avant la Gazette
+    (H.ui.tabs || []).forEach(function (f) {
+      var t = f(s); if (!t) return;
       if (views[t.id]) tabs.forEach(function (x) { if (x[0] === t.id) x[1] = t.label; }); else tabs.splice(tabs.length - 1, 0, [t.id, t.label]);
-      views[t.id] = f;
+      views[t.id] = t.render;
     });
     var h = '<div class="tabs">' + tabs.map(function (t) { return '<button class="' + (tab === t[0] ? 'on' : '') + '" data-tab="' + t[0] + '">' + t[1] + '</button>'; }).join('') + '</div>';
     h += msgBox();
@@ -162,7 +153,7 @@
         (gw.length ? '<p class="small">Armes qui serviront : ' + gw.map(function (it) { return icon(it.k) + ' ' + iname(it.k) + ' (+' + H.G.weapons[it.k] + ')'; }).join(', ') + '. Elles peuvent se casser ou être perdues.</p>' : '<p class="small">Mettez des armes ou des objets lourds dans votre sac pour augmenter votre défense de veilleur.</p>') +
         '<button data-act="watch">' + (s.me.watch ? 'Ne plus veiller' : 'Veiller cette nuit') + '</button></div>';
     } else h += '<div class="box"><h2>Veilles</h2><p class="small">Construisez le <strong>Chemin de ronde</strong> (après la Muraille) pour pouvoir veiller sur les remparts la nuit avec vos armes.</p></div>';
-    h += ext('ville');
+    h += ext('townMain', s);
     h += '<div class="box"><h2>Fin de journée</h2><p>Il est ' + H.clock(s.time) + '. Quand vous avez fini vos actions, attendez minuit : les autres citoyens ' +
       'rentrent, travaillent aux chantiers, puis la horde attaque.</p><div class="row"><button class="danger big" data-end>Attendre minuit</button>' +
       '<button class="alt" data-abandon>Abandonner cette ville</button></div></div>';
@@ -182,7 +173,7 @@
     var h = '<div class="box"><h2 class="with-search">Banque de la ville <input type="search" id="bankSearch" placeholder="Rechercher un objet…" aria-label="Rechercher un objet dans la banque" value="' + esc(bankQuery) + '"></h2>';
     h += '<div id="bankSlots">' + bankSlots() + '</div>';
     h += '<p class="small">Tous les objets rapportés par les citoyens arrivent ici. Les objets de défense déposés renforcent la ville (+1 chacun). Cliquez pour prendre un objet.</p></div>';
-    return h + ext('banque');
+    return h + ext('townBank', s);
   }
   function resHtml(b) {
     if (!b.res.length) return '<span>aucune ressource</span>';
@@ -193,7 +184,7 @@
   }
   function townBuild() {
     var h = '<div class="box"><h2>Chantiers</h2><p class="small">Les ressources sont prises dans la banque au lancement du chantier, puis il faut y investir des PA. ' +
-      'Les autres citoyens construisent chaque soir ; « Recommander » leur indique votre priorité. Les plans trouvés dans le désert débloquent de nouveaux chantiers.</p>' + ext('chantiers') + '<div class="blist">';
+      'Les autres citoyens construisent chaque soir ; « Recommander » leur indique votre priorité. Les plans trouvés dans le désert débloquent de nouveaux chantiers.</p>' + ext('townBuild', s) + '<div class="blist">';
     var shown = D.buildings.filter(function (b) {
       if (b.mod && b.mod !== 'GUARDIAN') return false;
       if (s.town.built[b.key]) return true;
@@ -241,11 +232,12 @@
       (hw.length ? '<p class="small">Armes disponibles : ' + hw.map(function (it) { return icon(it.k) + ' ' + iname(it.k); }).join(', ') + '.</p>' : '<p class="small">Vous n\'avez aucune arme pour le moment.</p>') +
       '<button data-act="homeFight">' + (me.homeFight === false ? 'Me défendre avec mes armes' : 'Garder mes armes intactes') + '</button>' +
       '<p class="small">Règle ajoutée par KotionTwin : dans le Hordes d\'origine, les armes ne servent la nuit qu\'aux veilleurs.</p></div>';
+    h += ext('townHome', s);
     h += '<div class="box"><h2>Mon coffre (' + me.chest.length + '/' + cap + ')</h2><div class="slots">' +
       me.chest.map(function (it, i) { return slot(it.k, 'data-item="chest:' + i + '"', 1, it.br); }).join('') + emptySlots(Math.max(0, cap - me.chest.length)) + '</div></div>';
     if (s.town.built.command) h += '<div class="box"><h2>Atelier</h2><p>Transformez vos objets « bruts » (planches tordues, ferraille…) en éléments de chantier pour ' + (s.town.built.factory ? 2 : 3) +
       ' PA : cliquez sur l\'objet dans votre sac ou votre coffre, puis « Transformer à l\'atelier ».</p></div>';
-    return h + ext('maison');
+    return h;
   }
   function townCitizens() {
     var alive = s.citizens.filter(function (c) { return c.alive; }).length;
@@ -318,7 +310,7 @@
       h += '<h3>Au sol</h3>' + (z.items.length ? '<div class="slots">' + z.items.map(function (it, i) { return slot(it.k, 'data-ground="' + i + '"', 1, it.br); }).join('') + '</div>' : '<p class="small">Rien.</p>');
     }
     h += '</div>';
-    h += ext('dehors');
+    h += ext('outside', s);
     if (me.out) h += '<div class="box"><h2>Fin de journée</h2><p class="small">Si vous restez dehors à minuit, vous mourrez.</p><button class="danger" data-end>Attendre minuit ici</button></div>';
     return h;
   }
@@ -340,7 +332,7 @@
       if (d.action === 'smoke' && d.parts && ITEM[d.parts[0]]) lb += ' (avec ' + iname(d.parts[0]) + ', calme la terreur)';
       acts.push(['use', lb]);
     }
-    X.itemMenu.forEach(function (f) { f(s, it, where, idx, acts); });
+    (H.ui.itemMenu || []).forEach(function (f) { f(s, it, where, idx, acts); }); // acts.push([action, libellé]) : run(action, where, idx)
     if (!s.me.out) {
       acts.push(['deposit', 'Déposer à la banque']);
       if (where === 'bag') acts.push(['toChest', 'Ranger dans mon coffre']); else acts.push(['fromChest', 'Mettre dans mon sac']);
@@ -378,7 +370,7 @@
     if (s.over) {
       sendScore();
       modal('<h2>Vous êtes mort(e)</h2><p>' + esc(s.me.cause || '') + '</p><p>Vous avez tenu jusqu\'au <strong>jour ' + s.score + '</strong> à ' + esc(s.townName) + '.</p>' +
-        ext('mort') + gazetteHtml(n) + '<p style="margin-top:10px"><button class="big" data-restart>Nouvelle partie</button> <button class="alt" data-close-modal>Voir la ville une dernière fois</button></p>');
+        ext('over', s) + gazetteHtml(n) + '<p style="margin-top:10px"><button class="big" data-restart>Nouvelle partie</button> <button class="alt" data-close-modal>Voir la ville une dernière fois</button></p>');
       return;
     }
     modal(gazetteHtml(n) + '<p style="margin-top:10px"><button class="big" data-close-modal>Commencer le jour ' + s.day + '</button></p>');
@@ -398,7 +390,7 @@
   function render() {
     renderTop();
     if (!s) { renderStart(); return; }
-    var main = X.screens.map(function (f) { return f(s, X.api) || ''; }).join('') || (s.me.out ? renderOutside() : renderTown());
+    var main = ext('screen', s) || (s.me.out ? renderOutside() : renderTown()); // un écran d'extension (ruine...) remplace la vue
     $('screen').innerHTML = '<div class="cols"><div>' + main + '</div><div>' + renderSide() + '</div></div>';
   }
 
@@ -414,7 +406,7 @@
     if (ds.restart != null) { clearSave(); s = null; closeModal(); render(); return; }
     if (ds.closeModal != null) { closeModal(); return; }
     if (ds.close != null) { closeMenu(); return; }
-    if (X.clicks.some(function (f) { return f(t, ds, s, X.api); })) return;
+    if ((H.ui.click || []).some(function (f) { return f(t, ds, s, run); })) return; // gestion des boutons des extensions
     if (!s) return;
     if (ds.tab) { tab = ds.tab; lastMsg = null; render(); return; }
     if (ds.act) { run.apply(null, [ds.act].concat(ds.args ? JSON.parse(ds.args) : [])); return; }
@@ -448,14 +440,12 @@
   document.addEventListener('keydown', function (e) {
     if (e.key === 'Escape') { closeMenu(); if (!$('modal').hidden && !(s && s.over)) closeModal(); return; }
     if (!s || !$('modal').hidden || e.target.closest('input, textarea')) return;
-    if (X.keys.some(function (f) { return f(s, e, X.api); })) { e.preventDefault(); return; }
+    if ((H.ui.keys || []).some(function (f) { return f(s, e, run); })) { e.preventDefault(); return; }
     if (!s.me.out) return;
     var k = { ArrowUp: [0, -1], ArrowDown: [0, 1], ArrowLeft: [-1, 0], ArrowRight: [1, 0] }[e.key];
     if (k) { e.preventDefault(); run('move', k[0], k[1]); }
   });
 
-  X.api = { run: run, render: render, modal: modal, closeModal: closeModal, toast: toast, icon: icon, iname: iname, slot: slot, esc: esc,
-    state: function () { return s; }, setTab: function (t) { tab = t; lastMsg = null; render(); } };
   var saved = load();
   s = null;
   if (saved && saved.v === 1 && !saved.over) { s = saved; }

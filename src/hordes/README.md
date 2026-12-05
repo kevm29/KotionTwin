@@ -17,26 +17,29 @@ jouable seul dans le navigateur, avec 39 citoyens simulés.
 | `tools/hordes_data.py` | Génère `data.js` et `img/` depuis l'archive et le dépôt MyHordes. |
 | `src/hordes/sim.js` | Simulation sans interface pour équilibrer le moteur. |
 
-## Ajouter un module
+## Ajouter un module (API d'extension)
 
-Pour éviter que plusieurs chantiers modifient le moteur en même temps, une règle nouvelle va de préférence dans son propre
-fichier `games/hordes/js/<module>.js`, chargé dans `index.html` **entre** `engine.js` et `ui.js`.
+Plusieurs chantiers avancent en parallèle : une règle nouvelle va dans son propre fichier `games/hordes/js/<module>.js`,
+chargé dans `index.html` **entre** `engine.js` et `ui.js`. Le moteur et l'interface n'ont alors pas à être modifiés.
 
-- **Moteur** : `Hordes.on(nom, fn)` branche une fonction aux moments clés : `newGame(s)`, `beforeAction(s, action, args)`
-  (renvoyer `Hordes.lib.no('…')` annule l'action), `afterAction(s, action, args, res)`, `citizensDay(s, news)` (après la journée
-  des citoyens simulés), `afterAttack(s, { day, deads, news, attack })`, `newDay(s, news)`. Les nouvelles actions s'ajoutent dans
-  `Hordes.A` (appelées par `Hordes.act(s, 'nom', …)`), avec les utilitaires de `Hordes.lib` (aléatoire, banque, journal, résultats…).
-- **Interface** : remplir `window.HordesUI` : `tabs` (onglets en ville ; même `id` qu'un onglet existant = le remplace),
-  `boxes.ville|banque|maison|dehors|depart|mort` (encadrés ajoutés à ces écrans), `pills` (bandeau), `clicks` (gestion des boutons).
-  Chaque fonction reçoit l'état et `api` (`run`, `render`, `modal`, `toast`, `icon`, `slot`, `setTab`…).
-- **Autres points du moteur** : `outsideNight(s, news)` (renvoyer `true` sauve le joueur resté dehors, pour le camping),
-  `nightStart(s, news, attackLog)` (juste avant l'attaque), `finishBuilding(s, b)`. Valeurs modifiables par
-  `Hordes.reduce` (chaque fonction reçoit la valeur puis les arguments et peut en renvoyer une nouvelle) : `attackZombies(z, s, day)`,
-  `terrorChance(60, s)`, `buildCost(pa, s, b)` (aussi `Hordes.buildCost(s, b)`), `buildingDef(def, s, clé)`, `cityDefense(détail, s)`,
-  `homeDef(def, s)`, `chestCapacity(n, s)`.
-- **Autres points de l'interface** : `boxes.chantiers`, `boxes.buildRow` (reçoit le chantier en 3e argument), `boxes.side`,
-  `screens` (remplace la vue principale, par exemple dans une ruine), `keys(s, e, api)`, `itemMenu(s, it, where, idx, acts)`
-  (`acts.push([action, libellé])` appelle `run(action, where, idx)`), et `data-act="action" data-args='[…]'` sur un bouton.
+**Moteur**
+- `Hordes.on(nom, fn)` branche une fonction. `fire` appelle toutes les fonctions et renvoie la dernière valeur non `undefined` ;
+  `reduce` fait passer une valeur par chaque fonction `fn(valeur, s, …)` (renvoyer `undefined` la laisse inchangée).
+- `fire` : `newGame(s)`, `beforeAction(s, action, args)` (renvoyer `Hordes._.no('…')` annule l'action),
+  `afterAction(s, action, args, res)`, `useItem(s, { li, idx, list, it, d, outside })` (renvoyer un résultat remplace l'usage normal),
+  `finishBuilding(s, b)`, `outsideNight(s, news)` (renvoyer `true` sauve le joueur resté dehors), `citizensDay(s, news)`,
+  `nightStart(s, news, attackLog)`, `afterAttack(s, news, { zombies, def, deads })`, `newDay(s, news)`.
+- `reduce` : `maxPA`, `control`, `bagCapacity`, `chestCapacity`, `gatherChance`, `homeDef`, `buildingDef(def, s, clé)`,
+  `cityDefense`, `buildCost(pa, s, b)`, `attackZombies(z, s, jour)`, `terrorChance`, `guardStatus(liste, s)`.
+- `Hordes.A` reçoit les nouvelles actions (appelées par `Hordes.act(s, 'nom', …)`) ; `Hordes._` donne les outils internes
+  (aléatoire, banque, journal, `ok`/`no`, `killMe`, `T`…).
+
+**Interface** : `Hordes.onUI(zone, fn)`, où `fn` renvoie du HTML (ou rien).
+- Zones : `side`, `pills` (bandeau), `townMain`, `townBank`, `townBuild`, `buildRow`, `townHome`, `outside`, `screen` (remplace la vue),
+  `start` (écran de départ, reçoit la sauvegarde ou `null`), `over` (écran de mort).
+- `tabs` : `fn(s)` renvoie `{ id, label, render() }` ; un `id` existant remplace l'onglet, sinon il s'ajoute avant la Gazette.
+- `itemMenu(s, it, where, idx, acts)` ajoute des actions d'objet ; `keys(s, e, run)` et `click(bouton, dataset, s, run)` renvoient
+  `true` s'ils ont géré l'évènement. Un bouton `data-act="nom" data-args='[…]'` appelle directement `Hordes.act`.
 
 ## Régénérer les données
 
