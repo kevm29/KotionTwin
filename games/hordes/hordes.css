@@ -153,3 +153,8 @@ img.ic { width: 16px; height: 16px; vertical-align: -3px; image-rendering: pixel
 .job span { font-size: 11px; color: #6a4a2a; }
 .credits { color: #f4dcae; font-size: 11px; text-align: center; padding: 8px; text-shadow: 0 1px 1px #000; }
 .credits a { color: #ffd36a; }
+/* modes de jeu (js/modes.js) : le choix du type de ville passe avant le métier, grandes cartes plus denses */
+.start { display: flex; flex-direction: column; }
+.start > .box:first-child { order: -2; }
+.start > .box.modes { order: -1; }
+.map[style*="repeat(2"] .cell { font-size: 9px; }
