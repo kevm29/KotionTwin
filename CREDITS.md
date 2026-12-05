@@ -31,7 +31,7 @@ Opalus 2 et Alchimie (KadoKado) étaient muets eux aussi. Leurs bruitages (bulle
 
 Le portage solo de Hordes (`games/hordes/`) reprend les règles et les données de l'archive Motion Twin
 (`Hordes/src`, `Hordes/xml/fr`, `Hordes/ods/chantiers.ods`). L'interface d'origine (gabarits HTML et icônes des
-objets) n'est pas dans l'archive : les icônes des objets, chantiers, ruines, états et les fonds d'écran viennent de
+objets) n'est pas dans l'archive : les icônes des objets, chantiers, ruines, états, distinctions (avec leurs noms) et les fonds d'écran viennent de
 [MyHordes](https://gitlab.com/eternaltwin/myhordes/myhordes), le remake de la communauté
 [Eternaltwin](https://eternaltwin.org), dont les ressources graphiques sont publiées sous licence
 [CC BY-NC-SA 4.0](https://creativecommons.org/licenses/by-nc-sa/4.0/deed.fr). Merci à toute l'équipe de MyHordes.

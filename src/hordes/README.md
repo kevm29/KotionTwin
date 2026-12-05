@@ -41,6 +41,31 @@ chargé dans `index.html` **entre** `engine.js` et `ui.js`. Le moteur et l'inter
 - `itemMenu(s, it, where, idx, acts)` ajoute des actions d'objet ; `keys(s, e, run)` et `click(bouton, dataset, s, run)` renvoient
   `true` s'ils ont géré l'évènement. Un bouton `data-act="nom" data-args='[…]'` appelle directement `Hordes.act`.
 
+## Vie sociale (`js/social.js`)
+
+Les règles multijoueur sont adaptées avec les 39 citoyens simulés, au plus près du code d'origine :
+
+- **Vols chez les voisins** (`ToolActions.doBorrow`, `User.canBeStolen`) : un vol par jour, seulement chez un citoyen parti en expédition
+  (ils partent à l'aube et rentrent entre 19 h et 21 h 30) ou mort, et dont la maison n'est pas protégée (Maison clôturée ou mieux,
+  chaîne et cadenas, chien, chaîne hi-fi défensive). 50 % d'être repéré ; un paillasson piégé blesse, ou tue un voleur déjà blessé.
+- **Vol à la banque** (`Map.canRobBank`) : en Régions éloignées seulement, à partir de 20 h (approximation de la « nuit »), 40 % de rester anonyme.
+- **Plaintes** (`CityActions.doComplaint`) : 4 par jour, une par suspect, 11 motifs d'origine, 2 points pour un héros si la Dictature des héros
+  est construite. À 8 plaintes : pendaison si la ville a une Potence (détruite au passage), sinon Cage à viande (+40 défense, +60 pour un héros),
+  sinon bannissement. Un banni peut encore être exécuté à 6 plaintes si la ville construit la Potence ou la Cage.
+  Les citoyens portent plainte contre vous si un vol est repéré (la victime et des témoins, sur quelques nuits), si vous prenez souvent
+  de l'eau à la banque, ou si vous ne faites rien pour la ville plusieurs jours de suite. Quelques citoyens simulés pillent la banque
+  et finissent bannis ou pendus.
+- **Bannissement** (`User.cityBan`, `getBanItems`) : la ville confisque les objets critiques et de défense ; le banni ne peut plus prendre à la banque,
+  ouvrir les portes, recommander un chantier, voter ni prendre plus que sa ration au puits. Le Bureau des esclavagistes lui fait gagner
+  50 % de PA en plus sur les chantiers. Le **chaos** (10 survivants ou moins après le jour 3) et l'**Autel de la rédemption** lèvent les bannissements.
+  `s.me.banned` est le booléen lu par les autres modules.
+- **Élections** (`Map.doElections`, `Cron`) : un rôle vacant est annoncé une nuit, élu la nuit suivante. Votre voix compte, environ un citoyen sur trois
+  vote (les héros attirent les voix), les candidats sont complétés jusqu'à six et les abstentions réparties au hasard. Le guide de l'Outre-Monde
+  a +1 de contrôle dehors ; l'élu reçoit `guide` ou `shaman` à `true` (les pouvoirs du chaman sont dans le module personnage).
+- **Distinctions et points d'âme** : `Hordes.gain(s, 'r_xxx', n)` ; à la mort, points d'âme = 1 + 2 + … + jours survécus (`Cadaver.getSurvivalPoints`),
+  cumulés avec les distinctions dans `localStorage` (`kotiontwin:hordes:ames`), affichés sur l'écran de départ. Noms et icônes des distinctions :
+  MyHordes (CC BY-NC-SA 4.0).
+
 ## Régénérer les données
 
 ```sh

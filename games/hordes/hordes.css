@@ -153,3 +153,13 @@ img.ic { width: 16px; height: 16px; vertical-align: -3px; image-rendering: pixel
 .job span { font-size: 11px; color: #6a4a2a; }
 .credits { color: #f4dcae; font-size: 11px; text-align: center; padding: 8px; text-shadow: 0 1px 1px #000; }
 .credits a { color: #ffd36a; }
+
+/* vie sociale (js/social.js) */
+.msgbox:empty { display: none; }
+.citizens.social .cit { text-align: left; background: rgba(255, 248, 228, .7); border: 1px solid #d8bd8a; border-radius: 3px; padding: 2px 4px; font: inherit; color: inherit; cursor: pointer; }
+.citizens.social .cit.on { background: #ffe9a8; border-color: #a67c45; }
+.citizens.social .cit.dead { opacity: .55; }
+.cpl { display: inline-block; min-width: 14px; padding: 0 4px; border-radius: 7px; background: #b51d0e; color: #fff; font-size: 10px; text-align: center; }
+.pictos { display: flex; flex-wrap: wrap; gap: 6px; margin: 6px 0; }
+.picto { display: inline-flex; align-items: center; gap: 3px; background: rgba(255, 248, 228, .7); border: 1px solid #d8bd8a; border-radius: 3px; padding: 2px 5px; font-size: 12px; }
+.picto img { width: 16px; height: 16px; image-rendering: pixelated; }
