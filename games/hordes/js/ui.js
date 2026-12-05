@@ -75,6 +75,7 @@
     if (me.drugged) stat('status_drugged', 'Drogué(e)');
     if (me.drunk) stat('status_drunk', 'Ivre');
     if (me.pa <= 0) stat('status_tired', 'Épuisé(e)', true);
+    st.push(ext('pills', s));
     $('stats').innerHTML = st.join('');
   }
 
@@ -92,7 +93,7 @@
       jobs.map(function (j) {
         return '<button class="job' + (j.key === chosenJob ? ' on' : '') + '" data-job="' + j.key + '"><b><img class="ic" src="img/job/' + j.key + '.gif" alt=""> ' + esc(j.name) + '</b><span>' + esc(j.desc) + '</span></button>';
       }).join('') + '</div><p style="margin-top:10px"><button class="big" data-start="new">' + (saved && !saved.over ? 'Nouvelle partie (efface l\'ancienne)' : 'Entrer dans la ville') + '</button></p>' +
-      '<p class="small">Joueur : <strong>' + esc(pseudo()) + '</strong>.</p></div></div>';
+      '<p class="small">Joueur : <strong>' + esc(pseudo()) + '</strong>.</p></div>' + ext('start', saved) + '</div>';
     $('screen').innerHTML = h;
   }
 
@@ -117,9 +118,16 @@
   // ------------------------------------------------------------------ ville
   function renderTown() {
     var tabs = [['ville', 'Ville'], ['banque', 'Banque'], ['chantiers', 'Chantiers'], ['maison', 'Ma maison'], ['citoyens', 'Citoyens'], ['gazette', 'Gazette']];
+    var views = { ville: townMain, banque: townBank, chantiers: townBuild, maison: townHome, citoyens: townCitizens, gazette: townGazette };
+    // Hordes.onUI('tabs', fn) : fn(s) renvoie { id, label, render() } ; un id existant remplace l'onglet, sinon il s'ajoute avant la Gazette
+    (H.ui.tabs || []).forEach(function (f) {
+      var t = f(s); if (!t) return;
+      if (views[t.id]) tabs.forEach(function (x) { if (x[0] === t.id) x[1] = t.label; }); else tabs.splice(tabs.length - 1, 0, [t.id, t.label]);
+      views[t.id] = t.render;
+    });
     var h = '<div class="tabs">' + tabs.map(function (t) { return '<button class="' + (tab === t[0] ? 'on' : '') + '" data-tab="' + t[0] + '">' + t[1] + '</button>'; }).join('') + '</div>';
     h += msgBox();
-    h += ({ ville: townMain, banque: townBank, chantiers: townBuild, maison: townHome, citoyens: townCitizens, gazette: townGazette }[tab] || townMain)();
+    h += (views[tab] || townMain)();
     return h;
   }
   function townMain() {
@@ -165,7 +173,7 @@
     var h = '<div class="box"><h2 class="with-search">Banque de la ville <input type="search" id="bankSearch" placeholder="Rechercher un objet…" aria-label="Rechercher un objet dans la banque" value="' + esc(bankQuery) + '"></h2>';
     h += '<div id="bankSlots">' + bankSlots() + '</div>';
     h += '<p class="small">Tous les objets rapportés par les citoyens arrivent ici. Les objets de défense déposés renforcent la ville (+1 chacun). Cliquez pour prendre un objet.</p></div>';
-    return h;
+    return h + ext('townBank', s);
   }
   function resHtml(b) {
     if (!b.res.length) return '<span>aucune ressource</span>';
@@ -362,7 +370,7 @@
     if (s.over) {
       sendScore();
       modal('<h2>Vous êtes mort(e)</h2><p>' + esc(s.me.cause || '') + '</p><p>Vous avez tenu jusqu\'au <strong>jour ' + s.score + '</strong> à ' + esc(s.townName) + '.</p>' +
-        gazetteHtml(n) + '<p style="margin-top:10px"><button class="big" data-restart>Nouvelle partie</button> <button class="alt" data-close-modal>Voir la ville une dernière fois</button></p>');
+        ext('over', s) + gazetteHtml(n) + '<p style="margin-top:10px"><button class="big" data-restart>Nouvelle partie</button> <button class="alt" data-close-modal>Voir la ville une dernière fois</button></p>');
       return;
     }
     modal(gazetteHtml(n) + '<p style="margin-top:10px"><button class="big" data-close-modal>Commencer le jour ' + s.day + '</button></p>');
@@ -398,6 +406,7 @@
     if (ds.restart != null) { clearSave(); s = null; closeModal(); render(); return; }
     if (ds.closeModal != null) { closeModal(); return; }
     if (ds.close != null) { closeMenu(); return; }
+    if ((H.ui.click || []).some(function (f) { return f(t, ds, s, run); })) return; // gestion des boutons des extensions
     if (!s) return;
     if (ds.tab) { tab = ds.tab; lastMsg = null; render(); return; }
     if (ds.act) { run.apply(null, [ds.act].concat(ds.args ? JSON.parse(ds.args) : [])); return; }

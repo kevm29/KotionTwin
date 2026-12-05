@@ -35,6 +35,7 @@
   // fire(nom, ...args) appelle chaque fonction et renvoie la dernière valeur non undefined ;
   // reduce(nom, valeur, ...args) fait passer une valeur modifiable par chaque fonction fn(valeur, ...args).
   // Hordes.onUI(zone, fn) enregistre un morceau d'interface, lu par ui.js (Hordes.ui[zone]).
+  // Liste complète des points d'appel et des zones : src/hordes/README.md, section « Ajouter un module ».
   var HOOKS = {}, UI = {};
   function on(name, fn) { (HOOKS[name] = HOOKS[name] || []).push(fn); }
   function fire(name) {
@@ -167,7 +168,7 @@
   function bagCapacity(s) {
     var c = C.DefaultBagCapacity;
     s.me.bag.forEach(function (it) { if (hasType(it.k, 'Bag') && ITEM[it.k].transport) c += ITEM[it.k].transport; });
-    return c;
+    return reduce('bagCapacity', c, s);
   }
   function chestCapacity(s) { return reduce('chestCapacity', C.DefaultTrunkCapacity + (s.me.home >= 3 ? 1 : 0) + (s.me.home >= 5 ? 1 : 0), s); }
   function canCarry(s, k) {
@@ -327,7 +328,7 @@
     if (s.me.terror) return 0;
     var c = C.UserControl;
     s.me.bag.forEach(function (it) { if (!it.br && hasType(it.k, 'Control') && ITEM[it.k].power) c += ITEM[it.k].power; });
-    return Math.floor(c);
+    return Math.floor(reduce('control', c, s));
   }
   function camouflaged(s) { return s.me.bag.some(function (it) { return hasType(it.k, 'Camo') && !it.br; }); }
   function zoneLost(s) {
@@ -557,7 +558,7 @@
       var dl = OUT[9996];
       if (rnd(s, 100) < C.OverflowGatherChance && dl) key = weighted(s, dl.tools);
     } else {
-      var ch = C.GatherChance + (s.me.job === 'collec' ? C.GathererBonus : 0);
+      var ch = reduce('gatherChance', C.GatherChance + (s.me.job === 'collec' ? C.GathererBonus : 0), s);
       if (rnd(s, 100) < ch) key = weighted(s, D.dropList);
       z.drop--;
     }
@@ -646,6 +647,8 @@
     var d = ITEM[it.k], act = d.action, me = s.me, r;
     if (it.br) return no('Cet objet est cassé.');
     var outside = me.out && !isCity(s, curZone(s));
+    var hr = fire('useItem', s, { li: li, idx: idx, list: list, it: it, d: d, outside: outside }); // une extension peut gérer l'objet
+    if (hr) return hr;
     switch (act) {
       case 'drink': case 'useWaterCan':
         if (me.drank && me.thirst === 0) return no(T('UselessDrink'));
@@ -780,7 +783,7 @@
         return no('Vous ne savez pas quoi faire de cet objet pour l\'instant.');
     }
   };
-  function maxPA(s) { return C.PA - (s.me.wounded ? 1 : 0); }
+  function maxPA(s) { return reduce('maxPA', C.PA - (s.me.wounded ? 1 : 0), s); }
 
   // ------------------------------------------------------------------ veilleurs (data.Guardians, User.getGuardianInfo)
   var G = D.guard || { base: 10, jobs: {}, status: {}, weapons: {} };
@@ -792,6 +795,7 @@
     if (me.drunk) st.push('isDrunk');
     if (me.wounded) st.push('isWounded');
     if (me.terror) st.push('isTerrorized');
+    st = reduce('guardStatus', st, s);
     st.forEach(function (k) { if (G.status[k]) { def += G.status[k].def; surv += G.status[k].surv; } });
     var w = 0; guardWeapons(s).forEach(function (it) { w += G.weapons[it.k]; });
     def += w;
@@ -985,6 +989,7 @@
       if (s.me.thirst >= 3) killMe(s, T('DT_Dehydrated', null, 'Déshydratation'));
     }
     var outDeaths = simulateCitizens(s, news);
+    fire('citizensDay', s, news);
     if (s.town.door === 'open') { s.town.door = 'closed'; news.push('Au crépuscule, les citoyens ont refermé les portes de la ville.'); }
     fire('nightStart', s, news, attackLog);
     // attaque
@@ -1109,7 +1114,10 @@
     var f = A[name];
     if (!f) return no('Action inconnue.');
     var args = [s].concat([].slice.call(arguments, 2));
+    var veto = fire('beforeAction', s, name, args.slice(1)); // une extension peut interdire l'action (renvoyer no(...))
+    if (veto) return veto;
     var res = f.apply(null, args);
+    fire('afterAction', s, name, args.slice(1), res);
     if (res.ok && res.night && name !== 'endDay') {
       var r2 = A.endDay(s);
       res.msg += ' Minuit sonne...';
@@ -1125,10 +1133,11 @@
     control: control, zoneLost: zoneLost, outnumbered: outnumbered, bagCapacity: bagCapacity, chestCapacity: chestCapacity,
     maxPA: maxPA, hasType: hasType, guardInfo: guardInfo, guardWeapons: guardWeapons, G: G, repOf: repOf, livingInTown: livingInTown, camouflaged: camouflaged,
     JOBS: JOBS, DAY_START: DAY_START, DAY_END: DAY_END,
-    A: A, on: on, fire: fire, reduce: reduce, onUI: onUI, ui: UI, buildCost: buildCost,
+    A: A, on: on, fire: fire, emit: fire, reduce: reduce, onUI: onUI, ui: UI, buildCost: buildCost,
     _: { rnd: rnd, pick: pick, weighted: weighted, shuffle: shuffle, randomSpread: randomSpread, addLog: addLog, giveItem: giveItem,
       canCarry: canCarry, bankAdd: bankAdd, bankTake: bankTake, findMine: findMine, ok: ok, no: no, needPA: needPA, spendPA: spendPA,
       advance: advance, iname: iname, zz: zz, killMe: killMe, zoneLevel: zoneLevel, isBuilding: isBuilding, guardInfo: guardInfo,
-      doorLocked: doorLocked, MOVE_TIME: MOVE_TIME, GRACE: GRACE }
+      doorLocked: doorLocked, MOVE_TIME: MOVE_TIME, GRACE: GRACE, killZombies: killZombies, curZone: curZone, zone: zone, isCity: isCity,
+      hasType: hasType, repOf: repOf, T: T, maxPA: maxPA, homeDef: homeDef, seeded: seeded, esc: esc } 
   };
 })(typeof window !== 'undefined' ? window : globalThis);
