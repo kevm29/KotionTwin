@@ -187,7 +187,7 @@
     var h = '<div class="box"><h2>Chantiers</h2><p class="small">Les ressources sont prises dans la banque au lancement du chantier, puis il faut y investir des PA. ' +
       'Les autres citoyens construisent chaque soir ; « Recommander » leur indique votre priorité. Les plans trouvés dans le désert débloquent de nouveaux chantiers.</p>' + ext('townBuild', s) + '<div class="blist">';
     var shown = D.buildings.filter(function (b) {
-      if (b.mod && b.mod !== 'GUARDIAN') return false;
+      if (b.mod && b.mod !== 'none' && !H.modAllowed(s, b.mod)) return false;
       if (s.town.built[b.key]) return true;
       return H.available(s, b);
     });
