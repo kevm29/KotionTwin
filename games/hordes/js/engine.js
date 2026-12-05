@@ -415,9 +415,11 @@
     addLog(s, s.town.door === 'open' ? 'door_open' : 'door_closed', 'Vous avez ' + (s.town.door === 'open' ? 'ouvert' : 'fermé') + ' les portes de la ville.');
     return ok('Les portes sont maintenant <strong>' + (s.town.door === 'open' ? 'ouvertes' : 'fermées') + '</strong>.');
   };
+  // options de serveur (b.mod) actives dans cette version solo ; un module peut en ajouter (reduce 'buildingMods')
+  function modAllowed(s, mod) { return reduce('buildingMods', ['WATER', 'GUARDIAN', 'EXPLORATION'], s).indexOf(mod) >= 0; }
   function available(s, b) {
     if (s.town.built[b.key]) return false;
-    if (b.mod && b.mod !== 'none') { if (['WATER', 'GUARDIAN', 'EXPLORATION'].indexOf(b.mod) < 0) return false; }
+    if (b.mod && b.mod !== 'none' && !modAllowed(s, b.mod)) return false;
     if (b.parent && !s.town.built[b.parent]) return false;
     return b.drop === 'b' || !!s.town.unlocked[b.key];
   }
@@ -1129,7 +1131,7 @@
   root.Hordes = {
     newGame: newGame, act: act, T: T, fmt: fmt, esc: esc, clock: clock, ITEM: ITEM, BUILD: BUILD, OUT: OUT, D: D,
     zone: zone, curZone: curZone, isCity: isCity, cityDefense: cityDefense, myHomeDef: myHomeDef,
-    estimate: estimate, watchQuality: watchQuality, attackFor: attackFor, available: available, missingRes: missingRes,
+    estimate: estimate, watchQuality: watchQuality, attackFor: attackFor, available: available, modAllowed: modAllowed, missingRes: missingRes,
     control: control, zoneLost: zoneLost, outnumbered: outnumbered, bagCapacity: bagCapacity, chestCapacity: chestCapacity,
     maxPA: maxPA, hasType: hasType, guardInfo: guardInfo, guardWeapons: guardWeapons, G: G, repOf: repOf, livingInTown: livingInTown, camouflaged: camouflaged,
     JOBS: JOBS, DAY_START: DAY_START, DAY_END: DAY_END,

@@ -84,5 +84,29 @@ relancer le script après avoir ajouté un texte.
 - **Règle KotionTwin (ajout)** : si des zombies entrent chez vous la nuit, vous pouvez utiliser les armes du sac puis du coffre
   (réglable dans « Ma maison »). Chaque zombie tué compte avant de comparer avec la défense de la maison.
 - Les autres citoyens se portent veilleurs une fois le Chemin de ronde construit (45 % des gardiens, 7 % des autres, 6 au plus).
-- Pas encore : camping, ruines explorables, goules, banissement, chantiers évolutifs, ermite et apprivoiseur, soif liée aux pas
+- Pas encore : camping, ruines explorables, goules, banissement, ermite et apprivoiseur, soif liée aux pas
   au-delà de l'état « soif ».
+
+## Module ville (`js/ville.js`, `data-ville.js`)
+
+Données régénérées par `python3 tools/hordes_ville_data.py WebGamesArchives/Hordes games/hordes` (cityUpgrades.xml, home.xml,
+constantes et textes d'origine cités par `T('…')` dans `js/ville.js`). Vérifications : `node src/hordes/test-ville.js`.
+
+- **Évolutions du jour** (`Cron.cityUpgrades`, `CityUpgrade`) : un vote par jour sur les chantiers construits qui ont des niveaux
+  (Atelier, Pompe, Grand fossé, Muraille évolutive, Scrutateur, Tour de guet, Fixations de défense, Aqua tourelles, Architectoire,
+  Supports défensifs) ; l'évolution la plus votée gagne un niveau avant l'attaque. Effets d'origine : coût des chantiers et réparation
+  (Atelier), eau (Pompe), défense (Fossé, Muraille, Aqua tourelles qui consomment de l'eau), zones révélées (Tour), objets de défense,
+  plans, régénération, bonus en %. *Simplification* : les citoyens simulés votent aussi (60 % d'entre eux, dont 35 % suivent votre vote).
+- **Effets des chantiers** : Potager (+ Fertilisation, Pamplemousses), Pommier, Poulailler, Architectoire, Cantine à bois, eau des
+  Derrick, Foreuse améliorée, Percée, Roquette foreuse, Détecteur à eau, Habitations fortifiées, Dernière chance, Montgolfière,
+  Roquettes, Fixations de défense, Supports défensifs, Cimetière cadenassé et Cercueils, Réacteur soviétique (dégâts chaque nuit,
+  explosion), Feux d'artifice (option FIREWORK activée), Boucherie, Crémato-Cue, Douches, Cinéma, Infirmerie, Tour des gardiens,
+  Tour des éclaireurs, Robinetterie, Catapulte (+ calibrée), Piston verrou et Piston calibré, Labyrinthe, Conduite d'aération,
+  Stratégies citoyennes (obligatoires au-delà de la Maison), Cantine et Laboratoire centraux, Planificateur, Décharge publique et ses
+  variantes (`CityActions.getSinkValues`, sans l'option IMPROVED_DUMP).
+- **Maison des héros** (`home.xml`, `HomeActions`) : Rangements, Verrou, Alarme, Gros rideau, Cuisine, Coin sieste, Cave laboratoire,
+  Renforts, Clôture ; objets à fixer chez soi (`upgradeChest`, `upgradeDef`). Le verrou, l'alarme et le rideau sont enregistrés
+  (`s.me.hup`) pour les règles de vol. **Décoration** : la terreur après une attaque baisse avec les points de déco du coffre
+  (10 au plus), le ménage, l'uniforme, la douche et les boules Quiès ; la chaîne hi-fi maudite terrorise, la Bamba protège.
+- Pas encore : bonus des armes de veille (Lance-bête, Tourelle lance-eau, Armurerie, Magasin suédois), Scanner, Carte améliorée, Phare.
+- Réparation : l'action `repair` de secours n'est définie que si aucun autre module ne fournit la sienne.
