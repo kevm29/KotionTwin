@@ -12,6 +12,7 @@ jouable seul dans le navigateur, avec 39 citoyens simulés.
 | --- | --- |
 | `games/hordes/js/engine.js` | Moteur sans DOM : état JSON, actions, nuit, citoyens simulés. |
 | `games/hordes/js/ui.js` | Interface (ville, Outre-Monde, banque, chantiers, maison, gazette), sauvegarde locale, score. |
+| `games/hordes/js/modes.js` | Modes de jeu choisis au lancement : Région non éloignée, Région éloignée, Pandémonium. |
 | `games/hordes/data.js` | Données générées (objets, listes de fouille, ruines, chantiers, attaques, textes d'origine). |
 | `games/hordes/img/` | Icônes et fonds d'écran copiés depuis MyHordes (CC BY-NC-SA 4.0). |
 | `tools/hordes_data.py` | Génère `data.js` et `img/` depuis l'archive et le dépôt MyHordes. |
@@ -30,9 +31,15 @@ chargé dans `index.html` **entre** `engine.js` et `ui.js`. Le moteur et l'inter
 - `fire` : `newGame(s)`, `beforeAction(s, action, args)` (renvoyer `Hordes._.no('…')` annule l'action),
   `afterAction(s, action, args, res)`, `useItem(s, { li, idx, list, it, d, outside })` (renvoyer un résultat remplace l'usage normal),
   `finishBuilding(s, b)`, `outsideNight(s, news)` (renvoyer `true` sauve le joueur resté dehors), `citizensDay(s, news)`,
-  `nightStart(s, news, attackLog)`, `afterAttack(s, news, { zombies, def, deads })`, `newDay(s, news)`.
+  `nightStart(s, news, attackLog)`, `cityAttack(s, attackLog, { zombies, def, door })` (juste après les défenses de la ville,
+  avant les veilleurs), `destroyBuilding(s, clé)` (chantier détruit en Pandémonium), `afterAttack(s, news, { zombies, def, deads })`,
+  `newDay(s, news)`.
 - `reduce` : `maxPA`, `control`, `bagCapacity`, `chestCapacity`, `gatherChance`, `homeDef`, `buildingDef(def, s, clé)`,
-  `cityDefense`, `buildCost(pa, s, b)`, `attackZombies(z, s, jour)`, `terrorChance`, `guardStatus(liste, s)`.
+  `cityDefense`, `buildCost(pa, s, b)`, `attackZombies(z, s, jour)`, `terrorChance`, `guardStatus(liste, s)`,
+  `mapParams({ w, radius, buildings, buildMinLevel, fountainMinLevel, iter }, s)`, `minZombiesOnMap`, `overflowChance`,
+  `exploreEmpty(probaEmpty, s)`, `guardInfo(info, s, citoyen)`, `citizensPA(pa, s, news)`, `repairRatio`.
+- `Hordes.mode(s)` renvoie le mode de la partie : `{ key: 'rne'|'re'|'pande', name, far, hardcore, big }`.
+  Les dégâts d'un chantier sont dans `s.town.dmg[clé]` (vie max = PA du chantier, 250 pour le Réacteur).
 - `Hordes.A` reçoit les nouvelles actions (appelées par `Hordes.act(s, 'nom', …)`) ; `Hordes._` donne les outils internes
   (aléatoire, banque, journal, `ok`/`no`, `killMe`, `T`…).
 
@@ -101,6 +108,29 @@ relancer le script après avoir ajouté un texte.
   terreur, usure des armes après la veille, textes du journal d'origine).
 - **Portes** : un citoyen resté dehors à minuit meurt, même devant les portes. Portail : les portes se verrouillent à 23 h 40.
 - **Maison** : `home_upgrades.xml`. **Chantiers** : feuille « Chantiers » de `chantiers.ods` (PA, défense, ressources, parent, rareté du plan).
+
+## Modes de jeu (`js/modes.js`)
+
+Choisis sur l'écran de départ, comme les trois sortes de villes de Hordes (`Map.isFar`, `isBig`, `isHardcore`).
+
+- **Région non éloignée** : carte de 12 + aléa(3) cases, 7 bâtiments à 3 km ou plus, Portail, Atelier et Tour de guet déjà construits,
+  Scrutateur débloqué (`Map.initBuildings`). Les parties commencées avant l'ajout des modes gardent leur carte de 13 cases sans chantier offert.
+- **Région éloignée** : carte de 25 + aléa(3) cases, ville à 6 cases du bord au moins, 20 bâtiments à toutes distances, fontaines à
+  zombies jusqu'aux portes, remplissage à 50 zombies × jour / 2 (`MapGenerator`, `Cron`). De 19 h à minuit, fouille −20 % (−5 % avec une
+  lampe ou une torche posée dans la zone), zone épuisée et bâtiments −10 % (`User.getGatherChance`, `OutsideActions`).
+- **Pandémonium** : région éloignée avec l'eau du puits × 0,66 (`Map.hx`), veilles plus risquées (blessure ou terreur 25 % + 10 % par nuit
+  déjà veillée, `User.getGuardianStats`), et à chaque attaque (`HordeAttack.resolve`) :
+  - dégâts sur les chantiers : zombies arrêtés par les défenses ÷ 5, répartis au hasard entre les chantiers cassables (pas les chantiers
+    d'eau, les merveilles, le Chemin de ronde…, colonne `isUnbreakable` du tableur), 70 % de la vie au plus par nuit ; défense réduite
+    en proportion, chantier détruit à zéro (à reconstruire, ressources comprises) ;
+  - objets de défense détruits en banque : (zombies − défense des chantiers) ÷ 50, 20 au plus.
+  - Réparation (`CityActions.doRepairBuilding`) : 1 PA répare 2 points, depuis l'onglet Chantiers. Les citoyens simulés réparent
+    d'abord les chantiers abîmés, les plus défensifs en premier.
+- Règles des autres systèmes liées au mode, à brancher par leurs modules avec `Hordes.mode(s)` : camping, ruines explorables
+  (oxygène × 0,7 et deuxième ruine en Pandémonium), infection, goules, âmes, agression, vol en banque.
+- Pas repris : estimation gratuite de la tour en RNE (`estimCount`), plans posés au sol au départ, récompenses et classements par mode.
+
+`node src/hordes/sim.js 30 actif pande` simule 30 parties dans un mode donné (au 05/12 : RNE 10,5 jours en moyenne, RE 9,6, Pandémonium 9,0).
 
 ## Ce qui est simplifié ou inventé
 
