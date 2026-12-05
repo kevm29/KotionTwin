@@ -193,7 +193,7 @@ data = {
                                     'MinZombiesOnSmallMap', 'ZombieStartIterations', 'KillsDeducedFromZombies',
                                     'BuriedChance', 'Diggers', 'MaxOutsideBuildingsRNE', 'CityMinSpawnRadius',
                                     'OverThresholdGrowChance', 'MapRegenDropCount', 'MapRegenBDropCount',
-                                    'MapRegenSaturate', 'MaxPlayers', 'RepairRatio', 'WaterLost', 'HeroDefBonus')
+                                    'MapRegenSaturate', 'MaxPlayers', 'CigaretChance', 'RepairRatio', 'WaterLost', 'HeroDefBonus')
               if k in const},
 }
 missing = [k for k in ('cityPrefixes',) if k not in data['names']]

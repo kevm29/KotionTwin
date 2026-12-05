@@ -3,7 +3,7 @@
   'use strict';
   var H = window.Hordes, D = H.D, ITEM = H.ITEM, BUILD = H.BUILD, OUT = H.OUT, esc = H.esc;
   var SAVE = 'kotiontwin:hordes:save';
-  var s = null, tab = 'ville', lastMsg = null, chosenJob = 'basic';
+  var s = null, tab = 'ville', lastMsg = null, chosenJob = 'basic', bankQuery = '';
   var $ = function (id) { return document.getElementById(id); };
 
   // ------------------------------------------------------------------ sauvegarde, pseudo, score
@@ -139,11 +139,19 @@
       '<button class="alt" data-abandon>Abandonner cette ville</button></div></div>';
     return h;
   }
+  function norm(t) { return String(t).toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, ''); }
+  function bankSlots() {
+    var q = norm(bankQuery.trim());
+    var keys = Object.keys(s.town.bank).filter(function (k) {
+      var it = ITEM[k.replace('!', '')]; return !q || norm(it ? it.name : k).indexOf(q) >= 0;
+    }).sort(function (a, b) { return iname(a.replace('!', '')).localeCompare(iname(b.replace('!', ''))); });
+    if (!Object.keys(s.town.bank).length) return '<p>La banque est vide.</p>';
+    if (!keys.length) return '<p class="small">Aucun objet ne correspond à « ' + esc(bankQuery) + ' ».</p>';
+    return '<div class="slots">' + keys.map(function (k) { return slot(k.replace('!', ''), 'data-bank="' + esc(k) + '"', s.town.bank[k], k.indexOf('!') > 0); }).join('') + '</div>';
+  }
   function townBank() {
-    var keys = Object.keys(s.town.bank).sort(function (a, b) { return iname(a.replace('!', '')).localeCompare(iname(b.replace('!', ''))); });
-    var h = '<div class="box"><h2>Banque de la ville</h2>';
-    if (!keys.length) h += '<p>La banque est vide.</p>';
-    else h += '<div class="slots">' + keys.map(function (k) { return slot(k.replace('!', ''), 'data-bank="' + esc(k) + '"', s.town.bank[k], k.indexOf('!') > 0); }).join('') + '</div>';
+    var h = '<div class="box"><h2 class="with-search">Banque de la ville <input type="search" id="bankSearch" placeholder="Rechercher un objet…" aria-label="Rechercher un objet dans la banque" value="' + esc(bankQuery) + '"></h2>';
+    h += '<div id="bankSlots">' + bankSlots() + '</div>';
     h += '<p class="small">Tous les objets rapportés par les citoyens arrivent ici. Les objets de défense déposés renforcent la ville (+1 chacun). Cliquez pour prendre un objet.</p></div>';
     return h;
   }
@@ -284,8 +292,16 @@
     var label = { drink: 'Boire', eat: 'Manger', useDrug: 'Prendre', randomDrug: 'Prendre', alcohol: 'Boire', heal: 'Se soigner', open: 'Ouvrir', openMulti: 'Ouvrir',
       assemble: 'Assembler', assembleOne: 'Assembler', assembleIdenticals: 'Assembler', combatHit: 'Frapper un zombie', batGun: 'Tirer sur un zombie', batGunUp: 'Tirer sur un zombie',
       waterGun: 'Arroser un zombie', laserGun: 'Tirer', grenade: 'Lancer', jerryGun: 'Arroser', flash: 'Lancer', unlockBuilding: 'Lire le plan', getBuildingPlan: 'Fouiller la sacoche',
-      purifyWater: 'Verser au purificateur', book: 'Lire', genBook: 'Lire' };
-    if (d.action && label[d.action]) acts.push(['use', label[d.action]]);
+      purifyWater: 'Verser au purificateur', book: 'Lire', genBook: 'Lire', smoke: 'Fumer une cigarette' };
+    if (d.action && label[d.action]) {
+      var lb = label[d.action];
+      if (/^assemble/.test(d.action) && H.repOf(it.k)) {
+        var need = (d.parts || []).filter(function (p) { return ITEM[p]; });
+        lb = 'Fabriquer ' + iname(H.repOf(it.k)[0]) + (need.length ? ' (avec ' + need.map(iname).join(', ') + ')' : '');
+      }
+      if (d.action === 'smoke' && d.parts && ITEM[d.parts[0]]) lb += ' (avec ' + iname(d.parts[0]) + ', calme la terreur)';
+      acts.push(['use', lb]);
+    }
     if (!s.me.out) {
       acts.push(['deposit', 'Déposer à la banque']);
       if (where === 'bag') acts.push(['toChest', 'Ranger dans mon coffre']); else acts.push(['fromChest', 'Mettre dans mon sac']);
@@ -382,6 +398,9 @@
       else if (ds.mact === 'fromChest') run('fromChest', i);
       return;
     }
+  });
+  document.addEventListener('input', function (e) {
+    if (e.target.id === 'bankSearch') { bankQuery = e.target.value; $('bankSlots').innerHTML = bankSlots(); }
   });
   document.addEventListener('keydown', function (e) {
     if (e.key === 'Escape') { closeMenu(); if (!$('modal').hidden && !(s && s.over)) closeModal(); return; }

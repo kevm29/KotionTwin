@@ -718,6 +718,18 @@
       case 'purifyWater':
         if (me.out) return no('Le jerrycan se purifie en ville.');
         return A.pourWater(s, li, idx);
+      case 'smoke': { // ToolActions.doSmoke : calme la terreur, il faut des allumettes
+        var mk = (d.parts || [])[0], matches = mk && findMine(s, function (k) { return k === mk; });
+        if (!matches) return no(T('Need', { t: iname(mk) }));
+        if (!me.terror) return no(T('Useless') + ' Une cigarette sert à <strong>calmer la terreur</strong> (après une nuit difficile).');
+        r = T('SmokedCig');
+        if (rnd(s, 100) < (C.CigaretChance || 33)) {
+          if (rnd(s, 2) === 0) { list.splice(idx, 1); r += ' ' + T('LastCig'); }
+          else { matches.list.splice(matches.i, 1); r += ' ' + T('LastMatch'); }
+        }
+        me.terror = false;
+        return ok(r);
+      }
       case 'book': case 'genBook':
         return ok('Vous parcourez quelques pages griffonnées : <em>« ' + esc(pick(s, D.quotes)) + ' »</em>');
       default:
