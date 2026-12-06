@@ -61,6 +61,8 @@ img.ic { width: 16px; height: 16px; vertical-align: -3px; image-rendering: pixel
 .slot img { width: 16px; height: 16px; image-rendering: pixelated; transform: scale(1.4); }
 .slot.empty { background: repeating-linear-gradient(45deg, #ead6a8, #ead6a8 4px, #e3cc98 4px, #e3cc98 8px); cursor: default; }
 .slot.br { filter: grayscale(1) opacity(.6); }
+.slot.craft { border-color: #e2b007; box-shadow: 0 0 0 2px #f5cd2b, 0 0 6px rgba(245, 205, 43, .9); }
+.fiche .ok { color: #3f6212; }
 .slot .n { position: absolute; right: 1px; bottom: -1px; font-size: 10px; font-weight: bold; color: #3b1d10;
   background: rgba(255, 243, 214, .9); border-radius: 3px; padding: 0 2px; line-height: 1.2; }
 .slot.heavy::after { content: ''; position: absolute; left: 2px; top: 2px; width: 5px; height: 5px; border-radius: 50%; background: #b51d0e; }

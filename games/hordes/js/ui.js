@@ -31,7 +31,8 @@
   function bicon(b) { return b && b.icon ? '<img class="ic" src="img/building/' + b.icon + '.gif" alt="">' : '<img class="ic" src="img/log/build.gif" alt="">'; }
   function slot(k, attrs, n, br) {
     var it = ITEM[k] || { name: k };
-    return '<button class="slot' + (br ? ' br' : '') + (it.heavy ? ' heavy' : '') + '" ' + attrs + ' title="' + esc(it.name + (br ? ' (cassé)' : '')) + '">' +
+    var craft = !br && s && H.craftable && H.craftable(k, s); // liseré jaune : assemblable ou rechargeable avec ce qu'on a (banque comprise en ville)
+    return '<button class="slot' + (br ? ' br' : '') + (it.heavy ? ' heavy' : '') + (craft ? ' craft' : '') + '" ' + attrs + ' title="' + esc(it.name + (br ? ' (cassé)' : '') + (craft ? ' : assemblable maintenant' : '')) + '">' +
       (it.icon ? '<img src="img/item/' + it.icon + '.gif" alt="' + esc(it.name) + '">' : '<span>?</span>') + (n > 1 ? '<span class="n">' + n + '</span>' : '') + '</button>';
   }
   function emptySlots(n) { var h = ''; for (var i = 0; i < n; i++) h += '<span class="slot empty"></span>'; return h; }

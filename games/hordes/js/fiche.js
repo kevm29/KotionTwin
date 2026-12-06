@@ -141,6 +141,32 @@
     return '';
   }
 
+  // ------------------------------------------------------------------ assemblage possible (liseré jaune)
+  // Un objet à assembler ou recharger (lance-pile vide + pile...) dont toutes les pièces sont à portée :
+  // sac (et coffre + banque quand on est en ville). Renvoie null, ou { where: { pièce: 'sac'|'coffre'|'banque' } }.
+  function craftable(k, s) {
+    k = String(k).replace('!', '');
+    var d = ITEM[k]; if (!d || !s || !s.me) return null;
+    if (!/^(assemble|assembleOne|switch|makeCoffee)$/.test(d.action || '')) return null;
+    var to = real(d.rep)[0], parts = real(d.parts);
+    if (d.action === 'assembleOne') parts = parts.slice(0, 1);
+    if (!parts.length || (d.action !== 'makeCoffee' && (!to || to === k))) return null;
+    var me = s.me, inTown = !me.out, pools = [['sac', me.bag]];
+    if (inTown) pools.push(['coffre', me.chest || []]);
+    var count = {}, from = {};
+    pools.forEach(function (p) { p[1].forEach(function (it) { if (!it.br) { count[it.k] = (count[it.k] || 0) + 1; from[it.k] = from[it.k] || p[0]; } }); });
+    if (inTown && s.town && s.town.bank) Object.keys(s.town.bank).forEach(function (bk) {
+      if (bk.indexOf('!') >= 0) return; count[bk] = (count[bk] || 0) + s.town.bank[bk]; from[bk] = from[bk] || 'banque';
+    });
+    if (count[k]) count[k]--; // l'objet lui-même ne compte pas comme pièce
+    var where = {};
+    for (var i = 0; i < parts.length; i++) {
+      if (!count[parts[i]]) return null;
+      count[parts[i]]--; where[parts[i]] = from[parts[i]];
+    }
+    return { where: where };
+  }
+
   function itemInfo(k, s) {
     k = shown(String(k).replace('!', ''));
     var d = ITEM[k]; if (!d) return '';
@@ -155,6 +181,12 @@
       if (a === 'assembleOne') parts = parts.slice(0, 1);
       if (to === k) out.push('🔧 ' + b('Se combine avec') + ' ' + list(parts) + ', mais ça ne change rien : le résultat est toujours ' + b(name(to)) + '.');
       else if (to) out.push('🔧 ' + b('Se combine avec') + ' ' + (parts.length ? list(parts) : 'rien d\'autre') + ' pour donner ' + b(name(to)) + '.');
+    }
+    var cr = craftable(k, s);
+    if (cr) {
+      var inBank = Object.keys(cr.where).filter(function (p) { return cr.where[p] === 'banque'; });
+      out.push('<span class="ok">✅ ' + b(/^(assemble|assembleOne)$/.test(a) && has(k, 'EmptyWeapon') ? 'Rechargeable maintenant' : 'Assemblable maintenant') + ' : vous avez ' + list(Object.keys(cr.where)) + '.' +
+        (inBank.length ? ' Prenez d\'abord ' + list(inBank) + ' à la banque.' : '') + '</span>');
     }
     var used = USED_IN[k];
     if (used) {
@@ -191,5 +223,6 @@
   H.itemCats = CATS;
   H.itemInCat = inCat;
   H.itemInfo = itemInfo;
+  H.craftable = craftable;
   H.itemShown = shown;
 })(typeof window !== 'undefined' ? window : this);
