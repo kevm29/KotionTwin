@@ -112,7 +112,7 @@
     return c.home >= 5 || (c.chest || []).some(function (it) { return H.hasType(it.k, 'Lock') || it.k === 'dfhifi'; });
   }
   // qui est dehors aujourd'hui (les explorateurs de la journée, rentrés vers 19-21 h)
-  function planDay(s) {
+  function planDay(s, news) {
     s.citizens.forEach(function (c) {
       initCitizen(s, c);
       c.away = false;
@@ -120,6 +120,14 @@
       var p = c.job === 'collec' || c.job === 'eclair' ? 70 : 35;
       if (rnd(s, 100) < p) { c.away = true; c.back = 19 * 60 + rnd(s, 150); c.leave = H.DAY_START; } // les expéditions partent à l'aube
     });
+    // comme dans Hordes, on ne sort que par les portes : les expéditions les ouvrent en partant (elles restent ouvertes
+    // jusqu'à ce que quelqu'un les referme ; les citoyens les referment de toute façon au crépuscule)
+    var n = s.citizens.filter(function (c) { return c.alive && c.away; }).length;
+    if (n && s.town.door !== 'open') {
+      s.town.door = 'open';
+      var msg = 'À l\'aube, ' + (n > 1 ? n + ' citoyens partis' : 'un citoyen parti') + ' en expédition ' + (n > 1 ? 'ont' : 'a') + ' <strong>ouvert les portes</strong> de la ville.';
+      if (news) news.push(msg); else _.addLog(s, 'door_open', msg);
+    }
   }
   function isAway(s, c) { return c.alive && c.away && s.time >= c.leave && s.time < c.back; }
 
@@ -424,7 +432,7 @@
       if (!s.citizens.some(function (c) { return c.alive; })) gain(s, 'r_surlst');
     }
   });
-  H.on('newDay', function (s) {
+  H.on('newDay', function (s, news) {
     var st = S(s);
     st.today = 0; st.stolen = false; st.worked = false; st.bankWater = 0;
     if (s.me.alive) {
@@ -432,7 +440,7 @@
       if (s.me.guide) gain(s, 'r_guide');
       if (s.me.shaman) gain(s, 'r_jsham');
     }
-    planDay(s);
+    planDay(s, news);
   });
   H.on('finishBuilding', function (s, b) {
     if (b.key === 'altar') { unbanAll(s, 'altar'); addLog(s, 'citizen', 'L\'Autel de la rédemption est dressé : les bannis sont pardonnés et toutes les plaintes sont effacées.'); }

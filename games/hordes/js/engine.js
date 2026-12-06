@@ -501,12 +501,14 @@
     return ok('Vous franchissez les portes. L\'Outre-Monde s\'étend devant vous...');
   };
   function doorLocked(s) { return s.town.built.doorLock && s.time >= 23 * 60 + 40; }
+  function homeDeadline(s) { return s.town.built.doorLock ? 23 * 60 + 40 : DAY_END; } // heure limite sûre pour rentrer (une porte ouverte peut être refermée derrière vous)
   A.knock = function (s) { // frapper aux portes fermées : un citoyen viendra peut-être ouvrir
     if (!s.me.out || !isCity(s, curZone(s))) return no('Il faut être devant les portes.');
     if (s.town.door === 'open') return no('Les portes sont ouvertes.');
     if (doorLocked(s)) return no('Le <strong>Portail</strong> bloque les portes depuis 23h40 : plus personne ne peut les ouvrir avant l\'attaque.');
     var late = advance(s, 10);
-    var ch = s.time >= 23 * 60 ? 25 : s.time >= 21 * 60 ? 55 : 85;
+    // solo : les citoyens simulés sont chez eux le soir et entendent presque toujours ; plus il est tard, moins ils osent ouvrir
+    var ch = s.time >= 23 * 60 ? 60 : s.time >= 21 * 60 ? 80 : 95;
     if (!late && rnd(s, 100) < ch) {
       s.town.door = 'open';
       addLog(s, 'door_open', 'Un citoyen a entendu vos coups et a rouvert les portes.');
@@ -906,6 +908,7 @@
       else if (bankTake(s, 'water')) c.thirst = 0;
       else c.thirst++;
       if (s.town.door !== 'open' && s.day > 1) explorer = explorer && rnd(s, 3) > 0;
+      if (typeof c.away === 'boolean') explorer = c.away; // module social : mêmes explorateurs que ceux affichés « dehors »
       if (explorer) {
         var risk = 2 + s.day * 1.3 + (c.job === 'eclair' ? -3 : 0) + (c.thirst ? 6 : 0);
         if (rnd(s, 1000) < risk * 10) { c.alive = false; c.cause = 'Disparu(e) dans l\'Outre-Monde'; c.day = s.day; c.zombie = true; outDeaths.push(c); return; }
@@ -1145,7 +1148,7 @@
     _: { rnd: rnd, pick: pick, weighted: weighted, shuffle: shuffle, randomSpread: randomSpread, addLog: addLog, giveItem: giveItem,
       canCarry: canCarry, bankAdd: bankAdd, bankTake: bankTake, findMine: findMine, ok: ok, no: no, needPA: needPA, spendPA: spendPA,
       advance: advance, iname: iname, zz: zz, killMe: killMe, zoneLevel: zoneLevel, isBuilding: isBuilding, guardInfo: guardInfo,
-      doorLocked: doorLocked, MOVE_TIME: MOVE_TIME, GRACE: GRACE, killZombies: killZombies, curZone: curZone, zone: zone, isCity: isCity,
+      doorLocked: doorLocked, homeDeadline: homeDeadline, MOVE_TIME: MOVE_TIME, GRACE: GRACE, killZombies: killZombies, curZone: curZone, zone: zone, isCity: isCity,
       hasType: hasType, repOf: repOf, T: T, maxPA: maxPA, homeDef: homeDef, seeded: seeded, esc: esc } 
   };
 })(typeof window !== 'undefined' ? window : globalThis);

@@ -168,3 +168,4 @@ img.ic { width: 16px; height: 16px; vertical-align: -3px; image-rendering: pixel
 .start > .box:first-child { order: -2; }
 .start > .box.modes { order: -1; }
 .map[style*="repeat(2"] .cell { font-size: 9px; }
+p.warn { color: #a3240f; }
