@@ -289,8 +289,8 @@
     h += '<div class="box"><h2>' + (city ? 'Aux portes de la ville' : 'Zone ' + (me.x - s.map.cx) + ' / ' + (s.map.cy - me.y) + ' — ' + dist + ' PA de la ville') + '</h2>';
     if (city) {
       h += s.town.door === 'open' ? '<p>Les portes sont ouvertes.</p><button class="big" data-act="enterTown">Rentrer en ville</button>' :
-        '<p>Les portes sont <strong>fermées</strong> ! Si personne ne vous ouvre avant minuit, vous resterez coincé(e) dehors.' + (s.town.built.doorLock ? ' Le Portail les bloque à partir de 23h40.' : '') + '</p>' +
-        '<button class="big" data-act="knock">Frapper aux portes (10 min)</button>';
+        '<p>Les portes sont <strong>fermées</strong> ! Si personne ne vous ouvre ' + (s.town.built.doorLock ? 'avant 23h40 (le Portail les bloque ensuite)' : 'avant minuit') + ', vous resterez coincé(e) dehors.' + '</p>' +
+        '<button class="big" data-act="knock">Frapper aux portes (10 min)</button>' + portalWarn(s);
     } else {
       var ctl = H.control(s), lost = H.zoneLost(s), out = H.outnumbered(s);
       if (z.b != null) {
@@ -307,7 +307,7 @@
         (z.b != null && z.dig ? '<button data-act="dig">Déblayer (1 PA)</button>' : '') +
         (z.z ? '<button data-act="wrestle">Se battre à mains nues (1 PA)</button>' : '') +
         (lost && !H.camouflaged(s) ? '<button class="danger" data-act="flee">Fuir</button>' : '') + '</div>';
-      h += '<p class="small">Zone ' + (z.drop > 0 ? 'encore riche' : '<strong>épuisée</strong>') + '. Il faut <strong>' + dist + ' PA</strong> pour rentrer, et être en ville avant minuit (il est ' + H.clock(s.time) + ').</p>';
+      h += '<p class="small">Zone ' + (z.drop > 0 ? 'encore riche' : '<strong>épuisée</strong>') + '. Il faut <strong>' + dist + ' PA</strong> pour rentrer, et être en ville avant ' + (H._.homeDeadline(s) < H.DAY_END ? '<strong>23h40</strong> (le Portail empêche alors d\'ouvrir les portes fermées)' : 'minuit') + ' (il est ' + H.clock(s.time) + ').</p>' + portalWarn(s);
       h += '<h3>Au sol</h3>' + (z.items.length ? '<div class="slots">' + z.items.map(function (it, i) { return slot(it.k, 'data-ground="' + i + '"', 1, it.br); }).join('') + '</div>' : '<p class="small">Rien.</p>');
     }
     h += '</div>';
@@ -375,6 +375,12 @@
       return;
     }
     modal(gazetteHtml(n) + '<p style="margin-top:10px"><button class="big" data-close-modal>Commencer le jour ' + s.day + '</button></p>');
+  }
+  // le Portail (règle d'origine) : portes fermées impossibles à rouvrir de 23h40 à minuit
+  function portalWarn(s) {
+    if (!s.me.out || H._.homeDeadline(s) >= H.DAY_END || s.time < 22 * 60) return '';
+    return s.time >= 23 * 60 + 40 ? '<p class="warn"><strong>Il est trop tard : le Portail bloque les portes jusqu\'à minuit.</strong></p>' :
+      '<p class="warn"><strong>Attention : à 23h40, le Portail empêchera de rouvrir des portes fermées.</strong> ' + (s.town.door === 'open' ? 'Elles sont ouvertes pour l\'instant, mais un citoyen peut les refermer : rentrez avant.' : 'Elles sont fermées : rentrez ou frappez tant qu\'il est temps.') + '</p>';
   }
   function confirmEnd() {
     var warn = [];
