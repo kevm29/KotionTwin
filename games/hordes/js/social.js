@@ -286,7 +286,7 @@
   };
 
   // ------------------------------------------------------------------ interdits des bannis (BanForbidden)
-  var BAN_ACTIONS = { withdraw: 1, door: 1, vote: 1, robBank: 1, electVote: 1 };
+  var BAN_ACTIONS = { withdraw: 1, door: 1, knockHard: 1, vote: 1, robBank: 1, electVote: 1 };
   H.on('beforeAction', function (s, name) {
     if (!s.me.banned) return;
     var forb = T('BanForbidden', null, 'Impossible de faire cela alors que vous avez été *banni(e) de la communauté* !');

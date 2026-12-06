@@ -136,7 +136,8 @@
     var h = '<div class="box"><h2>Le puits</h2><p><img class="ic" src="img/log/well.gif" alt=""> Il reste <strong>' + s.town.water + '</strong> rations d\'eau. ' +
       'Vous avez pris ' + s.me.wellTaken + '/' + max + ' ration(s) aujourd\'hui.</p><div class="row"><button data-act="takeWater">Prendre une ration</button></div></div>';
     h += '<div class="box"><h2>Les portes</h2><p>Les portes sont <strong>' + (s.town.door === 'open' ? 'ouvertes' : 'fermées') + '</strong>. ' +
-      'Les citoyens les referment toujours avant minuit, mais celui qui reste dehors est perdu.</p><div class="row">' +
+      (s.town.forced && s.town.door === 'open' ? '</p><p class="warn"><strong>Elles ont été forcées après 23h40 : personne ne les refermera à votre place.</strong> Ouvertes à minuit, la défense de la ville sera nulle.</p><div class="row">' :
+      'Les citoyens les referment toujours avant minuit, mais celui qui reste dehors est perdu.</p><div class="row">') +
       '<button data-act="door">' + (s.town.door === 'open' ? 'Fermer' : 'Ouvrir') + ' les portes (1 PA)</button>' +
       '<button data-act="goOut"' + (s.town.door === 'open' ? '' : ' disabled') + '>Sortir dans l\'Outre-Monde</button></div></div>';
     h += '<div class="box"><h2>Défense de la ville : ' + def.total + '</h2><div class="kv">' +
@@ -302,7 +303,9 @@
     if (city) {
       h += s.town.door === 'open' ? '<p>Les portes sont ouvertes.</p><button class="big" data-act="enterTown">Rentrer en ville</button>' :
         '<p>Les portes sont <strong>fermées</strong> ! Si personne ne vous ouvre ' + (s.town.built.doorLock ? 'avant 23h40 (le Portail les bloque ensuite)' : 'avant minuit') + ', vous resterez coincé(e) dehors.' + '</p>' +
-        '<button class="big" data-act="knock">Frapper aux portes (10 min)</button>' + portalWarn(s);
+        (H._.doorLocked(s) ? '<button class="big" data-act="knockHard">Taper plus fort (2 PA)</button>' +
+          '<p class="small">Des citoyens forceront le Portail pour vous ouvrir. Une fois rentré(e), il faudra <strong>refermer les portes (1 PA)</strong>, sinon la défense de la ville sera nulle cette nuit.</p>' :
+          '<button class="big" data-act="knock">Frapper aux portes (10 min)</button>') + portalWarn(s);
     } else {
       var ctl = H.control(s), lost = H.zoneLost(s), out = H.outnumbered(s);
       if (z.b != null) {
@@ -387,13 +390,14 @@
   // le Portail (règle d'origine) : portes fermées impossibles à rouvrir de 23h40 à minuit
   function portalWarn(s) {
     if (!s.me.out || H._.homeDeadline(s) >= H.DAY_END || s.time < 22 * 60) return '';
-    return s.time >= 23 * 60 + 40 ? '<p class="warn"><strong>Il est trop tard : le Portail bloque les portes jusqu\'à minuit.</strong></p>' :
+    return s.time >= 23 * 60 + 40 ? '<p class="warn"><strong>Le Portail bloque les portes jusqu\'à minuit.</strong> Seul recours : taper plus fort (2 PA).</p>' :
       '<p class="warn"><strong>Attention : à 23h40, le Portail empêchera de rouvrir des portes fermées.</strong> ' + (s.town.door === 'open' ? 'Elles sont ouvertes pour l\'instant, mais un citoyen peut les refermer : rentrez avant.' : 'Elles sont fermées : rentrez ou frappez tant qu\'il est temps.') + '</p>';
   }
   function confirmEnd() {
     var warn = [];
     if (s.me.out && !H.isCity(s, H.curZone(s))) warn.push('<strong>Vous êtes dans l\'Outre-Monde : vous mourrez cette nuit.</strong>');
     else if (s.me.out) warn.push('<strong>Vous êtes devant les portes, pas en ville : vous mourrez cette nuit. Rentrez d\'abord !</strong>');
+    if (s.town.forced && s.town.door === 'open') warn.push('<strong>Les portes forcées sont encore ouvertes : la défense de la ville sera nulle. Refermez-les (1 PA) !</strong>');
     if (s.me.watch) warn.push('Vous veillez cette nuit sur les remparts (risque de mort : ' + H.guardInfo(s).death + ' %).');
     if (!s.me.drank) warn.push(s.me.thirst >= 1 ? '<strong>Vous n\'avez pas bu aujourd\'hui et vous avez déjà soif : vous mourrez de déshydratation.</strong>' : 'Vous n\'avez pas bu aujourd\'hui : vous aurez soif demain.');
     if (s.me.pa > 0) warn.push('Il vous reste ' + s.me.pa + ' PA.');
