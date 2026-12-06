@@ -5,7 +5,7 @@
   // morceaux d'interface ajoutés par les extensions (Hordes.onUI(zone, fn)) : chaque fn renvoie du HTML ou rien
   function ext(zone) { var a = [].slice.call(arguments, 1); return (H.ui[zone] || []).map(function (f) { return f.apply(null, a) || ''; }).join(''); }
   var SAVE = 'kotiontwin:hordes:save';
-  var s = null, tab = 'ville', lastMsg = null, chosenJob = 'basic', bankQuery = '';
+  var s = null, tab = 'ville', lastMsg = null, chosenJob = 'basic', bankQuery = '', bankCat = 'all';
   var $ = function (id) { return document.getElementById(id); };
 
   // ------------------------------------------------------------------ sauvegarde, pseudo, score
@@ -161,19 +161,31 @@
     return h;
   }
   function norm(t) { return String(t).toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, ''); }
+  // filtres de la banque par catégorie (Hordes.itemCats, js/fiche.js)
+  function catOk(k, c) { return !H.itemInCat || H.itemInCat(k, c); }
+  function bankCats() {
+    if (!H.itemCats) return '';
+    var all = Object.keys(s.town.bank);
+    return '<div class="bankcats" role="group" aria-label="Filtrer la banque">' + H.itemCats.map(function (c) {
+      var n = 0; all.forEach(function (k) { if (catOk(k, c.key)) n += s.town.bank[k]; });
+      return '<button class="' + (bankCat === c.key ? 'on' : '') + (n ? '' : ' none') + '" data-bankcat="' + c.key + '" title="' + esc(c.name) + ' (' + n + ')" aria-pressed="' + (bankCat === c.key) + '">' +
+        (c.icon ? '<img src="img/item/' + c.icon + '.gif" alt="">' : '') + '<span>' + esc(c.short || c.name) + '</span><i>' + n + '</i></button>';
+    }).join('') + '</div>';
+  }
   function bankSlots() {
     var q = norm(bankQuery.trim());
     var keys = Object.keys(s.town.bank).filter(function (k) {
-      var it = ITEM[k.replace('!', '')]; return !q || norm(it ? it.name : k).indexOf(q) >= 0;
+      var it = ITEM[k.replace('!', '')]; return (!q || norm(it ? it.name : k).indexOf(q) >= 0) && catOk(k, bankCat);
     }).sort(function (a, b) { return iname(a.replace('!', '')).localeCompare(iname(b.replace('!', ''))); });
     if (!Object.keys(s.town.bank).length) return '<p>La banque est vide.</p>';
-    if (!keys.length) return '<p class="small">Aucun objet ne correspond à « ' + esc(bankQuery) + ' ».</p>';
+    var cat = bankCat !== 'all' && H.itemCats ? H.itemCats.filter(function (c) { return c.key === bankCat; })[0] : null;
+    if (!keys.length) return '<p class="small">Aucun objet ' + (q ? 'ne correspond à « ' + esc(bankQuery) + ' »' : '') + (cat ? (q ? ' dans « ' : 'dans « ') + esc(cat.name) + ' »' : '') + '.</p>';
     return '<div class="slots">' + keys.map(function (k) { return slot(k.replace('!', ''), 'data-bank="' + esc(k) + '"', s.town.bank[k], k.indexOf('!') > 0); }).join('') + '</div>';
   }
   function townBank() {
     var h = '<div class="box"><h2 class="with-search">Banque de la ville <input type="search" id="bankSearch" placeholder="Rechercher un objet…" aria-label="Rechercher un objet dans la banque" value="' + esc(bankQuery) + '"></h2>';
-    h += '<div id="bankSlots">' + bankSlots() + '</div>';
-    h += '<p class="small">Tous les objets rapportés par les citoyens arrivent ici. Les objets de défense déposés renforcent la ville (+1 chacun). Cliquez pour prendre un objet.</p></div>';
+    h += '<div id="bankCats">' + bankCats() + '</div><div id="bankSlots">' + bankSlots() + '</div>';
+    h += '<p class="small">Tous les objets rapportés par les citoyens arrivent ici. Les objets de défense déposés renforcent la ville (+1 chacun). Cliquez sur un objet pour voir sa fiche complète, et le prendre si vous le voulez.</p></div>';
     return h + ext('townBank', s);
   }
   function resHtml(b) {
@@ -340,20 +352,16 @@
       if (it.k === 'water' || it.k === 'water_cup' || H.hasType(it.k, 'Jerrycan')) acts.push(['pourWater', 'Verser dans le puits']);
       if (H.hasType(it.k, 'Refinable') && H.repOf(it.k) && s.town.built.command) acts.push(['refine', 'Transformer à l\'atelier (→ ' + iname(H.repOf(it.k)[0]) + ')']);
     } else if (where === 'bag') acts.push(['drop', 'Poser par terre']);
-    var tags = [];
-    if (H.hasType(it.k, 'Armor')) tags.push('objet de défense');
-    if (d.heavy) tags.push('encombrant');
-    if (d.power && H.hasType(it.k, 'Weapon')) tags.push('arme, puissance ' + d.power);
-    if (d.parts) tags.push('se combine avec : ' + d.parts.filter(function (p) { return ITEM[p]; }).map(iname).join(', '));
     var m = $('menu');
-    m.innerHTML = '<div class="head">' + icon(it.k) + ' ' + iname(it.k) + (it.br ? ' (cassé)' : '') + '</div><div class="desc">' + esc(d.desc || '') + (tags.length ? '<br><em>' + esc(tags.join(' · ')) + '</em>' : '') + '</div>' +
+    m.innerHTML = '<div class="head">' + icon(it.k) + ' ' + iname(it.k) + (it.br ? ' (cassé)' : '') + '</div><div class="desc">' + esc(d.desc || '') + '</div>' + fiche(it.k) +
       acts.map(function (a) { return '<button data-mact="' + a[0] + '" data-where="' + where + '" data-idx="' + idx + '">' + a[1] + '</button>'; }).join('') +
       '<button class="alt" data-close>Fermer</button>';
     placeMenu(btn);
   }
+  function fiche(k) { return H.itemInfo ? H.itemInfo(k, s) : ''; }
   function simpleMenu(btn, k, label, attr) {
     var d = ITEM[k] || { name: k };
-    $('menu').innerHTML = '<div class="head">' + icon(k) + ' ' + iname(k) + '</div><div class="desc">' + esc(d.desc || '') + '</div><button ' + attr + '>' + label + '</button><button class="alt" data-close>Fermer</button>';
+    $('menu').innerHTML = '<div class="head">' + icon(k) + ' ' + iname(k) + '</div><div class="desc">' + esc(d.desc || '') + '</div>' + fiche(k) + '<button ' + attr + '>' + label + '</button><button class="alt" data-close>Fermer</button>';
     placeMenu(btn);
   }
   function placeMenu(btn) {
@@ -429,6 +437,7 @@
     if (ds.build) { run('build', ds.build, +ds.n || 1); return; }
     if (ds.vote) { run('vote', ds.vote); return; }
     if (ds.item) { var p = ds.item.split(':'); itemMenu(t, p[0], +p[1]); return; }
+    if (ds.bankcat) { bankCat = bankCat === ds.bankcat ? 'all' : ds.bankcat; $('bankCats').innerHTML = bankCats(); $('bankSlots').innerHTML = bankSlots(); return; }
     if (ds.bank) { simpleMenu(t, ds.bank.replace('!', ''), 'Prendre (' + s.town.bank[ds.bank] + ' en banque)', 'data-withdraw="' + esc(ds.bank) + '"'); return; }
     if (ds.withdraw) { run('withdraw', ds.withdraw); return; }
     if (ds.ground) { var gi = +ds.ground; simpleMenu(t, H.curZone(s).items[gi].k, 'Ramasser', 'data-take="' + gi + '"'); return; }

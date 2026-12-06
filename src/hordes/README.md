@@ -12,6 +12,7 @@ jouable seul dans le navigateur, avec 39 citoyens simulés.
 | --- | --- |
 | `games/hordes/js/engine.js` | Moteur sans DOM : état JSON, actions, nuit, citoyens simulés. |
 | `games/hordes/js/ui.js` | Interface (ville, Outre-Monde, banque, chantiers, maison, gazette), sauvegarde locale, score. |
+| `games/hordes/js/fiche.js` | Fiche complète d'un objet (`Hordes.itemInfo` : rôle, puissance d'arme, combinaisons, effets, chantiers) et catégories des filtres de la banque (`Hordes.itemCats`, `Hordes.itemInCat`). Un objet piégé (`Fake`) se présente comme l'objet normal. Chargé juste avant `ui.js`. |
 | `games/hordes/js/modes.js` | Modes de jeu choisis au lancement : Région non éloignée, Région éloignée, Pandémonium. |
 | `games/hordes/data.js` | Données générées (objets, listes de fouille, ruines, chantiers, attaques, textes d'origine). |
 | `games/hordes/img/` | Icônes et fonds d'écran copiés depuis MyHordes (CC BY-NC-SA 4.0). |
