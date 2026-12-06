@@ -170,6 +170,9 @@ Choisis sur l'écran de départ, comme les trois sortes de villes de Hordes (`Ma
   30 % après 22 h) ; il faut alors frapper (10 min ; 95 % avant 21 h, 80 % jusqu'à 23 h, 60 % ensuite). Frapper est un ajout solo :
   dans Hordes, seul un citoyen à l'intérieur peut rouvrir. Avec le Portail, plus personne ne rouvre après 23 h 40 : l'interface
   l'annonce dès 22 h quand vous êtes dehors.
+- **Règle KotionTwin (proposée par Kevin)** : après 23 h 40, avec le Portail, on peut « taper plus fort » (2 PA) : des citoyens
+  forcent le Portail et ouvrent. Les portes restent alors ouvertes (`s.town.forced`, pas de fermeture automatique au crépuscule) :
+  il faut les refermer soi-même (1 PA), sinon défense nulle à l'attaque. Interdit aux bannis.
 - Portes et expéditions (module social) : les citoyens partis explorer à l'aube ouvrent les portes en sortant (gratuit pour vous) ;
   ce sont les mêmes citoyens « dehors » qui rapportent des objets ou disparaissent la nuit (`c.away` remplace le tirage d'`engine.js`).
 - **Règle KotionTwin (ajout)** : si des zombies entrent chez vous la nuit, vous pouvez utiliser les armes du sac puis du coffre

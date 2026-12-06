@@ -415,6 +415,7 @@
     var e = needPA(s, 1); if (e) return e;
     spendPA(s, 1);
     s.town.door = s.town.door === 'open' ? 'closed' : 'open';
+    s.town.forced = false;
     addLog(s, s.town.door === 'open' ? 'door_open' : 'door_closed', 'Vous avez ' + (s.town.door === 'open' ? 'ouvert' : 'fermé') + ' les portes de la ville.');
     return ok('Les portes sont maintenant <strong>' + (s.town.door === 'open' ? 'ouvertes' : 'fermées') + '</strong>.');
   };
@@ -505,7 +506,7 @@
   A.knock = function (s) { // frapper aux portes fermées : un citoyen viendra peut-être ouvrir
     if (!s.me.out || !isCity(s, curZone(s))) return no('Il faut être devant les portes.');
     if (s.town.door === 'open') return no('Les portes sont ouvertes.');
-    if (doorLocked(s)) return no('Le <strong>Portail</strong> bloque les portes depuis 23h40 : plus personne ne peut les ouvrir avant l\'attaque.');
+    if (doorLocked(s)) return no('Le <strong>Portail</strong> bloque les portes depuis 23h40. Il ne reste qu\'à <strong>taper plus fort</strong> (2 PA).');
     var late = advance(s, 10);
     // solo : les citoyens simulés sont chez eux le soir et entendent presque toujours ; plus il est tard, moins ils osent ouvrir
     var ch = s.time >= 23 * 60 ? 60 : s.time >= 21 * 60 ? 80 : 95;
@@ -516,6 +517,18 @@
     }
     if (late) return Object.assign(ok('Personne ne vient...'), { night: true });
     return ok('Vous tambourinez sur les portes... <strong>personne ne vient</strong> (il est ' + clock(s.time) + ').');
+  };
+  // règle KotionTwin (proposée par Kevin) : après 23h40, tambouriner assez fort pour que les citoyens forcent le Portail.
+  // Les portes restent alors ouvertes : personne n'ose ressortir les refermer, c'est à vous de le faire (1 PA), sinon défense nulle.
+  A.knockHard = function (s) {
+    if (!s.me.out || !isCity(s, curZone(s))) return no('Il faut être devant les portes.');
+    if (s.town.door === 'open') return no('Les portes sont ouvertes.');
+    if (!doorLocked(s)) return no('Frappez normalement : le Portail ne bloque les portes qu\'à partir de 23h40.');
+    var e = needPA(s, 2); if (e) return e;
+    spendPA(s, 2);
+    s.town.door = 'open'; s.town.forced = true;
+    addLog(s, 'door_open', 'Vous avez tambouriné si fort que des citoyens ont forcé le Portail pour vous ouvrir.');
+    return ok('Vous cognez de toutes vos forces... <strong>les portes s\'ouvrent !</strong> Rentrez vite, puis <strong>refermez-les</strong> (1 PA) : ouvertes à minuit, la défense de la ville tombe à zéro.');
   };
   A.enterTown = function (s) {
     if (!s.me.out || !isCity(s, curZone(s))) return no('Il faut être aux portes de la ville.');
@@ -999,7 +1012,9 @@
     }
     var outDeaths = simulateCitizens(s, news);
     fire('citizensDay', s, news);
-    if (s.town.door === 'open') { s.town.door = 'closed'; news.push('Au crépuscule, les citoyens ont refermé les portes de la ville.'); }
+    if (s.town.door === 'open' && s.town.forced) news.push('Les portes forcées après 23h40 sont restées <strong>grandes ouvertes</strong> : personne n\'a osé sortir les refermer.');
+    else if (s.town.door === 'open') { s.town.door = 'closed'; news.push('Au crépuscule, les citoyens ont refermé les portes de la ville.'); }
+    s.town.forced = false;
     fire('nightStart', s, news, attackLog);
     // attaque
     var zombies = reduce('attackZombies', attackFor(s, day), s, day);
