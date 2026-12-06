@@ -906,6 +906,7 @@
       else if (bankTake(s, 'water')) c.thirst = 0;
       else c.thirst++;
       if (s.town.door !== 'open' && s.day > 1) explorer = explorer && rnd(s, 3) > 0;
+      if (typeof c.away === 'boolean') explorer = c.away; // module social : mêmes explorateurs que ceux affichés « dehors »
       if (explorer) {
         var risk = 2 + s.day * 1.3 + (c.job === 'eclair' ? -3 : 0) + (c.thirst ? 6 : 0);
         if (rnd(s, 1000) < risk * 10) { c.alive = false; c.cause = 'Disparu(e) dans l\'Outre-Monde'; c.day = s.day; c.zombie = true; outDeaths.push(c); return; }
