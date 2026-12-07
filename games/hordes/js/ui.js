@@ -144,7 +144,7 @@
     h += '<div class="box"><h2>Défense de la ville : ' + def.total + '</h2><div class="kv">' +
       '<span>Défense de base</span><b>' + def.base + '</b><span>Chantiers</span><b>' + def.buildings + '</b>' +
       '<span>Objets de défense en banque</span><b>' + def.items + '</b><span>Maisons des citoyens (40 %)</span><b>' + def.homes + '</b>' +
-      '<span>Gardiens</span><b>' + def.guards + '</b></div>' +
+      '<span>Gardiens</span><b>' + def.guards + '</b>' + (def.fort ? '<span>Remparts de fortune</span><b>' + def.fort + '</b>' : '') + '</div>' +
       '<h3>Estimation de l\'attaque de cette nuit</h3><p>Entre <strong>' + est.min + '</strong> et <strong>' + est.max + '</strong> zombies <span class="small">(fiabilité ' + est.q + ' %' +
       (s.town.built.tower ? '' : ', construisez la Tour de guet pour l\'améliorer') + ')</span></p>' +
       '<div class="bar' + (def.total >= est.max ? ' ok' : '') + '"><i style="width:' + Math.min(100, Math.round(100 * def.total / Math.max(1, est.max))) + '%"></i></div></div>';
