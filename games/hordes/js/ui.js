@@ -328,7 +328,7 @@
     if (blds.length) h += '<h3>Bâtiments repérés</h3><ul class="maplist">' + blds.map(function (c) {
       var dx = c.x - s.map.cx, dy = s.map.cy - c.y;
       return '<li><strong>' + esc(OUT[c.b].name) + '</strong> <span class="small">zone ' + dx + ' / ' + dy + ', ' + (Math.abs(dx) + Math.abs(dy)) + ' km' +
-        (c.dig ? ', enseveli' : '') + (c.seenZ ? ', ' + c.seenZ + ' zombie(s) vu(s) au jour ' + c.seen : '') + '</span></li>';
+        (c.dig ? ', enseveli' : '') + (c.seenZ ? ', ' + (H.zoneZombieView ? H.zoneZombieView(s, c, c.seenZ).title.replace(/ \(.*\)$/, '').toLowerCase() : c.seenZ + ' zombie(s)') + ' vu(s) au jour ' + c.seen : '') + '</span></li>';
     }).join('') + '</ul>';
     return h + '</div>';
   }
