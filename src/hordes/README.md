@@ -19,6 +19,7 @@ jouable seul dans le navigateur, avec 39 citoyens simulés.
 | `games/hordes/img/` | Icônes et fonds d'écran copiés depuis MyHordes (CC BY-NC-SA 4.0). |
 | `tools/hordes_data.py` | Génère `data.js` et `img/` depuis l'archive et le dépôt MyHordes. |
 | `src/hordes/sim.js` | Simulation sans interface pour équilibrer le moteur. |
+| `games/hordes/js/ia.js` | IA « stratège » des citoyens simulés (référence d'équilibrage, chargée par le simulateur seulement). |
 | `games/hordes/js/desert.js`, `js/desert-ui.js`, `desert.css` | Module du désert : camping, ruines explorables, héros, escorte, marqueurs (voir plus bas). |
 | `games/hordes/desert-data.js`, `tools/hordes_desert_data.py` | Données du module du désert (constantes, textes, contenu des ruines) et décors MyHordes des ruines. |
 
@@ -175,6 +176,47 @@ Choisis sur l'écran de départ, comme les trois sortes de villes de Hordes (`Ma
 `node src/hordes/sim.js 100 actif tous` simule 100 parties par mode avec tous les modules (sans l'interface) et donne la moyenne,
 l'écart-type, les quartiles et la répartition des jours de mort. Au 07/12 : RNE 12,7 jours (J9 à J16), RE 10,8 (J8 à J14),
 Pandémonium 8,7 (J6 à J11) ; avant le réglage : 9,7 / 9,8 / 9,8, toujours entre J8 et J12.
+
+### IA « stratège » : jusqu'où peut aller une ville de 40 citoyens bien joués (`js/ia.js`)
+
+Référence d'équilibrage avant le multijoueur. `node src/hordes/sim.js 200 stratege tous` fait jouer les 40 citoyens (vous compris)
+par une IA. **Les règles ne changent pas** : effort de chaque citoyen (profil et ambiance de la ville), rendement et risque des
+expéditions, PA mis dans les chantiers, attaque, maisons et veilles restent ceux du moteur. Seules les décisions sont remplacées,
+par des crochets de `simulateCitizens` (`Hordes.AI[s.ia]` : `plan`, `drink`, `building`, `watch`, `spare`, `dayStart`) actifs
+seulement si la partie est lancée avec `newGame({ ia: 'stratege' })`. Sans cela, le jeu et `actif` gardent le comportement d'origine.
+
+- **Expéditions** : beaucoup de monde les premiers jours (quand le risque de mort est faible), fouineurs, éclaireurs et citoyens les plus
+  motivés d'abord, puis seulement sous un seuil de risque. Une mort coûte cher : un citoyen de moins, un zombie de plus, et une âme
+  qui finit torturée (+4 % d'attaque chacune) s'il y a un chaman.
+- **Chantiers** : la défense réellement gagnée est mesurée avec `cityDefense` (évolutions, Fixations, Supports, Quartiers circulaires
+  compris), plus la valeur des chantiers utiles (Atelier, Tour, Chemin de ronde, eau, enfants débloqués), divisée par le coût en PA
+  et en ressources pondérées par leur rareté. Un chantier qui défend moins que des remparts de fortune pour les mêmes PA est écarté.
+  Défenses temporaires seulement quand l'estimation de la tour dépasse la défense.
+- **Eau** : réserve comptée en jours ; chantiers d'eau et évolution de la Pompe en tête quand elle ne tiendra pas, et rationnement
+  (un jour sur deux pour ceux qui restent en ville : on meurt au 3e jour sans boire, la soif ne gêne que les expéditions).
+- **Atelier** : boîtes ouvertes (avec l'outil requis présent en banque), paquets de ressources déballés, béton coulé (1 ration),
+  ferraille abîmée et caisses de matériel transformées (3 PA) quand la ville manque du résultat.
+- **Veilles** : seulement quand le haut de la fourchette de la tour (âmes torturées comprises) dépasse la défense ; veilleurs choisis
+  pour leur défense et leur faible risque, jusqu'à couvrir deux fois le débordement estimé. L'IA ne lit jamais l'attaque réelle.
+- **Votes d'évolution** : toute la ville vote pour la même, la plus utile en défense ou la Pompe si l'eau manque. Aucun vol à la banque.
+- **Vous** (`Hordes.ia.playMe`) : eau, maison (un verre d'alcool pour les niveaux à 7 PA), objets de maison de la banque, objets de défense
+  dans le coffre et armes dans le sac pour la nuit, puis le chantier choisi par l'IA.
+
+Résultats au 07/12 (200 parties par mode, graines 1000 à 1199) : jour de votre mort, et entre parenthèses jour où tombe le dernier
+citoyen (`VILLE=1`).
+
+| Mode | Citoyens d'origine (`actif`) | IA stratège : moyenne | médiane | meilleure partie |
+| --- | --- | --- | --- | --- |
+| Région non éloignée | 12,7 (13,5) | **17,6** (17,8) | 18 | J25 |
+| Région éloignée | 10,8 (11,6) | **14,1** (14,6) | 14 | J21 |
+| Pandémonium | 8,7 (9,4) | **11,8** (12,6) | 12 | J17 |
+
+Ce qui arrête la ville, même bien jouée : vers J15-J20 l'attaque grandit de 400 à 1 000 zombies par jour, alors que 40 citoyens
+ne produisent qu'environ 350 PA par jour (soit 120 de défense en remparts de fortune, 350 au mieux en chantiers, limités par les
+ressources rapportées). L'ambiance de la ville pèse : une ville « touriste » tient environ J15 en Région non éloignée, une ville
+motivée J19. Pour information, si les 40 citoyens étaient tous acharnés (effort 1,5, ce qui change la population et non
+l'intelligence) : 20,4 / 16,3 / 13,7. En Pandémonium, l'eau est souvent le second mur (expéditions trop dangereuses pour rapporter
+de quoi bâtir la Pompe). Réglages par mode dans `Hordes.iaParams` (variable `IA_PARAMS` du simulateur).
 
 ## Ce qui est simplifié ou inventé
 
