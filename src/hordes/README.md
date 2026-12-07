@@ -14,6 +14,7 @@ jouable seul dans le navigateur, avec 39 citoyens simulés.
 | `games/hordes/js/ui.js` | Interface (ville, Outre-Monde, banque, chantiers, maison, gazette), sauvegarde locale, score. |
 | `games/hordes/js/fiche.js` | Fiche complète d'un objet (`Hordes.itemInfo` : rôle, puissance d'arme, combinaisons, effets, chantiers) et catégories des filtres de la banque (`Hordes.itemCats`, `Hordes.itemInCat`). Un objet piégé (`Fake`) se présente comme l'objet normal. Chargé juste avant `ui.js`. |
 | `games/hordes/js/chantiers.js` | Chantiers de veille, Scanner, Carte améliorée (chargé juste avant `fiche.js`). |
+| `games/hordes/js/registre.js` | Registre de la banque : prises et dépôts signés (banque et puits), résumé des nuits, vol à la banque non signé (`s.registre`), affiché sous la banque. |
 | `games/hordes/js/modes.js` | Modes de jeu choisis au lancement : Région non éloignée, Région éloignée, Pandémonium. |
 | `games/hordes/data.js` | Données générées (objets, listes de fouille, ruines, chantiers, attaques, textes d'origine). |
 | `games/hordes/img/` | Icônes et fonds d'écran copiés depuis MyHordes (CC BY-NC-SA 4.0). |
@@ -52,6 +53,16 @@ chargé dans `index.html` **entre** `engine.js` et `ui.js`. Le moteur et l'inter
 - `tabs` : `fn(s)` renvoie `{ id, label, render() }` ; un `id` existant remplace l'onglet, sinon il s'ajoute avant la Gazette.
 - `itemMenu(s, it, where, idx, acts)` ajoute des actions d'objet ; `keys(s, e, run)` et `click(bouton, dataset, s, run)` renvoient
   `true` s'ils ont géré l'évènement. Un bouton `data-act="nom" data-args='[…]'` appelle directement `Hordes.act`.
+
+## Interface : carte, chantiers, registre, mobile
+
+- **Onglet Carte** (ville) : la carte de l'Outre-Monde en lecture seule (zombies vus au dernier passage), avec la liste des bâtiments repérés
+  et leur distance. Dehors, la même grille (`mapGrid(true)` dans `ui.js`) reste interactive.
+- **Filtres des chantiers** : Tous (arbre des chantiers), Constructibles maintenant (ressources en banque ou chantier lancé), En cours, Construits.
+- **Registre de la banque** (`js/registre.js`) : le module compare la banque et le puits avant et après chaque action (`beforeAction` / `afterAction`).
+  Ce qui change pendant une action est signé « Vous », ce qui change pendant la nuit est résumé (« Nuit du jour N »). Le vol à la banque
+  (`robBank`) n'est pas signé, comme `CityActions.doTakeFromCity` à l'origine.
+- **Mobile** (760 px et moins) : le sac à dos passe en haut de l'écran et reste visible en défilant ; le journal reste en bas.
 
 ## Vie sociale (`js/social.js`)
 
@@ -112,7 +123,7 @@ dans `js/desert*.js`, décors des ruines réduits en JPEG avec Pillow).
 git clone --filter=blob:none --sparse https://github.com/motion-twin/WebGamesArchives && (cd WebGamesArchives && git sparse-checkout set Hordes)
 git clone --filter=blob:none --sparse https://gitlab.com/eternaltwin/myhordes/myhordes && (cd myhordes && git sparse-checkout set assets/img packages/myhordes-fixtures)
 python3 tools/hordes_data.py WebGamesArchives/Hordes myhordes games/hordes
-node src/hordes/sim.js 20 actif     # durée de vie moyenne d'une ville avec un joueur basique
+node src/hordes/sim.js 100 actif tous   # durée de vie d'une ville avec un joueur basique, dans les trois modes
 ```
 
 Les textes d'origine (`xml/fr/locale.xml`) ne sont exportés que s'ils sont appelés dans `js/*.js` par `T("Id")` :
@@ -157,7 +168,14 @@ Choisis sur l'écran de départ, comme les trois sortes de villes de Hordes (`Ma
   (oxygène × 0,7 et deuxième ruine en Pandémonium), infection, goules, âmes, agression, vol en banque.
 - Pas repris : estimation gratuite de la tour en RNE (`estimCount`), plans posés au sol au départ, récompenses et classements par mode.
 
-`node src/hordes/sim.js 30 actif pande` simule 30 parties dans un mode donné (au 05/12 : RNE 10,5 jours en moyenne, RE 9,6, Pandémonium 9,0).
+- **Difficulté par mode** (ajout solo) : l'original ne change pas l'attaque selon le type de ville. Ici, la Région non éloignée
+  reprend le drapeau d'origine `smoothAttack` (attaque × 0,75, pas d'attaque « en avance » avant J8) et le Pandémonium `bigAttack`
+  (× 1,25). Les expéditions des citoyens simulés rapportent × 1,25 / × 1 / × 0,65 objets, avec un risque de mort × 0,7 / × 1,2 / × 2,5
+  (RNE / RE / Pandémonium). Réglages dans `DIFF` de `js/modes.js`.
+
+`node src/hordes/sim.js 100 actif tous` simule 100 parties par mode avec tous les modules (sans l'interface) et donne la moyenne,
+l'écart-type, les quartiles et la répartition des jours de mort. Au 07/12 : RNE 12,7 jours (J9 à J16), RE 10,8 (J8 à J14),
+Pandémonium 8,7 (J6 à J11) ; avant le réglage : 9,7 / 9,8 / 9,8, toujours entre J8 et J12.
 
 ## Ce qui est simplifié ou inventé
 
@@ -166,6 +184,11 @@ Choisis sur l'écran de départ, comme les trois sortes de villes de Hordes (`Ma
   ensuite il faut tuer des zombies ou fuir (blessure). L'éclaireur (camouflage) passe toujours.
 - Les 39 autres citoyens sont simulés chaque soir : eau, expéditions (objets tirés de la vraie liste de fouille, risque de mort croissant),
   travail sur les chantiers (choix par rapport défense/PA, priorité à l'eau si le puits baisse), atelier, maisons.
+  Leur effort varie : chaque citoyen a un profil (20 % de touristes à 0,3-0,6, 60 % d'ordinaires à 0,8-1,2, 20 % d'acharnés
+  à 1,3-1,7) et chaque ville une ambiance tirée au départ (un quart de villes molles à 0,35-0,75, la moitié à 0,8-1,3, un quart
+  de villes motivées à 1,35-2,15), avec ±15 % d'humeur chaque jour. L'effort multiplie les objets rapportés et les PA mis dans les
+  chantiers. Les plans qu'ils trouvent suivent le tirage du joueur (3 communs, 2 inhabituels, 1 rare sur 6). Les PA qui restent faute
+  de chantier possible deviennent des « remparts de fortune » (1 point de défense permanent pour 3 PA), affichés dans la défense.
 - Le puits démarre à 90 + aléa(90) rations. Une ration par jour (deux avec la Pompe). Pompe +15, Foreuse +40, Projet Eden +70, Réseau +15.
 - Portes : en fin de journée, un citoyen peut fermer les portes pendant que vous êtes dehors (12 % par déplacement après 19 h,
   30 % après 22 h) ; il faut alors frapper (10 min ; 95 % avant 21 h, 80 % jusqu'à 23 h, 60 % ensuite). Frapper est un ajout solo :

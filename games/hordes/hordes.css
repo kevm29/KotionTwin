@@ -35,7 +35,30 @@ img.ic { width: 16px; height: 16px; vertical-align: -3px; image-rendering: pixel
 #screen { background: var(--sable); border: 2px solid #3b1d10; border-top: 0; border-radius: 0 0 6px 6px;
   padding: 10px; min-height: 420px; }
 .cols { display: grid; grid-template-columns: minmax(0, 1fr) 270px; gap: 10px; }
-@media (max-width: 760px) { .cols { grid-template-columns: 1fr; } }
+@media (max-width: 760px) {
+  /* mobile : le sac passe en haut et reste visible en défilant ; le journal et les extensions restent en bas */
+  .cols { display: flex; flex-direction: column; gap: 0; }
+  .sidecol { display: contents; }
+  .maincol { order: 0; }
+  .sidecol > .box { order: 1; }
+  .sidecol > .box.bagbox { order: -1; position: sticky; top: 0; z-index: 5; box-shadow: 0 3px 6px rgba(59, 29, 16, .35); }
+  .bagbox .baghelp { display: none; }
+}
+/* filtres des chantiers et du registre */
+.bldfilters { display: flex; gap: 4px; flex-wrap: wrap; margin: 4px 0 8px; }
+.bldfilters button, .regfilters button { font-size: 12px; padding: 3px 8px; }
+.bldfilters button.on, .regfilters button.on { background: #7a3b12; color: #fff3d6; border-color: #3b1d10; }
+.bldfilters button span { opacity: .75; }
+/* registre de la banque */
+.registre { list-style: none; margin: 6px 0 0; padding: 0; font-size: 12px; max-height: 320px; overflow: auto; }
+.registre li { padding: 3px 0; border-bottom: 1px dotted #c9a56a; }
+.registre li.night { color: #5c3a24; }
+.registre time { color: #8a6a44; font-size: 11px; }
+.registre .ic { vertical-align: -3px; }
+.reg-in { color: #2f6b1f; }
+.reg-out { color: #9a2a12; }
+/* carte depuis la ville */
+.maplist { margin: 4px 0 0; padding-left: 18px; font-size: 12px; }
 .box { background: var(--clair); border: 1px solid #b08850; border-radius: 4px; padding: 8px 10px; margin-bottom: 10px; }
 .box h2 { margin: -8px -10px 8px; padding: 4px 10px; font: bold 12px/1.4 Verdana, sans-serif; text-transform: uppercase;
   letter-spacing: .5px; color: #fff3d6; background: linear-gradient(#8a4b1a, #5c2b20); border-radius: 3px 3px 0 0; }

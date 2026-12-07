@@ -89,6 +89,26 @@
   H.on('overflowChance', function (ch, s) { return nightMods(s) ? ch - 10 : ch; });
   H.on('exploreEmpty', function (p, s) { return nightMods(s) ? p + 10 : p; });
 
+  // ------------------------------------------------------------------ difficulté (Horde.getTotalAttackForMap, ajout solo)
+  // L'original ne change pas l'attaque selon le type de ville (seul le nombre de joueurs compte) : en solo, avec des
+  // citoyens simulés, les trois modes finissaient au même jour. On réutilise les drapeaux d'origine smoothAttack (×0,75 et
+  // pas d'attaque « en avance » avant J8) et bigAttack (×1,25), et on règle les expéditions des citoyens simulés.
+  var DIFF = {
+    rne: { coef: 0.75, smooth: true, yield: 1.25, risk: 0.7 },
+    re: { coef: 1, smooth: false, yield: 1, risk: 1.2 },
+    pande: { coef: 1.25, smooth: false, yield: 0.65, risk: 2.5 }
+  };
+  H.on('attackMods', function (am, s) {
+    if (!s.mode) return am;
+    var d = DIFF[mode(s).key];
+    return { coef: am.coef * d.coef, smooth: am.smooth || d.smooth };
+  });
+  H.on('simCitizens', function (o, s) {
+    if (!s.mode) return o;
+    var d = DIFF[mode(s).key];
+    return Object.assign({}, o, { yield: o.yield * d.yield, risk: o.risk * d.risk });
+  });
+
   // ------------------------------------------------------------------ veilles (User.getGuardianStats)
   H.on('guardInfo', function (gi, s, c) {
     if (!mode(s).hardcore) return gi;

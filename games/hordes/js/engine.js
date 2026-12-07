@@ -225,9 +225,9 @@
       if (c.job === 'guardian') guards += guardDef;
     });
     users = Math.floor(users * (s.town.built.roundSection ? 0.8 : 0.4));
-    var b = buildingDef(s), temp = s.town.tempDef || 0;
-    var total = C.BaseDefense + temp + items + b + users + guards;
-    return reduce('cityDefense', { total: total, base: C.BaseDefense, items: items, buildings: b, homes: users, guards: guards, temp: temp }, s);
+    var b = buildingDef(s), temp = s.town.tempDef || 0, fort = Math.floor(s.town.fort || 0);
+    var total = C.BaseDefense + temp + items + b + users + guards + fort;
+    return reduce('cityDefense', { total: total, base: C.BaseDefense, items: items, buildings: b, homes: users, guards: guards, temp: temp, fort: fort }, s);
   }
   function livingInTown(s) {
     var l = s.citizens.filter(function (c) { return c.alive; });
@@ -246,14 +246,17 @@
   function attackFor(s, day) {
     var r = seeded(s.seed + day * 7919);
     var a = D.attacks;
-    if (day === 1) return Math.floor(a[1] + r(10));
+    // drapeaux smoothAttack (×0,75, sans attaque « en avance » avant J8) et bigAttack (×1,25) de Horde.getTotalAttackForMap,
+    // choisis par le type de ville (js/modes.js). Pur et sans effet de bord : l'estimation de la tour l'appelle aussi.
+    var am = reduce('attackMods', { coef: 1, smooth: false }, s, day);
+    if (day === 1) return Math.floor(am.coef * (a[1] + r(10)));
     var d = day;
-    if (d >= 2 && d < 8 && r(100) < 25) d++;
+    if (d >= 2 && d < 8 && r(100) < 25 && !am.smooth) d++;
     else if (d >= 8 && r(100) < 20) d++;
-    if (d >= 5 && d < 8 && r(100) < 13) d++;
+    if (d >= 5 && d < 8 && r(100) < 13 && !am.smooth) d++;
     var prev = attackBase(d - 1), today = attackBase(d);
     if (today === prev) { prev = a[a.length - 2]; today = a[a.length - 1]; }
-    return Math.floor(prev + r(today - prev));
+    return Math.floor(am.coef * (prev + r(today - prev)));
   }
   // Horde.getTotalAttackTowerEst : fourchette qui se resserre avec la qualité de la veille
   function estimate(s, quality) {
@@ -313,8 +316,9 @@
       var r = rnd(s, 100);
       var cj = r < 64 ? 'basic' : r < 73 ? 'collec' : r < 82 ? 'eclair' : r < 91 ? 'guardian' : 'tech';
       s.citizens.push({ name: names[i % names.length] + (i >= names.length ? ' ' + (2 + Math.floor(i / names.length)) : ''),
-        job: cj, alive: true, home: rnd(s, 2), items: 0, thirst: 0, cause: null, day: 0 });
+        job: cj, alive: true, home: rnd(s, 2), items: 0, thirst: 0, cause: null, day: 0, zeal: citizenZeal(s) });
     }
+    s.town.zeal = townZeal(s);
     addLog(s, 'night', 'Vous arrivez à <strong>' + esc(s.townName) + '</strong> avec ' + CITIZENS + ' autres citoyens. Première attaque cette nuit, à minuit.');
     if (jd) addLog(s, 'citizen', 'Vous êtes <strong>' + esc(jd.name) + '</strong>. ' + esc(jd.desc));
     s.news.push({ day: 1, lines: ['Les citoyens se réveillent dans une ville fraîchement fondée, au milieu du désert. Personne ne sait combien de temps elle tiendra.'],
@@ -922,10 +926,23 @@
     ok2.sort(function (a, b) { return score(b) - score(a); });
     return ok2[0] || null;
   }
+  // Assiduité des citoyens simulés (ajout solo) : sans elle, toutes les villes jouaient pareil et tombaient entre J8 et J12.
+  // Chaque citoyen a un profil (20 % de touristes, 60 % de citoyens ordinaires, 20 % d'acharnés) et chaque ville une
+  // ambiance tirée au lancement (0,5 à 1,5, le plus souvent autour de 1). L'effort du jour = profil × ambiance × humeur du jour.
+  function citizenZeal(s) {
+    var r = rnd(s, 100);
+    return r < 20 ? 0.3 + rnd(s, 31) / 100 : r < 80 ? 0.8 + rnd(s, 41) / 100 : 1.3 + rnd(s, 41) / 100;
+  }
+  function townZeal(s) { var r = rnd(s, 100); return r < 25 ? 0.35 + rnd(s, 41) / 100 : r < 75 ? 0.8 + rnd(s, 51) / 100 : 1.35 + rnd(s, 81) / 100; }
   function simulateCitizens(s, news) {
     var alive = s.citizens.filter(function (c) { return c.alive; });
     var found = {}, outDeaths = [], builders = 0, pa = 0;
+    if (s.town.zeal == null) { s.town.zeal = townZeal(s); s.citizens.forEach(function (c) { c.zeal = citizenZeal(s); }); } // parties d'avant
+    // réglages du type de ville (js/modes.js) : rendement des fouilles, risque dehors, PA mis dans les chantiers
+    var sim = reduce('simCitizens', { yield: 1, risk: 1, pa: 1, fortPA: 3 }, s);
+    var mood = s.town.zeal * (0.85 + rnd(s, 31) / 100);
     shuffle(s, alive.slice()).forEach(function (c) {
+      var eff = Math.min(2.5, (c.zeal == null ? 1 : c.zeal) * mood);
       var r = rnd(s, 100);
       var explorer = c.job === 'collec' || c.job === 'eclair' ? r < 75 : r < 40;
       // eau : une ration par jour au puits, sinon dans la banque (les explorateurs boivent parfois ce qu'ils trouvent)
@@ -936,12 +953,12 @@
       if (s.town.door !== 'open' && s.day > 1) explorer = explorer && rnd(s, 3) > 0;
       if (typeof c.away === 'boolean') explorer = c.away; // module social : mêmes explorateurs que ceux affichés « dehors »
       if (explorer) {
-        var risk = 2 + s.day * 1.3 + (c.job === 'eclair' ? -3 : 0) + (c.thirst ? 6 : 0);
+        var risk = (2 + s.day * 1.3 + (c.job === 'eclair' ? -3 : 0) + (c.thirst ? 6 : 0)) * sim.risk;
         if (rnd(s, 1000) < risk * 10) { c.alive = false; c.cause = 'Disparu(e) dans l\'Outre-Monde'; c.day = s.day; c.zombie = true; outDeaths.push(c); return; }
-        var n = 4 + rnd(s, 5) + (c.job === 'collec' ? 2 : 0);
+        var n = Math.round((4 + rnd(s, 5) + (c.job === 'collec' ? 2 : 0)) * eff * sim.yield);
         for (var i = 0; i < n; i++) {
           var k = weighted(s, D.dropList);
-          if (k === 'bplan_drop') k = 'bplan_c';
+          if (k === 'bplan_drop') k = pick(s, ['bplan_c', 'bplan_c', 'bplan_c', 'bplan_u', 'bplan_u', 'bplan_r']); // même tirage que getBuildingPlan
           if (!ITEM[k]) continue;
           if (/^bplan_/.test(k) && ITEM[k].action === 'unlockBuilding') { // les citoyens lisent les plans
             var cand = D.buildings.filter(function (b) { return b.drop === k.slice(-1) && !s.town.unlocked[b.key]; });
@@ -953,7 +970,7 @@
         }
         if (rnd(s, 100) < 30) { bankAdd(s, 'water'); found.water = (found.water || 0) + 1; }
       } else if (r < 85 || c.home >= 4) {
-        builders++; pa += 6 + rnd(s, 7) + (c.job === 'tech' ? 3 : 0);
+        builders++; pa += Math.round((6 + rnd(s, 7) + (c.job === 'tech' ? 3 : 0)) * Math.min(2, eff) * sim.pa);
       } else if (c.home < D.home.length - 1) {
         var nx = D.home[c.home + 1], okr = nx.req.every(function (q) { return (s.town.bank[q.key] || 0) >= q.n; });
         if (okr) { nx.req.forEach(function (q) { bankTake(s, q.key, q.n); }); c.home++; }
@@ -986,6 +1003,12 @@
       var bcost = buildCost(s, b), need = bcost - s.town.progress[b.key], put = Math.min(need, pa);
       s.town.progress[b.key] += put; pa -= put;
       if (s.town.progress[b.key] >= bcost) { finishBuilding(s, b, null); news.push('Le chantier <strong>' + esc(b.name) + '</strong> a été achevé.'); }
+    }
+    // PA restants (plus rien à construire faute de plans ou de matériaux) : les citoyens renforcent les remparts avec ce
+    // qui traîne (ajout solo). Sans cela, l'effort d'une ville n'avait presque aucun effet une fois ses chantiers finis.
+    if (pa > 0) {
+      s.town.fort = (s.town.fort || 0) + pa / (sim.fortPA || 3);
+      news.push('Faute de chantier à leur portée, les citoyens ont renforcé les remparts avec ce qui traînait.');
     }
     var fk = Object.keys(found);
     if (fk.length) {
