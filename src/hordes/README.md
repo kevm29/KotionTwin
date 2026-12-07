@@ -22,6 +22,7 @@ jouable seul dans le navigateur, avec 39 citoyens simulés.
 | `src/hordes/sim.js` | Simulation sans interface pour équilibrer le moteur. |
 | `games/hordes/js/desert.js`, `js/desert-ui.js`, `desert.css` | Module du désert : camping, ruines explorables, héros, escorte, marqueurs (voir plus bas). |
 | `games/hordes/desert-data.js`, `tools/hordes_desert_data.py` | Données du module du désert (constantes, textes, contenu des ruines) et décors MyHordes des ruines. |
+| `games/hordes/js/attaque.js`, `attaque.css`, `swf/attack.swf` | Animation de l'attaque de minuit : film Flash d'origine joué par Ruffle avant la Gazette (voir plus bas, `tools/hordes_attack_swf.py`). |
 
 ## Ajouter un module (API d'extension)
 
@@ -264,3 +265,20 @@ constantes et textes d'origine cités par `T('…')` dans `js/ville.js`). Vérif
     La zone où l'on se trouve donne toujours le compte exact.
   - **Phare** : +25 % aux chances de survie en camping (`User.getCampingChance`), appliqué par `js/desert.js`.
 - Réparation : l'action `repair` de secours n'est définie que si aucun autre module ne fournit la sienne.
+
+## Animation de l'attaque (`js/attaque.js`, `attaque.css`, `swf/attack.swf`)
+
+À minuit, entre « Attendre l'attaque » et la Gazette, une scène joue le film Flash d'origine
+(`WebGamesArchives/Hordes/fla/attack/attack.swf`, Flash 8 déjà compilé, sans son) dans Ruffle,
+puis affiche le bilan de la nuit (zombies, défense, morts) au bout de 4,5 s. « Passer » ou Échap y mettent fin.
+
+- `ui.js` appelle la première fonction enregistrée par `Hordes.onUI('night', fn(s, suite))` avant la Gazette.
+- Ruffle est chargé à la demande (`../../vendor/ruffle/ruffle.js`, sinon jsDelivr 0.7.1) et préchargé dès
+  l'ouverture de la fenêtre « Attendre minuit ? ». S'il ne se charge pas, la scène s'affiche sans le film.
+- Option « Montrer l'attaque chaque nuit » (localStorage `kotiontwin:hordes:animAttaque`), réactivable depuis
+  la fenêtre « Attendre minuit ? ». Coupée par défaut si le navigateur demande de limiter les animations.
+- Le SWF d'origine affiche l'heure réelle du joueur dans l'incrustation « REC ». `tools/hordes_attack_swf.py`
+  greffe un DoAction qui fait partir cette horloge de 00:00:00 :
+  `python3 -I tools/hordes_attack_swf.py WebGamesArchives/Hordes/fla/attack/attack.swf games/hordes/swf/attack.swf`.
+- `desert.swf` (même décor, sans zombies) et `zombie_cool.swf` (pieds de zombie en boucle) existent aussi dans l'archive,
+  non utilisés pour l'instant.

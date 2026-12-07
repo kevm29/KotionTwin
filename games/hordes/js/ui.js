@@ -52,7 +52,7 @@
     if (!r.ok) toast(r.msg, true);
     save();
     render();
-    if (r.night || r.nightResult) { showGazette(); }
+    if (r.night || r.nightResult) { afterNight(showGazette); }
     return r;
   }
 
@@ -417,6 +417,8 @@
   }
 
   // ------------------------------------------------------------------ fin de partie, gazette
+  // une extension peut jouer une scène avant la Gazette (animation de l'attaque, js/attaque.js) : la première « night » reçoit la suite
+  function afterNight(next) { var f = (H.ui.night || [])[0]; if (f) f(s, next); else next(); }
   function showGazette() {
     var n = s.news[s.news.length - 1];
     if (s.over) {
