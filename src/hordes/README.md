@@ -13,6 +13,7 @@ jouable seul dans le navigateur, avec 39 citoyens simulés.
 | `games/hordes/js/engine.js` | Moteur sans DOM : état JSON, actions, nuit, citoyens simulés. |
 | `games/hordes/js/ui.js` | Interface (ville, Outre-Monde, banque, chantiers, maison, gazette), sauvegarde locale, score. |
 | `games/hordes/js/fiche.js` | Fiche complète d'un objet (`Hordes.itemInfo` : rôle, puissance d'arme, combinaisons, effets, chantiers) et catégories des filtres de la banque (`Hordes.itemCats`, `Hordes.itemInCat`). Un objet piégé (`Fake`) se présente comme l'objet normal. Chargé juste avant `ui.js`. |
+| `games/hordes/js/chantiers.js` | Chantiers de veille, Scanner, Carte améliorée (chargé juste avant `fiche.js`). |
 | `games/hordes/js/registre.js` | Registre de la banque : prises et dépôts signés (banque et puits), résumé des nuits, vol à la banque non signé (`s.registre`), affiché sous la banque. |
 | `games/hordes/js/modes.js` | Modes de jeu choisis au lancement : Région non éloignée, Région éloignée, Pandémonium. |
 | `games/hordes/data.js` | Données générées (objets, listes de fouille, ruines, chantiers, attaques, textes d'origine). |
@@ -22,6 +23,7 @@ jouable seul dans le navigateur, avec 39 citoyens simulés.
 | `games/hordes/js/ia.js` | IA « stratège » des citoyens simulés (référence d'équilibrage, chargée par le simulateur seulement). |
 | `games/hordes/js/desert.js`, `js/desert-ui.js`, `desert.css` | Module du désert : camping, ruines explorables, héros, escorte, marqueurs (voir plus bas). |
 | `games/hordes/desert-data.js`, `tools/hordes_desert_data.py` | Données du module du désert (constantes, textes, contenu des ruines) et décors MyHordes des ruines. |
+| `games/hordes/js/attaque.js`, `attaque.css`, `swf/attack.swf` | Animation de l'attaque de minuit : film Flash d'origine joué par Ruffle avant la Gazette (voir plus bas, `tools/hordes_attack_swf.py`). |
 
 ## Ajouter un module (API d'extension)
 
@@ -37,7 +39,7 @@ chargé dans `index.html` **entre** `engine.js` et `ui.js`. Le moteur et l'inter
   `nightStart(s, news, attackLog)`, `cityAttack(s, attackLog, { zombies, def, door })` (juste après les défenses de la ville,
   avant les veilleurs), `destroyBuilding(s, clé)` (chantier détruit en Pandémonium), `afterAttack(s, news, { zombies, def, deads })`,
   `newDay(s, news)`.
-- `reduce` : `maxPA`, `control`, `bagCapacity`, `chestCapacity`, `gatherChance`, `homeDef`, `buildingDef(def, s, clé)`,
+- `reduce` : `guardWeaponDef(def, s, clé)`, `watchQuality`, `maxPA`, `control`, `bagCapacity`, `chestCapacity`, `gatherChance`, `homeDef`, `buildingDef(def, s, clé)`,
   `cityDefense`, `buildCost(pa, s, b)`, `attackZombies(z, s, jour)`, `terrorChance`, `guardStatus(liste, s)`,
   `mapParams({ w, radius, buildings, buildMinLevel, fountainMinLevel, iter }, s)`, `minZombiesOnMap`, `overflowChance`,
   `exploreEmpty(probaEmpty, s)`, `guardInfo(info, s, citoyen)`, `citizensPA(pa, s, news)`, `repairRatio`.
@@ -243,7 +245,9 @@ de quoi bâtir la Pompe). Réglages par mode dans `Hordes.iaParams` (variable `I
 - **Règle KotionTwin (ajout)** : si des zombies entrent chez vous la nuit, vous pouvez utiliser les armes du sac puis du coffre
   (réglable dans « Ma maison »). Chaque zombie tué compte avant de comparer avec la défense de la maison.
 - Les autres citoyens se portent veilleurs une fois le Chemin de ronde construit (45 % des gardiens, 7 % des autres, 6 au plus).
-- Pas encore : camping, ruines explorables, banissement, chantiers évolutifs, soif liée aux pas au-delà de l'état « soif ».
+- **Soif liée aux pas** (`User.changeZone`, `User.drink`) : au-delà de 10 déplacements (`StepsForThirst`) depuis la dernière gorgée
+  ou le début de la journée, on passe à « soif », puis « déshydraté(e) » ; un(e) déshydraté(e) qui fait encore 10 pas meurt.
+  Boire remet le compteur à zéro ; les goules n'ont pas soif.
 
 ## Règles du personnage (`js/perso.js`)
 
@@ -291,8 +295,32 @@ constantes et textes d'origine cités par `T('…')` dans `js/ville.js`). Vérif
   Renforts, Clôture ; objets à fixer chez soi (`upgradeChest`, `upgradeDef`). Le verrou, l'alarme et le rideau sont enregistrés
   (`s.me.hup`) pour les règles de vol. **Décoration** : la terreur après une attaque baisse avec les points de déco du coffre
   (10 au plus), le ménage, l'uniforme, la douche et les boules Quiès ; la chaîne hi-fi maudite terrorise, la Bamba protège.
-- Pas encore : bonus des armes de veille (Lance-bête, Tourelle lance-eau, Armurerie, Magasin suédois), Scanner, Carte améliorée, Phare.
+- Derniers chantiers (`js/chantiers.js`) :
+  - **Chantiers de veille** (`data.Guardians.getToolInfo`) : Lance-bête (animaux), Tourelle lance-eau (armes à eau, bombes à eau),
+    Armurerie (armes) et Magasin suédois (fournitures) donnent chacun +20 % à la défense en veille des objets concernés, arrondi
+    à l'entier inférieur à chaque bonus (un chien, animal, arme et fourniture, passe de 10 à 16). Moteur : `reduce('guardWeaponDef', def, s, clé)`.
+    *Simplification* : l'équipement des veilleurs simulés n'est qu'un total, l'Armurerie le majore de 20 %.
+  - **Scanner** (`CityActions.getEstim`) : 2 fois moins d'inspections nécessaires (la part « citoyens » de la fiabilité est doublée)
+    et fiabilité plafonnée à 95 % au lieu de 85 % (`reduce('watchQuality')`).
+  - **Carte améliorée** (`XmlActions.getXmlMap`, `MapCommon.zombieDanger`) : sans elle, la carte n'affiche qu'un niveau de danger
+    (zombies isolés, groupe, horde), calculé sur un nombre faussé de ±1 selon la zone ; avec elle, le nombre exact (`Hordes.zoneZombieView`).
+    La zone où l'on se trouve donne toujours le compte exact.
+  - **Phare** : +25 % aux chances de survie en camping (`User.getCampingChance`), appliqué par `js/desert.js`.
 - Réparation : l'action `repair` de secours n'est définie que si aucun autre module ne fournit la sienne.
 
-- Pas encore : goules, banissement, chantiers évolutifs, ermite et apprivoiseur, soif liée aux pas
-  au-delà de l'état « soif ».
+## Animation de l'attaque (`js/attaque.js`, `attaque.css`, `swf/attack.swf`)
+
+À minuit, entre « Attendre l'attaque » et la Gazette, une scène joue le film Flash d'origine
+(`WebGamesArchives/Hordes/fla/attack/attack.swf`, Flash 8 déjà compilé, sans son) dans Ruffle,
+puis affiche le bilan de la nuit (zombies, défense, morts) au bout de 4,5 s. « Passer » ou Échap y mettent fin.
+
+- `ui.js` appelle la première fonction enregistrée par `Hordes.onUI('night', fn(s, suite))` avant la Gazette.
+- Ruffle est chargé à la demande (`../../vendor/ruffle/ruffle.js`, sinon jsDelivr 0.7.1) et préchargé dès
+  l'ouverture de la fenêtre « Attendre minuit ? ». S'il ne se charge pas, la scène s'affiche sans le film.
+- Option « Montrer l'attaque chaque nuit » (localStorage `kotiontwin:hordes:animAttaque`), réactivable depuis
+  la fenêtre « Attendre minuit ? ». Coupée par défaut si le navigateur demande de limiter les animations.
+- Le SWF d'origine affiche l'heure réelle du joueur dans l'incrustation « REC ». `tools/hordes_attack_swf.py`
+  greffe un DoAction qui fait partir cette horloge de 00:00:00 :
+  `python3 -I tools/hordes_attack_swf.py WebGamesArchives/Hordes/fla/attack/attack.swf games/hordes/swf/attack.swf`.
+- `desert.swf` (même décor, sans zombies) et `zombie_cool.swf` (pieds de zombie en boucle) existent aussi dans l'archive,
+  non utilisés pour l'instant.
