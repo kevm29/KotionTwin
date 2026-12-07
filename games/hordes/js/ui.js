@@ -153,7 +153,7 @@
       h += '<div class="box"><h2>Veilles' + (s.me.watch ? ' : vous veillez cette nuit' : '') + '</h2><p>Depuis le <strong>Chemin de ronde</strong>, les veilleurs retiennent les zombies qui ont passé les défenses, avant qu\'ils atteignent les maisons. ' +
         'Votre défense de veilleur : <strong>' + gi.def + '</strong> (base ' + H.G.base + ', armes du sac +' + gi.weapons + '). Risques : <strong>' + gi.death + ' %</strong> de mourir, ' + gi.impact + ' % d\'être blessé(e) ou terrorisé(e)' +
         ((s.me.guards || 0) ? ' (+5 % par nuit déjà veillée : ' + s.me.guards + ')' : '') + '.</p>' +
-        (gw.length ? '<p class="small">Armes qui serviront : ' + gw.map(function (it) { return icon(it.k) + ' ' + iname(it.k) + ' (+' + H.G.weapons[it.k] + ')'; }).join(', ') + '. Elles peuvent se casser ou être perdues.</p>' : '<p class="small">Mettez des armes ou des objets lourds dans votre sac pour augmenter votre défense de veilleur.</p>') +
+        (gw.length ? '<p class="small">Armes qui serviront : ' + gw.map(function (it) { return icon(it.k) + ' ' + iname(it.k) + ' (+' + (H.guardWeaponDef ? H.guardWeaponDef(s, it.k) : H.G.weapons[it.k]) + ')'; }).join(', ') + '. Elles peuvent se casser ou être perdues.</p>' : '<p class="small">Mettez des armes ou des objets lourds dans votre sac pour augmenter votre défense de veilleur.</p>') +
         '<button data-act="watch">' + (s.me.watch ? 'Ne plus veiller' : 'Veiller cette nuit') + '</button></div>';
     } else h += '<div class="box"><h2>Veilles</h2><p class="small">Construisez le <strong>Chemin de ronde</strong> (après la Muraille) pour pouvoir veiller sur les remparts la nuit avec vos armes.</p></div>';
     h += ext('townMain', s);
@@ -302,15 +302,17 @@
       var isC = c.x === s.map.cx && c.y === s.map.cy, seen = c.seen >= 0;
       var cls = 'cell' + (isC ? ' city' : seen ? ' seen' : ' fog') + (isMe ? ' me' : '') + (near ? ' near' : '');
       var zn = isMe ? c.z : c.seenZ;
-      if (seen && !isC && zn) cls += zn >= 6 ? ' z3' : zn >= 3 ? ' z2' : ' z1';
+      // nombre exact ou niveau de danger selon la Carte améliorée (js/chantiers.js)
+      var zv = seen && !isC && zn ? (H.zoneZombieView ? H.zoneZombieView(s, c, zn) : { cls: zn >= 6 ? 'z3' : zn >= 3 ? 'z2' : 'z1', txt: String(zn), title: zn + ' zombie(s)' }) : null;
+      if (zv) cls += ' ' + zv.cls;
       if (seen && c.items.length) cls += ' items';
-      var title = isC ? 'La ville' : seen ? ('Zone ' + (c.x - s.map.cx) + ' / ' + (s.map.cy - c.y) + (c.b != null ? ' — ' + OUT[c.b].name : '') + (zn ? ' — ' + zn + ' zombie(s) vu(s) au jour ' + c.seen : '')) : 'Zone inexplorée';
+      var title = isC ? 'La ville' : seen ? ('Zone ' + (c.x - s.map.cx) + ' / ' + (s.map.cy - c.y) + (c.b != null ? ' — ' + OUT[c.b].name : '') + (zv ? ' — ' + (isMe ? zn + ' zombie(s)' : zv.title + ', vu au jour ' + c.seen) : '')) : 'Zone inexplorée';
       h += '<button class="' + cls + '" title="' + esc(title) + '"' + (near ? ' data-move="' + (c.x - me.x) + ',' + (c.y - me.y) + '"' : ' tabindex="-1"') + '>' +
         (seen && c.b != null ? '<span class="bld' + (c.dig ? ' dig' : '') + '"></span>' : '') +
-        (seen && !isC && zn && !isMe ? zn : '') + (seen && c.items.length ? '<span class="it"></span>' : '') + '</button>';
+        (zv && !isMe ? zv.txt : '') + (seen && c.items.length ? '<span class="it"></span>' : '') + '</button>';
     });
     return h + '</div></div><div class="legend">' + (live ? '<span><i style="background:#3fa8ff"></i>vous</span>' : '') + '<span><i style="background:#ffd36a"></i>bâtiment</span>' +
-      '<span><i style="background:#8fe3ff;border-radius:50%"></i>objets au sol</span><span><i style="background:rgba(150,10,0,.7)"></i>beaucoup de zombies</span></div>';
+      '<span><i style="background:#8fe3ff;border-radius:50%"></i>objets au sol</span><span><i style="background:rgba(150,10,0,.7)"></i>' + (s.town.built.betterMap ? 'beaucoup de zombies' : 'danger (nombre exact avec la Carte améliorée)') + '</span></div>';
   }
   function townMap() {
     var seen = 0, blds = [];
