@@ -8,7 +8,7 @@
 global.window = global;
 const G = '../../games/hordes/';
 ['data.js', 'data-ville.js', 'js/engine.js', 'js/ville.js', 'js/modes.js', 'js/social.js', 'js/perso-textes.js', 'js/perso.js',
-  'desert-data.js', 'js/desert.js', 'js/fiche.js', 'js/ia.js'].forEach(f => require(G + f));
+  'desert-data.js', 'js/desert.js', 'js/chantiers.js', 'js/fiche.js', 'js/ia.js'].forEach(f => require(G + f));
 const H = window.Hordes;
 const N = +process.argv[2] || 20, strat = process.argv[3] || 'passif', arg = process.argv[4] || 'rne';
 const types = arg === 'tous' ? ['rne', 're', 'pande'] : [arg];
