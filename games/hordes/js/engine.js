@@ -281,7 +281,7 @@
     var q = 0.25 + Math.min(0.35, livingInTown(s).length * 0.01);
     if (s.town.built.tower) q += 0.2;
     if (s.town.built.scope || s.town.built.watchtower) q += 0.1;
-    return Math.min(1, q);
+    return reduce('watchQuality', Math.min(1, q), s);
   }
 
   // ------------------------------------------------------------------ nouvelle partie
@@ -557,8 +557,18 @@
     to.seen = s.day; to.seenZ = to.z;
     s.me.grace = to.z > control(s) ? s.time + MOVE_TIME + GRACE : null;
     var late = advance(s, MOVE_TIME);
-    // soif : un nouvel état tous les StepsForThirst pas
-    if (++s.me.steps >= C.StepsForThirst) { s.me.steps = 0; s.me.thirst = Math.min(2, s.me.thirst + 1); }
+    // soif (User.changeZone) : au-delà de StepsForThirst pas depuis la dernière gorgée, la soif s'aggrave ;
+    // un(e) déshydraté(e) qui marche encore autant meurt. Les goules n'ont pas soif.
+    if (s.me.steps++ >= C.StepsForThirst && !s.me.ghoul) {
+      s.me.steps = 0;
+      if (s.me.thirst >= 2) {
+        killMe(s, T('DT_Dehydrated', null, 'Déshydratation terminale') + ' : vous avez continué à marcher sans boire.');
+        return Object.assign(ok('Votre gorge est en feu, vos jambes ne vous portent plus... Vous vous effondrez dans le sable, <strong>mort(e) de déshydratation</strong>.'), { night: true });
+      }
+      s.me.thirst++;
+      addLog(s, 'death', s.me.thirst >= 2 ? 'À force de marcher sans boire, vous êtes maintenant <strong>déshydraté(e)</strong> : buvez vite, ' + C.StepsForThirst + ' pas de plus vous seraient fatals.' :
+        'À force de marcher sous ce soleil, vous avez <strong>soif</strong>. Buvez avant de repartir trop loin.');
+    }
     var msg = isCity(s, to) ? 'Vous êtes devant les portes de la ville.' :
       (to.z ? 'Vous arrivez dans une zone avec <strong>' + zz(to.z) + '</strong>.' : 'Aucun zombie en vue.');
     if (to.z > control(s)) msg += ' <strong>Ils sont plus nombreux que vous</strong> : vous avez une demi-heure pour agir ou repartir.';
@@ -673,6 +683,7 @@
       case 'drink': case 'useWaterCan':
         if (me.drank && me.thirst === 0) return no(T('UselessDrink'));
         list.splice(idx, 1);
+        me.steps = 0; // User.drink : le compteur de pas de la soif repart de zéro
         var rep = repOf(it.k); if (rep && ITEM[rep[0]]) list.push({ k: rep[0] });
         if (me.thirst >= 2) { me.thirst = 1; return ok(T('UsedWaterDehydrated')); }
         me.thirst = 0;
@@ -808,6 +819,8 @@
   // ------------------------------------------------------------------ veilleurs (data.Guardians, User.getGuardianInfo)
   var G = D.guard || { base: 10, jobs: {}, status: {}, weapons: {} };
   function guardWeapons(s) { return s.me.bag.filter(function (it) { return !it.br && G.weapons[it.k] != null; }); }
+  // défense d'un objet en veille (data.Guardians.getToolInfo) ; les chantiers de veille la majorent par reduce('guardWeaponDef')
+  function guardWeaponDef(s, k) { return reduce('guardWeaponDef', G.weapons[k] || 0, s, k); }
   function guardInfo(s) {
     var me = s.me, j = G.jobs[me.job] || { def: 0, surv: 0 }, def = G.base + j.def, surv = j.surv, st = [];
     if (me.thirst >= 2) st.push('isDehydrated');
@@ -817,7 +830,7 @@
     if (me.terror) st.push('isTerrorized');
     st = reduce('guardStatus', st, s);
     st.forEach(function (k) { if (G.status[k]) { def += G.status[k].def; surv += G.status[k].surv; } });
-    var w = 0; guardWeapons(s).forEach(function (it) { w += G.weapons[it.k]; });
+    var w = 0; guardWeapons(s).forEach(function (it) { w += guardWeaponDef(s, it.k); });
     def += w;
     var lost = (C.GuardianChanceLost || 5) * (me.guards || 0);
     return reduce('guardInfo', { def: Math.max(0, def), weapons: w, surv: surv,
@@ -1157,7 +1170,7 @@
     zone: zone, curZone: curZone, isCity: isCity, cityDefense: cityDefense, myHomeDef: myHomeDef,
     estimate: estimate, watchQuality: watchQuality, attackFor: attackFor, available: available, modAllowed: modAllowed, missingRes: missingRes,
     control: control, zoneLost: zoneLost, outnumbered: outnumbered, bagCapacity: bagCapacity, chestCapacity: chestCapacity,
-    maxPA: maxPA, hasType: hasType, guardInfo: guardInfo, guardWeapons: guardWeapons, G: G, repOf: repOf, livingInTown: livingInTown, camouflaged: camouflaged,
+    maxPA: maxPA, hasType: hasType, guardInfo: guardInfo, guardWeapons: guardWeapons, guardWeaponDef: guardWeaponDef, G: G, repOf: repOf, livingInTown: livingInTown, camouflaged: camouflaged,
     JOBS: JOBS, DAY_START: DAY_START, DAY_END: DAY_END,
     A: A, on: on, fire: fire, emit: fire, reduce: reduce, onUI: onUI, ui: UI, buildCost: buildCost,
     _: { rnd: rnd, pick: pick, weighted: weighted, shuffle: shuffle, randomSpread: randomSpread, addLog: addLog, giveItem: giveItem,
