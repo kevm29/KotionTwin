@@ -13,6 +13,7 @@ jouable seul dans le navigateur, avec 39 citoyens simulés.
 | `games/hordes/js/engine.js` | Moteur sans DOM : état JSON, actions, nuit, citoyens simulés. |
 | `games/hordes/js/ui.js` | Interface (ville, Outre-Monde, banque, chantiers, maison, gazette), sauvegarde locale, score. |
 | `games/hordes/js/fiche.js` | Fiche complète d'un objet (`Hordes.itemInfo` : rôle, puissance d'arme, combinaisons, effets, chantiers) et catégories des filtres de la banque (`Hordes.itemCats`, `Hordes.itemInCat`). Un objet piégé (`Fake`) se présente comme l'objet normal. Chargé juste avant `ui.js`. |
+| `games/hordes/js/registre.js` | Registre de la banque : prises et dépôts signés (banque et puits), résumé des nuits, vol à la banque non signé (`s.registre`), affiché sous la banque. |
 | `games/hordes/js/modes.js` | Modes de jeu choisis au lancement : Région non éloignée, Région éloignée, Pandémonium. |
 | `games/hordes/data.js` | Données générées (objets, listes de fouille, ruines, chantiers, attaques, textes d'origine). |
 | `games/hordes/img/` | Icônes et fonds d'écran copiés depuis MyHordes (CC BY-NC-SA 4.0). |
@@ -51,6 +52,16 @@ chargé dans `index.html` **entre** `engine.js` et `ui.js`. Le moteur et l'inter
 - `tabs` : `fn(s)` renvoie `{ id, label, render() }` ; un `id` existant remplace l'onglet, sinon il s'ajoute avant la Gazette.
 - `itemMenu(s, it, where, idx, acts)` ajoute des actions d'objet ; `keys(s, e, run)` et `click(bouton, dataset, s, run)` renvoient
   `true` s'ils ont géré l'évènement. Un bouton `data-act="nom" data-args='[…]'` appelle directement `Hordes.act`.
+
+## Interface : carte, chantiers, registre, mobile
+
+- **Onglet Carte** (ville) : la carte de l'Outre-Monde en lecture seule (zombies vus au dernier passage), avec la liste des bâtiments repérés
+  et leur distance. Dehors, la même grille (`mapGrid(true)` dans `ui.js`) reste interactive.
+- **Filtres des chantiers** : Tous (arbre des chantiers), Constructibles maintenant (ressources en banque ou chantier lancé), En cours, Construits.
+- **Registre de la banque** (`js/registre.js`) : le module compare la banque et le puits avant et après chaque action (`beforeAction` / `afterAction`).
+  Ce qui change pendant une action est signé « Vous », ce qui change pendant la nuit est résumé (« Nuit du jour N »). Le vol à la banque
+  (`robBank`) n'est pas signé, comme `CityActions.doTakeFromCity` à l'origine.
+- **Mobile** (760 px et moins) : le sac à dos passe en haut de l'écran et reste visible en défilant ; le journal reste en bas.
 
 ## Vie sociale (`js/social.js`)
 
