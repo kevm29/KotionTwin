@@ -5,7 +5,7 @@
   // morceaux d'interface ajoutés par les extensions (Hordes.onUI(zone, fn)) : chaque fn renvoie du HTML ou rien
   function ext(zone) { var a = [].slice.call(arguments, 1); return (H.ui[zone] || []).map(function (f) { return f.apply(null, a) || ''; }).join(''); }
   var SAVE = 'kotiontwin:hordes:save';
-  var s = null, tab = 'ville', lastMsg = null, chosenJob = 'basic', bankQuery = '', bankCat = 'all';
+  var s = null, tab = 'ville', lastMsg = null, chosenJob = 'basic', bankQuery = '', bankCat = 'all', bldFilter = 'all';
   var $ = function (id) { return document.getElementById(id); };
 
   // ------------------------------------------------------------------ sauvegarde, pseudo, score
@@ -103,9 +103,9 @@
   function renderSide() {
     var me = s.me, h = '';
     var cap = H.bagCapacity(s);
-    h += '<div class="box"><h2>Sac à dos (' + me.bag.length + '/' + cap + ')</h2><div class="slots">' +
+    h += '<div class="box bagbox"><h2>Sac à dos (' + me.bag.length + '/' + cap + ')</h2><div class="slots">' +
       me.bag.map(function (it, i) { return slot(it.k, 'data-item="bag:' + i + '"', 1, it.br); }).join('') + emptySlots(Math.max(0, cap - me.bag.length)) +
-      '</div><p class="small">Cliquez sur un objet pour l\'utiliser. Un seul objet encombrant (point rouge) à la fois.</p></div>';
+      '</div><p class="small baghelp">Cliquez sur un objet pour l\'utiliser. Un seul objet encombrant (point rouge) à la fois.</p></div>';
     h += ext('side', s);
     h += '<div class="box"><h2>Journal</h2><ul class="log">' + s.log.slice(-40).reverse().map(function (l) {
       return '<li><img class="ic" src="img/log/' + l.k + '.gif" alt=""><span><time>J' + l.d + ' ' + H.clock(l.t) + '</time> ' + l.h + '</span></li>';
@@ -119,8 +119,8 @@
 
   // ------------------------------------------------------------------ ville
   function renderTown() {
-    var tabs = [['ville', 'Ville'], ['banque', 'Banque'], ['chantiers', 'Chantiers'], ['maison', 'Ma maison'], ['citoyens', 'Citoyens'], ['gazette', 'Gazette']];
-    var views = { ville: townMain, banque: townBank, chantiers: townBuild, maison: townHome, citoyens: townCitizens, gazette: townGazette };
+    var tabs = [['ville', 'Ville'], ['banque', 'Banque'], ['chantiers', 'Chantiers'], ['maison', 'Ma maison'], ['citoyens', 'Citoyens'], ['carte', 'Carte'], ['gazette', 'Gazette']];
+    var views = { ville: townMain, banque: townBank, chantiers: townBuild, maison: townHome, citoyens: townCitizens, carte: townMap, gazette: townGazette };
     // Hordes.onUI('tabs', fn) : fn(s) renvoie { id, label, render() } ; un id existant remplace l'onglet, sinon il s'ajoute avant la Gazette
     (H.ui.tabs || []).forEach(function (f) {
       var t = f(s); if (!t) return;
@@ -144,7 +144,7 @@
     h += '<div class="box"><h2>Défense de la ville : ' + def.total + '</h2><div class="kv">' +
       '<span>Défense de base</span><b>' + def.base + '</b><span>Chantiers</span><b>' + def.buildings + '</b>' +
       '<span>Objets de défense en banque</span><b>' + def.items + '</b><span>Maisons des citoyens (40 %)</span><b>' + def.homes + '</b>' +
-      '<span>Gardiens</span><b>' + def.guards + '</b></div>' +
+      '<span>Gardiens</span><b>' + def.guards + '</b>' + (def.fort ? '<span>Remparts de fortune</span><b>' + def.fort + '</b>' : '') + '</div>' +
       '<h3>Estimation de l\'attaque de cette nuit</h3><p>Entre <strong>' + est.min + '</strong> et <strong>' + est.max + '</strong> zombies <span class="small">(fiabilité ' + est.q + ' %' +
       (s.town.built.tower ? '' : ', construisez la Tour de guet pour l\'améliorer') + ')</span></p>' +
       '<div class="bar' + (def.total >= est.max ? ' ok' : '') + '"><i style="width:' + Math.min(100, Math.round(100 * def.total / Math.max(1, est.max))) + '%"></i></div></div>';
@@ -200,13 +200,26 @@
   function townBuild() {
     var h = '<div class="box"><h2>Chantiers</h2><p class="small">Les ressources sont prises dans la banque au lancement du chantier, puis il faut y investir des PA. ' +
       'Les autres citoyens construisent chaque soir ; « Recommander » leur indique votre priorité. Les plans trouvés dans le désert débloquent de nouveaux chantiers.</p>' + ext('townBuild', s) + '<div class="blist">';
-    var shown = D.buildings.filter(function (b) {
+    var all = D.buildings.filter(function (b) {
       if (b.mod && b.mod !== 'none' && !H.modAllowed(s, b.mod)) return false;
       if (s.town.built[b.key]) return true;
       return H.available(s, b);
     });
-    var byParent = {};
-    shown.forEach(function (b) { var p = b.parent && shown.some(function (x) { return x.key === b.parent; }) ? b.parent : ''; (byParent[p] = byParent[p] || []).push(b); });
+    // filtres : tous (arbre), constructibles maintenant (ressources en banque ou déjà lancé), en cours, construits
+    var F = {
+      all: function () { return true; },
+      now: function (b) { return !s.town.built[b.key] && (s.town.progress[b.key] != null || !H.missingRes(s, b).length); },
+      started: function (b) { return !s.town.built[b.key] && s.town.progress[b.key] != null; },
+      done: function (b) { return !!s.town.built[b.key]; }
+    };
+    if (!F[bldFilter]) bldFilter = 'all';
+    var shown = all.filter(F[bldFilter]);
+    h += '<div class="bldfilters" role="group" aria-label="Filtrer les chantiers">' + [['all', 'Tous'], ['now', 'Constructibles maintenant'], ['started', 'En cours'], ['done', 'Construits']].map(function (f) {
+      return '<button class="' + (bldFilter === f[0] ? 'on' : 'alt') + '" data-bldfilter="' + f[0] + '">' + f[1] + ' <span>(' + all.filter(F[f[0]]).length + ')</span></button>';
+    }).join('') + '</div>';
+    if (!shown.length) h += '<p class="small">' + ({ now: 'Aucun chantier ne peut être lancé avec ce qu\'il y a en banque.', started: 'Aucun chantier en cours.', done: 'Aucun chantier construit.' }[bldFilter] || '') + '</p>';
+    var byParent = {}, tree = bldFilter === 'all';
+    shown.forEach(function (b) { var p = tree && b.parent && shown.some(function (x) { return x.key === b.parent; }) ? b.parent : ''; (byParent[p] = byParent[p] || []).push(b); });
     function row(b, depth) {
       var done = !!s.town.built[b.key], prog = s.town.progress[b.key], miss = H.missingRes(s, b), cost = H.buildCost(s, b);
       var cls = 'bld-row' + (depth ? ' child' : '') + (done ? ' done' : '') + (prog != null ? ' started' : '') + (s.town.vote === b.key ? ' voted' : '');
@@ -279,11 +292,13 @@
   }
 
   // ------------------------------------------------------------------ Outre-Monde
-  function renderOutside() {
-    var me = s.me, z = H.curZone(s), w = s.map.w, city = H.isCity(s, z);
-    var h = msgBox() + '<div class="box"><h2>Carte de l\'Outre-Monde</h2><div class="mapwrap"><div class="map' + (s.time >= 20 * 60 ? ' night' : '') + '" style="grid-template-columns:repeat(' + w + ',1fr);grid-template-rows:repeat(' + w + ',1fr)">';
+  // grille de la carte : interactive dehors (déplacements), en lecture seule depuis la ville (onglet Carte)
+  function mapGrid(live) {
+    var me = s.me, w = s.map.w;
+    var px = live ? me.x : s.map.cx, py = live ? me.y : s.map.cy;
+    var h = '<div class="mapwrap"><div class="map' + (live && s.time >= 20 * 60 ? ' night' : '') + '" style="grid-template-columns:repeat(' + w + ',1fr);grid-template-rows:repeat(' + w + ',1fr)">';
     s.map.z.forEach(function (c) {
-      var isMe = c.x === me.x && c.y === me.y, near = Math.abs(c.x - me.x) + Math.abs(c.y - me.y) === 1;
+      var isMe = live && c.x === px && c.y === py, near = live && Math.abs(c.x - px) + Math.abs(c.y - py) === 1;
       var isC = c.x === s.map.cx && c.y === s.map.cy, seen = c.seen >= 0;
       var cls = 'cell' + (isC ? ' city' : seen ? ' seen' : ' fog') + (isMe ? ' me' : '') + (near ? ' near' : '');
       var zn = isMe ? c.z : c.seenZ;
@@ -296,8 +311,30 @@
         (seen && c.b != null ? '<span class="bld' + (c.dig ? ' dig' : '') + '"></span>' : '') +
         (zv && !isMe ? zv.txt : '') + (seen && c.items.length ? '<span class="it"></span>' : '') + '</button>';
     });
-    h += '</div></div><div class="legend"><span><i style="background:#3fa8ff"></i>vous</span><span><i style="background:#ffd36a"></i>bâtiment</span>' +
-      '<span><i style="background:#8fe3ff;border-radius:50%"></i>objets au sol</span><span><i style="background:rgba(150,10,0,.7)"></i>' + (s.town.built.betterMap ? 'beaucoup de zombies' : 'danger (nombre exact avec la Carte améliorée)') + '</span></div>' +
+    return h + '</div></div><div class="legend">' + (live ? '<span><i style="background:#3fa8ff"></i>vous</span>' : '') + '<span><i style="background:#ffd36a"></i>bâtiment</span>' +
+      '<span><i style="background:#8fe3ff;border-radius:50%"></i>objets au sol</span><span><i style="background:rgba(150,10,0,.7)"></i>' + (s.town.built.betterMap ? 'beaucoup de zombies' : 'danger (nombre exact avec la Carte améliorée)') + '</span></div>';
+  }
+  function townMap() {
+    var seen = 0, blds = [];
+    s.map.z.forEach(function (c) {
+      if (H.isCity(s, c) || !(c.seen >= 0)) return;
+      seen++;
+      if (c.b != null && OUT[c.b]) blds.push(c);
+    });
+    blds.sort(function (a, b) { return (Math.abs(a.x - s.map.cx) + Math.abs(a.y - s.map.cy)) - (Math.abs(b.x - s.map.cx) + Math.abs(b.y - s.map.cy)); });
+    var h = '<div class="box"><h2>Carte de l\'Outre-Monde</h2>' + mapGrid(false) +
+      '<p class="small">Vue depuis la ville : zombies tels qu\'ils ont été vus au dernier passage (survolez une case pour le détail). ' +
+      seen + ' zone(s) explorée(s) sur ' + (s.map.z.length - 1) + '.</p>';
+    if (blds.length) h += '<h3>Bâtiments repérés</h3><ul class="maplist">' + blds.map(function (c) {
+      var dx = c.x - s.map.cx, dy = s.map.cy - c.y;
+      return '<li><strong>' + esc(OUT[c.b].name) + '</strong> <span class="small">zone ' + dx + ' / ' + dy + ', ' + (Math.abs(dx) + Math.abs(dy)) + ' km' +
+        (c.dig ? ', enseveli' : '') + (c.seenZ ? ', ' + (H.zoneZombieView ? H.zoneZombieView(s, c, c.seenZ).title.replace(/ \(.*\)$/, '').toLowerCase() : c.seenZ + ' zombie(s)') + ' vu(s) au jour ' + c.seen : '') + '</span></li>';
+    }).join('') + '</ul>';
+    return h + '</div>';
+  }
+  function renderOutside() {
+    var me = s.me, z = H.curZone(s), city = H.isCity(s, z);
+    var h = msgBox() + '<div class="box"><h2>Carte de l\'Outre-Monde</h2>' + mapGrid(true) +
       '<div class="pad"><span></span><button data-move="0,-1" aria-label="Nord">▲</button><span></span><button data-move="-1,0" aria-label="Ouest">◀</button>' +
       '<span class="small" style="text-align:center;align-self:center">1 PA</span><button data-move="1,0" aria-label="Est">▶</button><span></span><button data-move="0,1" aria-label="Sud">▼</button><span></span></div></div>';
     // la zone
@@ -414,7 +451,7 @@
     renderTop();
     if (!s) { renderStart(); return; }
     var main = ext('screen', s) || (s.me.out ? renderOutside() : renderTown()); // un écran d'extension (ruine...) remplace la vue
-    $('screen').innerHTML = '<div class="cols"><div>' + main + '</div><div>' + renderSide() + '</div></div>';
+    $('screen').innerHTML = '<div class="cols"><div class="maincol">' + main + '</div><div class="sidecol">' + renderSide() + '</div></div>';
   }
 
   // ------------------------------------------------------------------ événements
@@ -443,6 +480,7 @@
     if (ds.confirmEnd != null) { closeModal(); run('endDay'); return; }
     if (ds.build) { run('build', ds.build, +ds.n || 1); return; }
     if (ds.vote) { run('vote', ds.vote); return; }
+    if (ds.bldfilter) { bldFilter = ds.bldfilter; render(); return; }
     if (ds.item) { var p = ds.item.split(':'); itemMenu(t, p[0], +p[1]); return; }
     if (ds.bankcat) { bankCat = bankCat === ds.bankcat ? 'all' : ds.bankcat; $('bankCats').innerHTML = bankCats(); $('bankSlots').innerHTML = bankSlots(); return; }
     if (ds.bank) { simpleMenu(t, ds.bank.replace('!', ''), 'Prendre (' + s.town.bank[ds.bank] + ' en banque)', 'data-withdraw="' + esc(ds.bank) + '"'); return; }
