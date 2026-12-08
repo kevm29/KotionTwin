@@ -20,7 +20,9 @@ jouable seul dans le navigateur, avec 39 citoyens simulés.
 | `games/hordes/img/` | Icônes et fonds d'écran copiés depuis MyHordes (CC BY-NC-SA 4.0). |
 | `tools/hordes_data.py` | Génère `data.js` et `img/` depuis l'archive et le dépôt MyHordes. |
 | `src/hordes/sim.js` | Simulation sans interface pour équilibrer le moteur. |
-| `games/hordes/js/ia.js` | IA « stratège » des citoyens simulés (référence d'équilibrage, chargée par le simulateur seulement). |
+| `games/hordes/js/ia.js` | IA « stratège » des citoyens simulés (référence d'équilibrage ; dans le jeu, seulement pour les petites villes). |
+| `games/hordes/js/petiteville.js` | Petites villes de 3 à 10 habitants (préparation d'une ville de 3 à 5 joueurs) : toute l'économie mise à l'échelle. |
+| `src/hordes/petite-ville.js` | Mesure et réglage des petites villes par simulation (`mesure`, `leviers`, `regle`). |
 | `games/hordes/js/desert.js`, `js/desert-ui.js`, `desert.css` | Module du désert : camping, ruines explorables, héros, escorte, marqueurs (voir plus bas). |
 | `games/hordes/desert-data.js`, `tools/hordes_desert_data.py` | Données du module du désert (constantes, textes, contenu des ruines) et décors MyHordes des ruines. |
 | `games/hordes/js/attaque.js`, `attaque.css`, `swf/attack.swf` | Animation de l'attaque de minuit : film Flash d'origine joué par Ruffle avant la Gazette (voir plus bas, `tools/hordes_attack_swf.py`). |
@@ -219,6 +221,60 @@ ressources rapportées). L'ambiance de la ville pèse : une ville « touriste »
 motivée J19. Pour information, si les 40 citoyens étaient tous acharnés (effort 1,5, ce qui change la population et non
 l'intelligence) : 20,4 / 16,3 / 13,7. En Pandémonium, l'eau est souvent le second mur (expéditions trop dangereuses pour rapporter
 de quoi bâtir la Pompe). Réglages par mode dans `Hordes.iaParams` (variable `IA_PARAMS` du simulateur).
+
+### Petites villes : 3 à 5 joueurs (`js/petiteville.js`)
+
+Préparation d'une ville de 3 à 5 joueurs (avec ou sans un compagnon par joueur). `newGame({ habitants: n })` crée une ville de n habitants
+(vous compris) ; sur l'écran de départ, « Taille de la ville » propose 40, 5, 4 ou 3. Dans une petite ville jouée en solo, les autres
+habitants jouent avec l'IA stratège (de bons joueurs). Rien ne change pour une ville de 40.
+
+Avec les règles d'origine, une ville de 4 bien jouée meurt aux jours 5 / 4 / 3 (RNE / RE / Pandémonium), même avec la réduction d'attaque
+du code d'origine (`Map.getDiff` : attaque × max(0,6 ; 2 × joueurs / 40), donc × 0,6 sous 12 joueurs). Le module met à l'échelle,
+avec k = habitants / 40 (réglages dans `Hordes.petiteVille.params`) :
+
+| Levier | Réglage | Exemple à 4 habitants |
+| --- | --- | --- |
+| Attaque | × k × coefficient par taille et par mode (1,04 à 1,18) | ≈ × 0,12 |
+| PA des chantiers | × √k, au moins 3 PA | Muraille 30 → 9 PA |
+| Ressources des chantiers | × √k, arrondi au supérieur | Muraille 15 planches + 5 ferraille → 5 + 2 |
+| Puits | × 3k, au moins 10 rations | 135 → 40 rations |
+| Banque de départ | × √k | 8 planches → 3 |
+| Objets rares utiles aux chantiers (moins de 3 % des fouilles : tube, pièces, piles…) | fréquence × 5 | tube 1 % → 5 % |
+| Désert (joueur) | objets par case × 1,5, repousse × 1,5, sac + 1 place | 4 → 5 places |
+| Expéditions (habitants simulés) | rendement × 1,5 (équivalent du désert plus riche et du sac plus grand) | |
+| Maisons attaquées | plancher de 15 maisons (`HordeAttack`) remplacé par le nombre d'habitants | |
+| Tour de guet | estimation d'une ville pleine (sinon fourchette très large) | |
+| Remparts de fortune | ouverts au joueur : 3 PA = 1 défense définitive (onglet Chantiers) | |
+| Règles sociales | pas de chaos (10 survivants) ni de citoyens bloqués dans le désert (invention solo) | |
+
+Le coefficient d'attaque par taille est cherché par `node src/hordes/petite-ville.js regle 200` pour retrouver la durée moyenne d'une ville
+de 40 citoyens bien joués. Résultat au 08/12 (`mesure 300`, jour de votre mort, quartiles et meilleure partie) :
+
+| Habitants | Région non éloignée | Région éloignée | Pandémonium |
+| --- | --- | --- | --- |
+| 40 (référence) | 17,6 (16-20, max 24) | 14,1 (12-16, max 21) | 11,8 (10-13, max 17) |
+| 3 | 17,7 (16-19, max 29) | 14,1 (13-16, max 18) | 11,8 (10-13, max 16) |
+| 4 | 17,7 (15-19, max 29) | 13,9 (12-16, max 23) | 11,9 (10-13, max 19) |
+| 5 | 17,8 (15-20, max 28) | 14,0 (12-16, max 22) | 11,8 (10-14, max 17) |
+| 3 joueurs + 3 compagnons | 18,0 (15-21, max 29) | 14,0 (12-16, max 21) | 11,3 (10-13, max 16) |
+| 5 joueurs + 5 compagnons | 17,9 (15-21, max 29) | 13,9 (12-16, max 23) | 11,8 (10-14, max 17) |
+
+**Votre personnage sort dans le désert** (`expedition` dans `js/ia.js`), avec les vraies règles : ration d'eau et repas dans le sac,
+portes, déplacements (1 PA, 10 min), fouilles (2 h, case qui s'épuise), bâtiments, sac plein (on garde le plus utile), cases où les
+zombies sont plus nombreux traversées sans s'arrêter (risque de blessure), eau bue quand les PA sont épuisés, retour avant 20 h 30,
+soins (bandage, Paracétoïde, Infirmerie). Il voit les zombies des cases voisines. Réglages `meExpDays`, `meExpEvery`, `meExpMax`,
+`meDanger` de `Hordes.iaParams`. Une expédition rapporte en moyenne 1,9 objet (hors eau), quand un habitant simulé en rapporte 6 à 9 :
+sortir tous les jours fait tomber une ville de 4 à 14,2 / 12,0 / 10,9 jours (blessures non soignées faute de bandages, et PA perdus
+pour les chantiers). Le meilleur réglage est une expédition le premier jour, puis les chantiers ; c'est celui des résultats ci-dessus
+(sans expédition : 17,4 / 13,8 / 11,8).
+
+Compagnons (`COMPAGNONS=1`) : un habitant de plus par joueur, qui travaille à 70 % d'un joueur (`COMP_EFF`) ; l'attaque suit alors le nombre
+d'habitants, compagnons compris, sans autre réglage. `node src/hordes/petite-ville.js leviers 200` enlève chaque levier un par un.
+
+Limites : les autres habitants explorent de façon abstraite (nombre d'objets tiré au hasard), bien plus généreuse qu'une vraie
+expédition ; avec un rendement ramené à 0,4 (proche d'une vraie expédition), le réglage de l'attaque ne bouge que de 5 à 15 %.
+Une grande part de la défense d'une ville simulée, à 40 comme à 4, vient des remparts de fortune. Les coefficients sont à revoir
+après une vraie partie à plusieurs.
 
 ## Ce qui est simplifié ou inventé
 

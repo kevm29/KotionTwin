@@ -4,15 +4,19 @@
 // « stratege » : les 40 citoyens (vous compris) jouent avec l'IA de js/ia.js, la référence du maximum atteignable.
 // IA_PARAMS='{"base":{"expDays":4}}' remplace des réglages de l'IA (Hordes.iaParams).
 // Variables : TRACE=1 (détail de la 1re partie), SEED=base des graines, DETAIL=1 (une ligne par partie),
-//   VILLE=1 (on continue après votre mort : jour où tombe le dernier citoyen).
+//   VILLE=1 (on continue après votre mort : jour où tombe le dernier citoyen),
+//   HABITANTS=n (petite ville de n habitants, vous compris : js/petiteville.js), PV (réglages de la petite ville, JSON).
 global.window = global;
 const G = '../../games/hordes/';
 ['data.js', 'data-ville.js', 'js/engine.js', 'js/ville.js', 'js/modes.js', 'js/social.js', 'js/perso-textes.js', 'js/perso.js',
-  'desert-data.js', 'js/desert.js', 'js/chantiers.js', 'js/fiche.js', 'js/ia.js'].forEach(f => require(G + f));
+  'desert-data.js', 'js/desert.js', 'js/chantiers.js', 'js/fiche.js', 'js/petiteville.js', 'js/ia.js'].forEach(f => require(G + f));
 const H = window.Hordes;
 const N = +process.argv[2] || 20, strat = process.argv[3] || 'passif', arg = process.argv[4] || 'rne';
 const types = arg === 'tous' ? ['rne', 're', 'pande'] : [arg];
 const base = +process.env.SEED || 1000;
+// HABITANTS=4 : petite ville (js/petiteville.js) ; PV='{"base":{"attackMul":1.2}}' remplace ses réglages
+const HAB = +process.env.HABITANTS || 0;
+if (process.env.PV) { const o = JSON.parse(process.env.PV); Object.keys(o).forEach(k => { H.petiteVille.params[k] = Object.assign(H.petiteVille.params[k] || {}, o[k]); }); }
 if (process.env.IA_PARAMS) { const o = JSON.parse(process.env.IA_PARAMS); Object.keys(o).forEach(k => Object.assign(H.iaParams[k], o[k])); }
 
 function playDay(s) {
@@ -32,7 +36,7 @@ function playDay(s) {
 function run(type) {
   const res = [];
   for (let g = 0; g < N; g++) {
-    const s = H.newGame({ pseudo: 'Test', job: 'basic', seed: base + g, mode: type, ia: strat === 'stratege' ? 'stratege' : undefined });
+    const s = H.newGame({ pseudo: 'Test', job: 'basic', seed: base + g, mode: type, ia: strat === 'stratege' ? 'stratege' : undefined, habitants: HAB || undefined });
     let guard = 0, meDay = 0;
     while (guard++ < 80) {
       // VILLE=1 : après votre mort, la ville continue jusqu'au dernier citoyen (durée de vie de la ville)

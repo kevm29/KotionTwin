@@ -418,7 +418,7 @@
       } else elect(s, role, news);
     });
     // chaos : trop peu de survivants, les lois n'ont plus cours
-    if (!s.town.chaos && s.day - 1 > BEGIN_PERIOD && alivePeople(s) <= CHAOS_LIMIT && alivePeople(s) > 0) {
+    if (!s.town.chaos && s.day - 1 > BEGIN_PERIOD && alivePeople(s) <= H.reduce('chaosLimit', CHAOS_LIMIT, s) && alivePeople(s) > 0) {
       s.town.chaos = true;
       unbanAll(s);
       news.push(T('Chaos', null, 'La ville a sombré dans le *chaos* le plus total... Vu le faible nombre de survivants, *les lois n\'ont plus cours* en ville.'));

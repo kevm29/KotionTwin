@@ -191,8 +191,9 @@
     return h + ext('townBank', s);
   }
   function resHtml(b) {
-    if (!b.res.length) return '<span>aucune ressource</span>';
-    return b.res.map(function (r) {
+    var res = H.buildRes(s, b);
+    if (!res.length) return '<span>aucune ressource</span>';
+    return res.map(function (r) {
       var have = s.town.bank[r.key] || 0, started = s.town.progress[b.key] != null;
       return '<span class="' + (!started && have < r.n ? 'miss' : '') + '">' + icon(r.key) + ' ' + (started ? r.n : Math.min(have, r.n) + '/' + r.n) + ' ' + iname(r.key) + '</span>';
     }).join('');
