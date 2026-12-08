@@ -62,7 +62,7 @@
     b.className = 'banner' + (s && s.me.out ? ' out' : '') + (s && s.time >= 20 * 60 ? ' night' : '');
     if (!s) { $('townName').textContent = 'Hordes'; $('dayLine').textContent = 'Survivre dans le désert, une nuit après l\'autre'; $('stats').innerHTML = ''; return; }
     $('townName').textContent = s.townName;
-    $('dayLine').textContent = 'Jour ' + s.day + ' · ' + H.clock(s.time) + (s.me.out ? ' · Outre-Monde' : ' · En ville') + ' · attaque à minuit';
+    $('dayLine').textContent = dayLine();
     var me = s.me, st = [];
     st.push('<span class="pill"><img class="ic" src="img/icons/ap_small_fr.gif" alt="PA"><b>' + me.pa + '</b> / ' + H.maxPA(s) + '</span>');
     if (me.techPA) st.push('<span class="pill" title="Points de chantier du technicien">🔧 <b>' + me.techPA + '</b></span>');
@@ -79,6 +79,10 @@
     if (me.pa <= 0) stat('status_tired', 'Épuisé(e)', true);
     st.push(ext('pills', s));
     $('stats').innerHTML = st.join('');
+  }
+
+  function dayLine() {
+    return 'Jour ' + s.day + ' · ' + H.clock(s.time) + (s.me.out ? ' · Outre-Monde' : ' · En ville') + ' · attaque à minuit';
   }
 
   // ------------------------------------------------------------------ écran de départ
@@ -113,9 +117,63 @@
     return h;
   }
   function msgBox() {
-    if (!lastMsg) return '';
-    return '<div class="msgbox' + (lastMsg.ok ? '' : ' fail') + '">' + lastMsg.msg + '</div>';
+    var h = busyBox();
+    if (!lastMsg || !lastMsg.msg || (lastMsg.busy && !s.me.busy)) return h;
+    if (lastMsg.busy) return h; // le message « en cours » est déjà dans la barre d'attente
+    return h + '<div class="msgbox' + (lastMsg.ok ? '' : ' fail') + '">' + lastMsg.msg + '</div>';
   }
+
+  // ------------------------------------------------------------------ horloge en temps réel (moteur : Hordes.temps, réglage : js/horloge.js)
+  // Une action qui dure (fouille, pas, coups à la porte) met le joueur en attente : barre de progression jusqu'à la fin.
+  function busyLeft() {
+    var b = s.me.busy, left = b.until - s.time;
+    return 'Encore ' + H.duration(left) + (H.temps.reel ? ' (' + H.temps.reel(H.temps.realMs(s, left)) + ')' : '');
+  }
+  function busyPct() { var b = s.me.busy; return Math.min(100, Math.round(100 * (s.time - b.t0) / Math.max(1, b.until - b.t0))); }
+  function busyBox() {
+    if (!s || !s.me.busy) return '';
+    var b = s.me.busy;
+    return '<div class="msgbox busy"><p><strong>' + b.label + '</strong> <span id="busyLeft">' + busyLeft() + '</span></p>' +
+      '<div class="bar ok"><i id="busyBar" style="width:' + busyPct() + '%"></i></div>' +
+      (b.a === 'search' ? '<p class="small">La fouille continue pendant que vous buvez, mangez ou vous battez ici. Partir de la case l\'arrête.</p><p><button class="alt" data-act="cancel">Arrêter de fouiller</button></p>' : '') + '</div>';
+  }
+  // mise à jour légère entre deux rendus complets : heure du bandeau et barre d'attente
+  function clockLight() {
+    $('dayLine').textContent = dayLine();
+    if (s.me.busy && $('busyBar')) { $('busyBar').style.width = busyPct() + '%'; $('busyLeft').textContent = busyLeft(); }
+    var m = $('midnightLeft'); if (m) m.textContent = midnightLeft();
+  }
+  function midnightLeft() {
+    var left = H.DAY_END - s.time;
+    return H.duration(left) + (H.temps.reel ? ' de jeu, soit ' + H.temps.reel(H.temps.realMs(s, left)) + ' réelles' : '');
+  }
+  // pause : onglet caché, fenêtre ouverte (Gazette, confirmation...), animation de l'attaque
+  function clockPaused() { return document.hidden || !$('modal').hidden || !!document.querySelector('[data-attaque-fin]'); }
+  var rtLast = 0, rtAcc = 0, rtSaved = 0, rtPending = false;
+  setInterval(function () {
+    var now = Date.now(), dt = Math.min(1000, now - (rtLast || now)); // au plus 1 s d'un coup : un onglet endormi ne saute pas des heures
+    rtLast = now;
+    if (!s || s.over || !H.temps.realtime(s) || clockPaused()) return;
+    rtAcc += dt / H.temps.msPerMinute(s);
+    var n = Math.floor(rtAcc);
+    if (n < 1) return;
+    rtAcc -= n;
+    var r = H.act(s, 'tick', n);
+    if (!r.ok) return;
+    // un simple changement d'heure attend que le joueur ait fini de taper ou de choisir dans un menu
+    var occupied = !$('menu').hidden || (document.activeElement && document.activeElement.closest && document.activeElement.closest('input, textarea, select'));
+    if (r.refresh && !r.done && !r.night && !r.nightResult && occupied) { rtPending = true; clockLight(); return; }
+    if (rtPending && !occupied) { rtPending = false; r.refresh = true; }
+    if (r.night || r.nightResult || r.refresh) {
+      if (r.done || r.night) { lastMsg = r.msg ? r : lastMsg; if (r.done && !r.ok) toast(r.msg, true); }
+      save(); rtSaved = now; render();
+      if (r.night || r.nightResult) afterNight(showGazette);
+      return;
+    }
+    clockLight();
+    if (now - rtSaved > 5000) { save(); rtSaved = now; }
+  }, 100);
+  document.addEventListener('visibilitychange', function () { if (document.hidden) save(); });
 
   // ------------------------------------------------------------------ ville
   function renderTown() {
@@ -157,8 +215,9 @@
         '<button data-act="watch">' + (s.me.watch ? 'Ne plus veiller' : 'Veiller cette nuit') + '</button></div>';
     } else h += '<div class="box"><h2>Veilles</h2><p class="small">Construisez le <strong>Chemin de ronde</strong> (après la Muraille) pour pouvoir veiller sur les remparts la nuit avec vos armes.</p></div>';
     h += ext('townMain', s);
-    h += '<div class="box"><h2>Fin de journée</h2><p>Il est ' + H.clock(s.time) + '. Quand vous avez fini vos actions, attendez minuit : les autres citoyens ' +
-      'rentrent, travaillent aux chantiers, puis la horde attaque.</p><div class="row"><button class="danger big" data-end>Attendre minuit</button>' +
+    h += '<div class="box"><h2>Fin de journée</h2><p>Il est ' + H.clock(s.time) + '. ' +
+      (H.temps.realtime(s) ? 'Le temps passe tout seul : minuit sonne dans <strong id="midnightLeft">' + midnightLeft() + '</strong>. Si vous avez fini, inutile d\'attendre : ' : 'Quand vous avez fini vos actions, attendez minuit : ') +
+      'les autres citoyens rentrent, travaillent aux chantiers, puis la horde attaque.</p><div class="row"><button class="danger big" data-end>Attendre minuit</button>' +
       '<button class="alt" data-abandon>Abandonner cette ville</button></div></div>';
     return h;
   }
@@ -333,11 +392,12 @@
     }).join('') + '</ul>';
     return h + '</div>';
   }
+  function tlabel(m) { return H.temps.label ? H.temps.label(s, m) : H.duration(m); }
   function renderOutside() {
     var me = s.me, z = H.curZone(s), city = H.isCity(s, z);
     var h = msgBox() + '<div class="box"><h2>Carte de l\'Outre-Monde</h2>' + mapGrid(true) +
       '<div class="pad"><span></span><button data-move="0,-1" aria-label="Nord">▲</button><span></span><button data-move="-1,0" aria-label="Ouest">◀</button>' +
-      '<span class="small" style="text-align:center;align-self:center">1 PA</span><button data-move="1,0" aria-label="Est">▶</button><span></span><button data-move="0,1" aria-label="Sud">▼</button><span></span></div></div>';
+      '<span class="small" style="text-align:center;align-self:center">1 PA<br>' + tlabel(H.temps.MOVE_TIME) + '</span><button data-move="1,0" aria-label="Est">▶</button><span></span><button data-move="0,1" aria-label="Sud">▼</button><span></span></div></div>';
     // la zone
     var dist = Math.abs(me.x - s.map.cx) + Math.abs(me.y - s.map.cy);
     h += '<div class="box"><h2>' + (city ? 'Aux portes de la ville' : 'Zone ' + (me.x - s.map.cx) + ' / ' + (s.map.cy - me.y) + ' — ' + dist + ' PA de la ville') + '</h2>';
@@ -346,7 +406,7 @@
         '<p>Les portes sont <strong>fermées</strong> ! Si personne ne vous ouvre ' + (s.town.built.doorLock ? 'avant 23h40 (le Portail les bloque ensuite)' : 'avant minuit') + ', vous resterez coincé(e) dehors.' + '</p>' +
         (H._.doorLocked(s) ? '<button class="big" data-act="knockHard">Taper plus fort (2 PA)</button>' +
           '<p class="small">Des citoyens forceront le Portail pour vous ouvrir. Une fois rentré(e), il faudra <strong>refermer les portes (1 PA)</strong>, sinon la défense de la ville sera nulle cette nuit.</p>' :
-          '<button class="big" data-act="knock">Frapper aux portes (10 min)</button>') + portalWarn(s);
+          '<button class="big" data-act="knock">Frapper aux portes (' + tlabel(H.temps.KNOCK_TIME) + ')</button>') + portalWarn(s);
     } else {
       var ctl = H.control(s), lost = H.zoneLost(s), out = H.outnumbered(s);
       if (z.b != null) {
@@ -355,10 +415,11 @@
           (z.dig ? '<p><img class="ic" src="img/icons/buried.gif" alt=""> Enseveli : encore <strong>' + z.dig + '</strong> tas de sable à déblayer.</p>' : '') + '</div></div>';
       }
       h += '<p><strong>' + (z.z ? z.z + ' zombie' + (z.z > 1 ? 's' : '') : 'Aucun zombie') + '</strong> dans la zone. Votre contrôle : <span class="ctrl ' + (out ? 'bad' : 'good') + '">' + ctl + '</span>' +
-        (out ? (lost ? ' — <strong>les zombies contrôlent la zone !</strong>' : ' — ils sont plus nombreux : partez vite ou faites le ménage.') : '') + '</p>';
+        (out ? (lost ? ' — <strong>les zombies contrôlent la zone !</strong>' : ' — ils sont plus nombreux : partez vite ou faites le ménage' +
+          (H._.graceActive(s) ? ' (le temps d\'<strong>une seule action</strong>)' : '') + '.') : '') + '</p>';
       if (z.z) { h += '<div class="zombies">'; for (var i = 0; i < Math.min(z.z, 60); i++) h += '<span></span>'; h += '</div>'; }
       h += '<div class="row">' +
-        '<button data-act="search"' + (out ? ' disabled' : '') + '>Fouiller la zone (' + (me.job === 'collec' ? '1 h 30' : '2 h') + ')</button>' +
+        '<button data-act="search"' + (out ? ' disabled' : '') + '>Fouiller la zone (' + tlabel(H.temps.searchTime(s)) + ')</button>' +
         (z.b != null && !z.dig ? '<button data-act="explore"' + (out ? ' disabled' : '') + '>Fouiller le bâtiment</button>' : '') +
         (z.b != null && z.dig ? '<button data-act="dig">Déblayer (1 PA)</button>' : '') +
         (z.z ? '<button data-act="wrestle">Se battre à mains nues (1 PA)</button>' : '') +
@@ -368,7 +429,8 @@
     }
     h += '</div>';
     h += ext('outside', s);
-    if (me.out) h += '<div class="box"><h2>Fin de journée</h2><p class="small">Si vous restez dehors à minuit, vous mourrez.</p><button class="danger" data-end>Attendre minuit ici</button></div>';
+    if (me.out) h += '<div class="box"><h2>Fin de journée</h2><p class="small">Si vous restez dehors à minuit, vous mourrez.' +
+      (H.temps.realtime(s) ? ' Minuit dans <strong id="midnightLeft">' + midnightLeft() + '</strong>.' : '') + '</p><button class="danger" data-end>Attendre minuit ici</button></div>';
     return h;
   }
 
@@ -508,7 +570,7 @@
     if ((H.ui.keys || []).some(function (f) { return f(s, e, run); })) { e.preventDefault(); return; }
     if (!s.me.out) return;
     var k = { ArrowUp: [0, -1], ArrowDown: [0, 1], ArrowLeft: [-1, 0], ArrowRight: [1, 0] }[e.key];
-    if (k) { e.preventDefault(); run('move', k[0], k[1]); }
+    if (k) { e.preventDefault(); if (!s.me.busy || s.me.busy.a === 'search') run('move', k[0], k[1]); } // en chemin : on ignore les touches ; un pas arrête une fouille
   });
 
   var saved = load();
