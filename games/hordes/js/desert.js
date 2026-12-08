@@ -704,7 +704,7 @@
         c.z = (c.z || 0) + sp; count -= sp;
       }
     });
-    spawnStranded(s, news);
+    if (H.reduce('strandedCitizens', true, s)) spawnStranded(s, news);
   });
 
   H.desert = {

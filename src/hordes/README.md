@@ -20,6 +20,9 @@ jouable seul dans le navigateur, avec 39 citoyens simulés.
 | `games/hordes/img/` | Icônes et fonds d'écran copiés depuis MyHordes (CC BY-NC-SA 4.0). |
 | `tools/hordes_data.py` | Génère `data.js` et `img/` depuis l'archive et le dépôt MyHordes. |
 | `src/hordes/sim.js` | Simulation sans interface pour équilibrer le moteur. |
+| `games/hordes/js/ia.js` | IA « stratège » des citoyens simulés (référence d'équilibrage ; dans le jeu, seulement pour les petites villes). |
+| `games/hordes/js/petiteville.js` | Petites villes de 3 à 10 habitants (préparation d'une ville de 3 à 5 joueurs) : toute l'économie mise à l'échelle. |
+| `src/hordes/petite-ville.js` | Mesure et réglage des petites villes par simulation (`mesure`, `leviers`, `regle`). |
 | `games/hordes/js/desert.js`, `js/desert-ui.js`, `desert.css` | Module du désert : camping, ruines explorables, héros, escorte, marqueurs (voir plus bas). |
 | `games/hordes/desert-data.js`, `tools/hordes_desert_data.py` | Données du module du désert (constantes, textes, contenu des ruines) et décors MyHordes des ruines. |
 | `games/hordes/js/attaque.js`, `attaque.css`, `swf/attack.swf` | Animation de l'attaque de minuit : film Flash d'origine joué par Ruffle avant la Gazette (voir plus bas, `tools/hordes_attack_swf.py`). |
@@ -202,6 +205,101 @@ Choisis sur l'écran de départ, comme les trois sortes de villes de Hordes (`Ma
 `node src/hordes/sim.js 100 actif tous` simule 100 parties par mode avec tous les modules (sans l'interface) et donne la moyenne,
 l'écart-type, les quartiles et la répartition des jours de mort. Au 07/12 : RNE 12,7 jours (J9 à J16), RE 10,8 (J8 à J14),
 Pandémonium 8,7 (J6 à J11) ; avant le réglage : 9,7 / 9,8 / 9,8, toujours entre J8 et J12.
+
+### IA « stratège » : jusqu'où peut aller une ville de 40 citoyens bien joués (`js/ia.js`)
+
+Référence d'équilibrage avant le multijoueur. `node src/hordes/sim.js 200 stratege tous` fait jouer les 40 citoyens (vous compris)
+par une IA. **Les règles ne changent pas** : effort de chaque citoyen (profil et ambiance de la ville), rendement et risque des
+expéditions, PA mis dans les chantiers, attaque, maisons et veilles restent ceux du moteur. Seules les décisions sont remplacées,
+par des crochets de `simulateCitizens` (`Hordes.AI[s.ia]` : `plan`, `drink`, `building`, `watch`, `spare`, `dayStart`) actifs
+seulement si la partie est lancée avec `newGame({ ia: 'stratege' })`. Sans cela, le jeu et `actif` gardent le comportement d'origine.
+
+- **Expéditions** : beaucoup de monde les premiers jours (quand le risque de mort est faible), fouineurs, éclaireurs et citoyens les plus
+  motivés d'abord, puis seulement sous un seuil de risque. Une mort coûte cher : un citoyen de moins, un zombie de plus, et une âme
+  qui finit torturée (+4 % d'attaque chacune) s'il y a un chaman.
+- **Chantiers** : la défense réellement gagnée est mesurée avec `cityDefense` (évolutions, Fixations, Supports, Quartiers circulaires
+  compris), plus la valeur des chantiers utiles (Atelier, Tour, Chemin de ronde, eau, enfants débloqués), divisée par le coût en PA
+  et en ressources pondérées par leur rareté. Un chantier qui défend moins que des remparts de fortune pour les mêmes PA est écarté.
+  Défenses temporaires seulement quand l'estimation de la tour dépasse la défense.
+- **Eau** : réserve comptée en jours ; chantiers d'eau et évolution de la Pompe en tête quand elle ne tiendra pas, et rationnement
+  (un jour sur deux pour ceux qui restent en ville : on meurt au 3e jour sans boire, la soif ne gêne que les expéditions).
+- **Atelier** : boîtes ouvertes (avec l'outil requis présent en banque), paquets de ressources déballés, béton coulé (1 ration),
+  ferraille abîmée et caisses de matériel transformées (3 PA) quand la ville manque du résultat.
+- **Veilles** : seulement quand le haut de la fourchette de la tour (âmes torturées comprises) dépasse la défense ; veilleurs choisis
+  pour leur défense et leur faible risque, jusqu'à couvrir deux fois le débordement estimé. L'IA ne lit jamais l'attaque réelle.
+- **Votes d'évolution** : toute la ville vote pour la même, la plus utile en défense ou la Pompe si l'eau manque. Aucun vol à la banque.
+- **Vous** (`Hordes.ia.playMe`) : eau, maison (un verre d'alcool pour les niveaux à 7 PA), objets de maison de la banque, objets de défense
+  dans le coffre et armes dans le sac pour la nuit, puis le chantier choisi par l'IA.
+
+Résultats au 07/12 (200 parties par mode, graines 1000 à 1199) : jour de votre mort, et entre parenthèses jour où tombe le dernier
+citoyen (`VILLE=1`).
+
+| Mode | Citoyens d'origine (`actif`) | IA stratège : moyenne | médiane | meilleure partie |
+| --- | --- | --- | --- | --- |
+| Région non éloignée | 12,7 (13,5) | **17,6** (17,8) | 18 | J25 |
+| Région éloignée | 10,8 (11,6) | **14,1** (14,6) | 14 | J21 |
+| Pandémonium | 8,7 (9,4) | **11,8** (12,6) | 12 | J17 |
+
+Ce qui arrête la ville, même bien jouée : vers J15-J20 l'attaque grandit de 400 à 1 000 zombies par jour, alors que 40 citoyens
+ne produisent qu'environ 350 PA par jour (soit 120 de défense en remparts de fortune, 350 au mieux en chantiers, limités par les
+ressources rapportées). L'ambiance de la ville pèse : une ville « touriste » tient environ J15 en Région non éloignée, une ville
+motivée J19. Pour information, si les 40 citoyens étaient tous acharnés (effort 1,5, ce qui change la population et non
+l'intelligence) : 20,4 / 16,3 / 13,7. En Pandémonium, l'eau est souvent le second mur (expéditions trop dangereuses pour rapporter
+de quoi bâtir la Pompe). Réglages par mode dans `Hordes.iaParams` (variable `IA_PARAMS` du simulateur).
+
+### Petites villes : 3 à 5 joueurs (`js/petiteville.js`)
+
+Préparation d'une ville de 3 à 5 joueurs (avec ou sans un compagnon par joueur). `newGame({ habitants: n })` crée une ville de n habitants
+(vous compris) ; sur l'écran de départ, « Taille de la ville » propose 40, 5, 4 ou 3. Dans une petite ville jouée en solo, les autres
+habitants jouent avec l'IA stratège (de bons joueurs). Rien ne change pour une ville de 40.
+
+Avec les règles d'origine, une ville de 4 bien jouée meurt aux jours 5 / 4 / 3 (RNE / RE / Pandémonium), même avec la réduction d'attaque
+du code d'origine (`Map.getDiff` : attaque × max(0,6 ; 2 × joueurs / 40), donc × 0,6 sous 12 joueurs). Le module met à l'échelle,
+avec k = habitants / 40 (réglages dans `Hordes.petiteVille.params`) :
+
+| Levier | Réglage | Exemple à 4 habitants |
+| --- | --- | --- |
+| Attaque | × k × coefficient par taille et par mode (1,04 à 1,18) | ≈ × 0,12 |
+| PA des chantiers | × √k, au moins 3 PA | Muraille 30 → 9 PA |
+| Ressources des chantiers | × √k, arrondi au supérieur | Muraille 15 planches + 5 ferraille → 5 + 2 |
+| Puits | × 3k, au moins 10 rations | 135 → 40 rations |
+| Banque de départ | × √k | 8 planches → 3 |
+| Objets rares utiles aux chantiers (moins de 3 % des fouilles : tube, pièces, piles…) | fréquence × 5 | tube 1 % → 5 % |
+| Désert (joueur) | objets par case × 1,5, repousse × 1,5, sac + 1 place | 4 → 5 places |
+| Expéditions (habitants simulés) | rendement × 1,5 (équivalent du désert plus riche et du sac plus grand) | |
+| Maisons attaquées | plancher de 15 maisons (`HordeAttack`) remplacé par le nombre d'habitants | |
+| Tour de guet | estimation d'une ville pleine (sinon fourchette très large) | |
+| Remparts de fortune | ouverts au joueur : 3 PA = 1 défense définitive (onglet Chantiers) | |
+| Règles sociales | pas de chaos (10 survivants) ni de citoyens bloqués dans le désert (invention solo) | |
+
+Le coefficient d'attaque par taille est cherché par `node src/hordes/petite-ville.js regle 200` pour retrouver la durée moyenne d'une ville
+de 40 citoyens bien joués. Résultat au 08/12 (`mesure 300`, jour de votre mort, quartiles et meilleure partie) :
+
+| Habitants | Région non éloignée | Région éloignée | Pandémonium |
+| --- | --- | --- | --- |
+| 40 (référence) | 17,6 (16-20, max 24) | 14,1 (12-16, max 21) | 11,8 (10-13, max 17) |
+| 3 | 17,7 (16-19, max 29) | 14,1 (13-16, max 18) | 11,8 (10-13, max 16) |
+| 4 | 17,7 (15-19, max 29) | 13,9 (12-16, max 23) | 11,9 (10-13, max 19) |
+| 5 | 17,8 (15-20, max 28) | 14,0 (12-16, max 22) | 11,8 (10-14, max 17) |
+| 3 joueurs + 3 compagnons | 18,0 (15-21, max 29) | 14,0 (12-16, max 21) | 11,3 (10-13, max 16) |
+| 5 joueurs + 5 compagnons | 17,9 (15-21, max 29) | 13,9 (12-16, max 23) | 11,8 (10-14, max 17) |
+
+**Votre personnage sort dans le désert** (`expedition` dans `js/ia.js`), avec les vraies règles : ration d'eau et repas dans le sac,
+portes, déplacements (1 PA, 10 min), fouilles (2 h, case qui s'épuise), bâtiments, sac plein (on garde le plus utile), cases où les
+zombies sont plus nombreux traversées sans s'arrêter (risque de blessure), eau bue quand les PA sont épuisés, retour avant 20 h 30,
+soins (bandage, Paracétoïde, Infirmerie). Il voit les zombies des cases voisines. Réglages `meExpDays`, `meExpEvery`, `meExpMax`,
+`meDanger` de `Hordes.iaParams`. Une expédition rapporte en moyenne 1,9 objet (hors eau), quand un habitant simulé en rapporte 6 à 9 :
+sortir tous les jours fait tomber une ville de 4 à 14,2 / 12,0 / 10,9 jours (blessures non soignées faute de bandages, et PA perdus
+pour les chantiers). Le meilleur réglage est une expédition le premier jour, puis les chantiers ; c'est celui des résultats ci-dessus
+(sans expédition : 17,4 / 13,8 / 11,8).
+
+Compagnons (`COMPAGNONS=1`) : un habitant de plus par joueur, qui travaille à 70 % d'un joueur (`COMP_EFF`) ; l'attaque suit alors le nombre
+d'habitants, compagnons compris, sans autre réglage. `node src/hordes/petite-ville.js leviers 200` enlève chaque levier un par un.
+
+Limites : les autres habitants explorent de façon abstraite (nombre d'objets tiré au hasard), bien plus généreuse qu'une vraie
+expédition ; avec un rendement ramené à 0,4 (proche d'une vraie expédition), le réglage de l'attaque ne bouge que de 5 à 15 %.
+Une grande part de la défense d'une ville simulée, à 40 comme à 4, vient des remparts de fortune. Les coefficients sont à revoir
+après une vraie partie à plusieurs.
 
 ## Ce qui est simplifié ou inventé
 
