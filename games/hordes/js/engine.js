@@ -292,6 +292,7 @@
     var seed = opts.seed != null ? opts.seed | 0 : (Date.now() ^ (Math.random() * 1e9)) | 0;
     var s = { v: 1, seed: seed, rng: seed, day: 1, time: DAY_START, over: false, log: [], news: [] };
     if (opts.mode) s.mode = String(opts.mode); // mode de jeu (js/modes.js), lu dès la génération de la carte
+    if (opts.ia) s.ia = String(opts.ia); // stratégie des citoyens simulés (js/ia.js)
     var pre = D.names.cityPrefixes || ['Plaine'], suf = D.names.citySuffixes || ['des Hordes'];
     s.townName = pick(s, pre) + ' ' + pick(s, suf);
     generateMap(s);
@@ -358,6 +359,7 @@
 
   // ------------------------------------------------------------------ actions
   var A = {};
+  var AI = {}; // stratégies des citoyens simulés (js/ia.js), choisies par s.ia
 
   // --- en ville
   A.takeWater = function (s) {
@@ -941,17 +943,24 @@
     // réglages du type de ville (js/modes.js) : rendement des fouilles, risque dehors, PA mis dans les chantiers
     var sim = reduce('simCitizens', { yield: 1, risk: 1, pa: 1, fortPA: 3 }, s);
     var mood = s.town.zeal * (0.85 + rnd(s, 31) / 100);
+    // stratégie des citoyens (js/ia.js) : une IA peut remplacer leurs décisions (rôle du jour, chantiers, veilles,
+    // PA restants). Les règles (effort, rendement, risque, PA) ne changent pas. Sans IA, comportement d'origine.
+    var ai = s.ia && AI[s.ia] ? AI[s.ia] : null;
+    if (ai && ai.dayStart) ai.dayStart(s, alive, mood);
     shuffle(s, alive.slice()).forEach(function (c) {
       var eff = Math.min(2.5, (c.zeal == null ? 1 : c.zeal) * mood);
       var r = rnd(s, 100);
       var explorer = c.job === 'collec' || c.job === 'eclair' ? r < 75 : r < 40;
       // eau : une ration par jour au puits, sinon dans la banque (les explorateurs boivent parfois ce qu'ils trouvent)
       if (rnd(s, 100) < (explorer ? 50 : 30)) c.thirst = 0;
+      else if (ai && ai.drink && !ai.drink(s, c)) c.thirst++; // rationnement décidé par l'IA
       else if (s.town.water > 0) { s.town.water--; c.thirst = 0; }
       else if (bankTake(s, 'water')) c.thirst = 0;
       else c.thirst++;
       if (s.town.door !== 'open' && s.day > 1) explorer = explorer && rnd(s, 3) > 0;
       if (typeof c.away === 'boolean') explorer = c.away; // module social : mêmes explorateurs que ceux affichés « dehors »
+      var plan = ai && ai.plan ? ai.plan(s, c, explorer) : null; // 'explore' | 'build' | 'home'
+      if (plan) explorer = plan === 'explore';
       if (explorer) {
         var risk = (2 + s.day * 1.3 + (c.job === 'eclair' ? -3 : 0) + (c.thirst ? 6 : 0)) * sim.risk;
         if (rnd(s, 1000) < risk * 10) { c.alive = false; c.cause = 'Disparu(e) dans l\'Outre-Monde'; c.day = s.day; c.zombie = true; outDeaths.push(c); return; }
@@ -969,7 +978,7 @@
           bankAdd(s, k); found[k] = (found[k] || 0) + 1;
         }
         if (rnd(s, 100) < 30) { bankAdd(s, 'water'); found.water = (found.water || 0) + 1; }
-      } else if (r < 85 || c.home >= 4) {
+      } else if (plan ? plan === 'build' || c.home >= D.home.length - 1 : r < 85 || c.home >= 4) {
         builders++; pa += Math.round((6 + rnd(s, 7) + (c.job === 'tech' ? 3 : 0)) * Math.min(2, eff) * sim.pa);
       } else if (c.home < D.home.length - 1) {
         var nx = D.home[c.home + 1], okr = nx.req.every(function (q) { return (s.town.bank[q.key] || 0) >= q.n; });
@@ -988,7 +997,7 @@
     pa = reduce('citizensPA', pa, s, news); // réparations avant les chantiers (js/modes.js)
     var guard = 0;
     while (pa > 0 && guard++ < 20) {
-      var b = bestBuilding(s);
+      var b = ai && ai.building ? ai.building(s, pa) : bestBuilding(s);
       if (!b) break;
       if (s.town.progress[b.key] == null) {
         // à l'atelier, les citoyens transforment planches et ferraille pour lancer le chantier visé
@@ -1006,10 +1015,13 @@
     }
     // PA restants (plus rien à construire faute de plans ou de matériaux) : les citoyens renforcent les remparts avec ce
     // qui traîne (ajout solo). Sans cela, l'effort d'une ville n'avait presque aucun effet une fois ses chantiers finis.
+    if (pa > 0 && ai && ai.spare) pa = ai.spare(s, pa, news);
     if (pa > 0) {
       s.town.fort = (s.town.fort || 0) + pa / (sim.fortPA || 3);
       news.push('Faute de chantier à leur portée, les citoyens ont renforcé les remparts avec ce qui traînait.');
     }
+    // veilleurs choisis par l'IA une fois les chantiers du jour connus
+    if (s.town.built.roundPath && ai && ai.watch) ai.watch(s, s.citizens.filter(function (c) { return c.alive; }));
     var fk = Object.keys(found);
     if (fk.length) {
       fk.sort(function (a, b) { return found[b] - found[a]; });
@@ -1195,11 +1207,12 @@
     control: control, zoneLost: zoneLost, outnumbered: outnumbered, bagCapacity: bagCapacity, chestCapacity: chestCapacity,
     maxPA: maxPA, hasType: hasType, guardInfo: guardInfo, guardWeapons: guardWeapons, guardWeaponDef: guardWeaponDef, G: G, repOf: repOf, livingInTown: livingInTown, camouflaged: camouflaged,
     JOBS: JOBS, DAY_START: DAY_START, DAY_END: DAY_END,
-    A: A, on: on, fire: fire, emit: fire, reduce: reduce, onUI: onUI, ui: UI, buildCost: buildCost,
+    A: A, AI: AI, on: on, fire: fire, emit: fire, reduce: reduce, onUI: onUI, ui: UI, buildCost: buildCost,
     _: { rnd: rnd, pick: pick, weighted: weighted, shuffle: shuffle, randomSpread: randomSpread, addLog: addLog, giveItem: giveItem,
       canCarry: canCarry, bankAdd: bankAdd, bankTake: bankTake, findMine: findMine, ok: ok, no: no, needPA: needPA, spendPA: spendPA,
       advance: advance, iname: iname, zz: zz, killMe: killMe, zoneLevel: zoneLevel, isBuilding: isBuilding, guardInfo: guardInfo,
       doorLocked: doorLocked, homeDeadline: homeDeadline, MOVE_TIME: MOVE_TIME, GRACE: GRACE, killZombies: killZombies, curZone: curZone, zone: zone, isCity: isCity,
-      hasType: hasType, repOf: repOf, T: T, maxPA: maxPA, homeDef: homeDef, seeded: seeded, esc: esc } 
+      hasType: hasType, repOf: repOf, T: T, maxPA: maxPA, homeDef: homeDef, seeded: seeded, esc: esc,
+      bestBuilding: bestBuilding, startBuilding: startBuilding, finishBuilding: finishBuilding, WATER_BUILD: WATER_BUILD } 
   };
 })(typeof window !== 'undefined' ? window : globalThis);

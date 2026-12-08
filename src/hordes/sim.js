@@ -1,17 +1,22 @@
 // Simulation sans interface, avec tous les modules du jeu (mêmes fichiers que games/hordes/index.html, sauf l'interface).
-//   node src/hordes/sim.js [parties] [stratégie passif|actif] [mode rne|re|pande|tous]
+//   node src/hordes/sim.js [parties] [stratégie passif|actif|stratege] [mode rne|re|pande|tous]
 // Exemple d'équilibrage : node src/hordes/sim.js 60 actif tous
-// Variables : TRACE=1 (détail de la 1re partie), SEED=base des graines, DETAIL=1 (une ligne par partie).
+// « stratege » : les 40 citoyens (vous compris) jouent avec l'IA de js/ia.js, la référence du maximum atteignable.
+// IA_PARAMS='{"base":{"expDays":4}}' remplace des réglages de l'IA (Hordes.iaParams).
+// Variables : TRACE=1 (détail de la 1re partie), SEED=base des graines, DETAIL=1 (une ligne par partie),
+//   VILLE=1 (on continue après votre mort : jour où tombe le dernier citoyen).
 global.window = global;
 const G = '../../games/hordes/';
 ['data.js', 'data-ville.js', 'js/engine.js', 'js/ville.js', 'js/modes.js', 'js/social.js', 'js/perso-textes.js', 'js/perso.js',
-  'desert-data.js', 'js/desert.js', 'js/fiche.js'].forEach(f => require(G + f));
+  'desert-data.js', 'js/desert.js', 'js/chantiers.js', 'js/fiche.js', 'js/ia.js'].forEach(f => require(G + f));
 const H = window.Hordes;
 const N = +process.argv[2] || 20, strat = process.argv[3] || 'passif', arg = process.argv[4] || 'rne';
 const types = arg === 'tous' ? ['rne', 're', 'pande'] : [arg];
 const base = +process.env.SEED || 1000;
+if (process.env.IA_PARAMS) { const o = JSON.parse(process.env.IA_PARAMS); Object.keys(o).forEach(k => Object.assign(H.iaParams[k], o[k])); }
 
 function playDay(s) {
+  if (strat === 'stratege') return H.ia.playMe(s);
   if (strat !== 'actif') return;
   H.act(s, 'takeWater');
   const w = s.me.bag.findIndex(i => i.k === 'water'); if (w >= 0) H.act(s, 'use', 'bag', w);
@@ -27,14 +32,17 @@ function playDay(s) {
 function run(type) {
   const res = [];
   for (let g = 0; g < N; g++) {
-    const s = H.newGame({ pseudo: 'Test', job: 'basic', seed: base + g, mode: type });
-    let guard = 0;
-    while (!s.over && guard++ < 60) {
-      playDay(s);
+    const s = H.newGame({ pseudo: 'Test', job: 'basic', seed: base + g, mode: type, ia: strat === 'stratege' ? 'stratege' : undefined });
+    let guard = 0, meDay = 0;
+    while (guard++ < 80) {
+      // VILLE=1 : après votre mort, la ville continue jusqu'au dernier citoyen (durée de vie de la ville)
+      if (s.over || !s.me.alive) { if (!meDay) meDay = s.day; if (!process.env.VILLE || !s.citizens.some(c => c.alive)) break; s.over = false; }
+      if (s.me.alive) playDay(s);
       H.act(s, 'endDay');
-      if (process.env.TRACE && g === 0) { const n = s.news[s.news.length - 1]; console.log(type, 'J' + s.day, 'eau', s.town.water, 'att', n.zombies, 'def', n.def, 'morts', n.deads.length, 'vivants', s.citizens.filter(c => c.alive).length, 'chantiers', Object.keys(s.town.built).length); }
+      if (process.env.TRACE && g === 0) { const n = s.news[s.news.length - 1]; console.log(type, 'J' + s.day, 'eau', s.town.water, 'banque', s.town.bank.water || 0, 'bois', s.town.bank.wood || 0, 'métal', s.town.bank.metal || 0, 'fort', Math.floor(s.town.fort || 0), 'maison', s.me.home, 'att', n.zombies, 'def', n.def, 'morts', n.deads.length, 'vivants', s.citizens.filter(c => c.alive).length, 'chantiers', Object.keys(s.town.built).length, process.env.TRACE === '2' ? Object.keys(s.town.built).join(',') : ''); }
     }
     const last = s.news[s.news.length - 1] || {};
+    if (process.env.VILLE) { res.push({ day: s.day, cause: 'ville tombée (vous : J' + (meDay || s.day) + ')' }); continue; }
     res.push({ day: s.day, cause: s.me.cause, alive: s.citizens.filter(c => c.alive).length, built: Object.keys(s.town.built).length, water: s.town.water, z: last.zombies, def: last.def });
   }
   if (process.env.DETAIL) console.log(res.map(r => `J${r.day} survivants:${r.alive} chantiers:${r.built} eau:${r.water} att:${r.z}/def:${r.def} — ${r.cause}`).join('\n'));
