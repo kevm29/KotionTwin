@@ -60,7 +60,8 @@ if (cmd === 'leviers') {
     'plancher de 15 maisons': { housesFloor: 15 },
     'tour de guet selon les habitants': { watchFull: false },
     'citoyens bloqués dans le désert': { stranded: true },
-    'pas de remparts de fortune': { fort: false }
+    'pas de remparts de fortune': { fort: false },
+    'désert d\'origine (objets par case, repousse, sac)': { drop: 1, regen: 1, bag: 0 }
   };
   console.log('levier enlevé'.padEnd(42) + TAILLES.map(h => MODES.map(m => (h + ' ' + m).padEnd(8)).join('')).join(''));
   const line = (label, o) => {

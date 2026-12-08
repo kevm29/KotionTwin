@@ -49,9 +49,9 @@
   // réglages par taille (par-dessus base puis le mode) : P.size[n] = { all: {...}, rne: {...}, re: {...}, pande: {...} }.
   // attackMul trouvé par « node src/hordes/petite-ville.js regle 200 » : même durée moyenne qu'une ville de 40 (17,6 / 14,1 / 11,8 jours).
   P.size = {
-    3: { rne: { attackMul: 1.02 }, re: { attackMul: 1.09 }, pande: { attackMul: 1.04 } },
-    4: { rne: { attackMul: 1.13 }, re: { attackMul: 1.13 }, pande: { attackMul: 1.09 } },
-    5: { rne: { attackMul: 1.16 }, re: { attackMul: 1.1 }, pande: { attackMul: 1.07 } }
+    3: { rne: { attackMul: 1.04 }, re: { attackMul: 1.09 }, pande: { attackMul: 1.05 } },
+    4: { rne: { attackMul: 1.16 }, re: { attackMul: 1.18 }, pande: { attackMul: 1.08 } },
+    5: { rne: { attackMul: 1.18 }, re: { attackMul: 1.11 }, pande: { attackMul: 1.06 } }
   };
   H.petiteVille = { params: P, prm: prm, active: active, k: k };
 

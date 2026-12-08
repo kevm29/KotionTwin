@@ -234,7 +234,7 @@ avec k = habitants / 40 (réglages dans `Hordes.petiteVille.params`) :
 
 | Levier | Réglage | Exemple à 4 habitants |
 | --- | --- | --- |
-| Attaque | × k × coefficient par taille et par mode (1,02 à 1,16) | ≈ × 0,11 |
+| Attaque | × k × coefficient par taille et par mode (1,04 à 1,18) | ≈ × 0,12 |
 | PA des chantiers | × √k, au moins 3 PA | Muraille 30 → 9 PA |
 | Ressources des chantiers | × √k, arrondi au supérieur | Muraille 15 planches + 5 ferraille → 5 + 2 |
 | Puits | × 3k, au moins 10 rations | 135 → 40 rations |
@@ -252,18 +252,28 @@ de 40 citoyens bien joués. Résultat au 08/12 (`mesure 300`, jour de votre mort
 
 | Habitants | Région non éloignée | Région éloignée | Pandémonium |
 | --- | --- | --- | --- |
-| 40 (référence) | 17,7 (16-20, max 25) | 14,0 (12-16, max 21) | 11,8 (10-13, max 17) |
-| 3 | 17,6 (16-19, max 29) | 14,0 (13-15, max 22) | 11,9 (10-13, max 17) |
-| 4 | 17,7 (15-20, max 28) | 14,1 (12-16, max 22) | 11,8 (10-14, max 17) |
-| 5 | 17,7 (15-20, max 28) | 14,1 (12-16, max 23) | 11,8 (10-14, max 19) |
-| 3 joueurs + 3 compagnons | 18,2 (15-21, max 29) | 14,0 (12-16, max 21) | 11,5 (10-13, max 17) |
-| 5 joueurs + 5 compagnons | 18,2 (15-22, max 29) | 14,0 (12-16, max 22) | 11,8 (10-14, max 16) |
+| 40 (référence) | 17,6 (16-20, max 24) | 14,1 (12-16, max 21) | 11,8 (10-13, max 17) |
+| 3 | 17,7 (16-19, max 29) | 14,1 (13-16, max 18) | 11,8 (10-13, max 16) |
+| 4 | 17,7 (15-19, max 29) | 13,9 (12-16, max 23) | 11,9 (10-13, max 19) |
+| 5 | 17,8 (15-20, max 28) | 14,0 (12-16, max 22) | 11,8 (10-14, max 17) |
+| 3 joueurs + 3 compagnons | 18,0 (15-21, max 29) | 14,0 (12-16, max 21) | 11,3 (10-13, max 16) |
+| 5 joueurs + 5 compagnons | 17,9 (15-21, max 29) | 13,9 (12-16, max 23) | 11,8 (10-14, max 17) |
+
+**Votre personnage sort dans le désert** (`expedition` dans `js/ia.js`), avec les vraies règles : ration d'eau et repas dans le sac,
+portes, déplacements (1 PA, 10 min), fouilles (2 h, case qui s'épuise), bâtiments, sac plein (on garde le plus utile), cases où les
+zombies sont plus nombreux traversées sans s'arrêter (risque de blessure), eau bue quand les PA sont épuisés, retour avant 20 h 30,
+soins (bandage, Paracétoïde, Infirmerie). Il voit les zombies des cases voisines. Réglages `meExpDays`, `meExpEvery`, `meExpMax`,
+`meDanger` de `Hordes.iaParams`. Une expédition rapporte en moyenne 1,9 objet (hors eau), quand un habitant simulé en rapporte 6 à 9 :
+sortir tous les jours fait tomber une ville de 4 à 14,2 / 12,0 / 10,9 jours (blessures non soignées faute de bandages, et PA perdus
+pour les chantiers). Le meilleur réglage est une expédition le premier jour, puis les chantiers ; c'est celui des résultats ci-dessus
+(sans expédition : 17,4 / 13,8 / 11,8).
 
 Compagnons (`COMPAGNONS=1`) : un habitant de plus par joueur, qui travaille à 70 % d'un joueur (`COMP_EFF`) ; l'attaque suit alors le nombre
 d'habitants, compagnons compris, sans autre réglage. `node src/hordes/petite-ville.js leviers 200` enlève chaque levier un par un.
 
-Limites : le simulateur ne fait pas explorer le joueur (désert, sac, objets par case ne jouent que par le rendement des habitants simulés),
-et une grande part de la défense d'une ville simulée, à 40 comme à 4, vient des remparts de fortune. Les coefficients sont à revoir
+Limites : les autres habitants explorent de façon abstraite (nombre d'objets tiré au hasard), bien plus généreuse qu'une vraie
+expédition ; avec un rendement ramené à 0,4 (proche d'une vraie expédition), le réglage de l'attaque ne bouge que de 5 à 15 %.
+Une grande part de la défense d'une ville simulée, à 40 comme à 4, vient des remparts de fortune. Les coefficients sont à revoir
 après une vraie partie à plusieurs.
 
 ## Ce qui est simplifié ou inventé

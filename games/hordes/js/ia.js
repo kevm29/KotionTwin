@@ -30,7 +30,11 @@
       tempMargin: 1.1,  // défenses temporaires : couvrir l'attaque estimée × cette marge
       concrCap: 10,     // murs de béton gardés en stock
       horizon: 24,      // jour visé pour l'eau (rationnement, chantiers d'eau, pompe)
-      rareCap: 10       // pièces rares (pièces mécaniques, plaques) gardées en stock
+      rareCap: 10,      // pièces rares (pièces mécaniques, plaques) gardées en stock
+      meExpDays: 1,     // vous (le joueur) : expédition dans le désert chaque jour jusqu'à ce jour inclus (1 : le premier jour, le meilleur réglage trouvé)
+      meExpEvery: 99,   // puis un jour sur meExpEvery,
+      meExpMax: 0,      // jusqu'à ce jour
+      meDanger: 2       // traverse une case où les zombies dépassent son contrôle d'au plus ce nombre
     },
     rne: { expDays: 2, expFrac: 0.6, expMaxRisk: 5 },
     re: { expDays: 2, expFrac: 0.3, expMaxRisk: 6 },
@@ -259,12 +263,141 @@
     for (var i = 0; i < list.length && need > 0; i++) { list[i].watch = true; need -= gdef(list[i]); }
   }
 
+  // ------------------------------------------------------------------ expédition du joueur (vraies règles du désert)
+  // Le personnage sort avec une ration d'eau (et de quoi manger si la banque en a), s'éloigne tant qu'il garde de quoi
+  // rentrer, fouille les cases encore riches où les zombies ne sont pas plus nombreux que lui, explore les bâtiments,
+  // boit quand il n'a plus de PA, garde dans son sac ce qui sert aux chantiers, et rentre avant le soir.
+  // Il voit le nombre de zombies des cases voisines (comme un joueur qui regarde la carte et ses marqueurs).
+  function itemValue(s, k) {
+    if (!k || !ITEM[k]) return 0;
+    if (k === 'water') return 6;
+    if (/^bplan_/.test(k)) return 8;
+    var w = 0;
+    if (WANT[k]) w = 2 + Math.min(6, resWeight(k, prm(s)) / 3);
+    if (H.hasType(k, 'Food') || H.hasType(k, 'Drug') || H.hasType(k, 'Alcohol')) w = Math.max(w, 3);
+    if (H.hasType(k, 'Armor') || H.hasType(k, 'Weapon') || H.hasType(k, 'Box') || H.hasType(k, 'Bag')) w = Math.max(w, 2.5);
+    if (H.repOf(k)) w = Math.max(w, 1.5);
+    return w || 0.5;
+  }
+  function wantsExpedition(s) {
+    var p = prm(s);
+    if (s.me.wounded || s.me.terror) return false;
+    if (s.day <= p.meExpDays) return true;
+    return s.day % p.meExpEvery === 0 && s.day <= p.meExpMax;
+  }
+  function expedition(s, A) {
+    var me = s.me, bank = s.town.bank, p = prm(s);
+    // sac vidé à la banque (armes de la veille, etc.), sauf l'outil de métier et les sacs
+    for (var bi = me.bag.length - 1; bi >= 0; bi--) { var bk = me.bag[bi].k; if (!(H.hasType(bk, 'JobTool') || H.hasType(bk, 'SoulLocked') || H.hasType(bk, 'Bag') || H.hasType(bk, 'Control') || H.hasType(bk, 'Camo')) && bk !== 'water') A('deposit', 'bag', bi); }
+    // provisions : la ration du puits reste dans le sac, et de quoi manger
+    if (!A('takeWater').ok) A('withdraw', 'water');
+    var food = Object.keys(bank).filter(function (k) { return bank[k] > 0 && k.indexOf('!') < 0 && H.hasType(k, 'Food') && ITEM[k].action === 'eat'; })[0];
+    if (food) A('withdraw', food);
+    // un sac de plus si la banque en a
+    ['bagxl', 'bag', 'pocketBelt', 'cart'].forEach(function (k) { if (bank[k] && !me.bag.some(function (i) { return H.hasType(i.k, 'Bag'); })) A('withdraw', k); });
+    if (s.town.door !== 'open' && !A('door').ok) return false;
+    if (!A('goOut').ok) return false;
+    var deadline = Math.min(H._.homeDeadline(s), 20 * 60 + 30) - 15; // les portes peuvent être refermées après 19 h
+    var cx = s.map.cx, cy = s.map.cy, guard = 0;
+    function dist() { return Math.abs(me.x - cx) + Math.abs(me.y - cy); }
+    function zoneAt(dx, dy) { return H._.zone(s, me.x + dx, me.y + dy); }
+    function refuel() {
+      if (me.pa > 0) return;
+      var i = me.bag.findIndex(function (x) { return x.k === 'water'; });
+      if (i >= 0 && !me.drank) { A('use', 'bag', i); return; }
+      i = me.bag.findIndex(function (x) { return H.hasType(x.k, 'Food') && ITEM[x.k].action === 'eat'; });
+      if (i >= 0 && !me.ate) A('use', 'bag', i);
+    }
+    function paLeft() { // PA encore disponibles aujourd'hui (eau et repas compris)
+      var pa = me.pa;
+      if (!me.drank && me.bag.some(function (x) { return x.k === 'water'; })) pa += H.maxPA(s);
+      if (!me.ate && me.bag.some(function (x) { return H.hasType(x.k, 'Food') && ITEM[x.k].action === 'eat'; })) pa += H.maxPA(s);
+      return pa;
+    }
+    function keep(k) { return H.hasType(k, 'JobTool') || H.hasType(k, 'SoulLocked') || H.hasType(k, 'Bag') || H.hasType(k, 'Control') || H.hasType(k, 'Camo'); }
+    function keepBest() { // sac plein : l'objet trouvé reste par terre, sauf s'il vaut mieux que le moins utile du sac
+      var z = H.curZone(s), g = z.items[z.items.length - 1];
+      if (!g) return;
+      if (H._.canCarry(s, g.k)) { A('take', z.items.length - 1); return; }
+      var worst = -1, wv = itemValue(s, g.k);
+      me.bag.forEach(function (it, i) { if (keep(it.k)) return; var v = itemValue(s, it.k); if (v < wv) { wv = v; worst = i; } });
+      if (worst < 0) return;
+      A('drop', worst);
+      var gi = z.items.indexOf(g);
+      if (gi >= 0) A('take', gi);
+    }
+    function safe(z) { return z && !H.isCity(s, z) && z.z <= H.control(s); }
+    while (me.alive && me.out && guard++ < 200) {
+      refuel();
+      var z = H.curZone(s);
+      if (H.zoneLost(s)) { if (!me.wounded) A('flee'); else if (me.pa > 0) A('wrestle'); else break; continue; }
+      var home = dist(), timeHome = s.time + home * H._.MOVE_TIME + 20;
+      var mustGo = timeHome >= deadline || paLeft() <= home || me.thirst >= 1 && !me.bag.some(function (x) { return x.k === 'water'; });
+      var full = me.bag.length >= H.bagCapacity(s) && me.bag.every(function (it) { return itemValue(s, it.k) >= 4 || keep(it.k); });
+      if (mustGo || full) { if (H.ia.debug) H.ia.debug('retour', { mustGo: mustGo, full: full, time: s.time, deadline: deadline, pa: me.pa, paLeft: paLeft(), home: home, thirst: me.thirst, bag: me.bag.map(function (x) { return x.k; }) }); break; }
+      // sur place : bâtiment, puis fouille si la case n'est pas épuisée et que le temps le permet
+      if (!H.isCity(s, z) && !H.outnumbered(s)) {
+        if (H._.isBuilding(z) && !z.dig && !(me.explored[me.x + ',' + me.y])) { A('explore'); keepBest(); continue; }
+        var dur = me.job === 'collec' ? D.const.GatherTimeShort : D.const.GatherTime;
+        if (z.drop > 0 && s.time + dur + home * H._.MOVE_TIME + 20 < deadline) { A('search'); keepBest(); continue; }
+      }
+      // sinon : case voisine sûre et riche, en s'éloignant tant qu'on garde de quoi rentrer
+      var best = null, bv = -1;
+      [[0, -1], [1, 0], [0, 1], [-1, 0]].forEach(function (d) {
+        var n = zoneAt(d[0], d[1]);
+        if (!n || H.isCity(s, n)) return;
+        // une case où les zombies sont plus nombreux se traverse (30 min de répit), sans s'y arrêter ; risque de blessure en repartant
+        var danger = safe(n) ? 0 : n.z - H.control(s);
+        if (danger > p.meDanger || me.wounded && danger > 0) return;
+        var nd = Math.abs(n.x - cx) + Math.abs(n.y - cy);
+        if (paLeft() - 1 < nd + 1) return;
+        var v = Math.min(n.drop, 6) - 3 * danger + (H._.isBuilding(n) && !n.dig && !me.explored[n.x + ',' + n.y] ? 5 : 0) + (nd > home ? 1 : 0) + H._.rnd(s, 3) / 2;
+        if (v > bv) { bv = v; best = d; }
+      });
+      if (!best || me.pa <= 0) { if (H.ia.debug) H.ia.debug('bloqué', { best: best, pa: me.pa, paLeft: paLeft(), home: home, z: z.z, drop: z.drop }); break; }
+      A('move', best[0], best[1]);
+    }
+    // retour : le plus court chemin, en évitant les cases où l'on serait encerclé
+    guard = 0;
+    while (me.alive && me.out && guard++ < 60) {
+      refuel();
+      if (H.isCity(s, H.curZone(s))) {
+        if (s.town.door !== 'open') { var r = A('knock'); if (!r.ok || s.town.door !== 'open') { if (H._.doorLocked(s)) A('knockHard'); } }
+        if (s.town.door === 'open') A('enterTown');
+        if (me.out && s.time >= H.DAY_END) break;
+        if (me.out) continue;
+        break;
+      }
+      if (H.zoneLost(s)) { if (!me.wounded) A('flee'); else if (me.pa > 0) A('wrestle'); else break; continue; }
+      var steps = [];
+      if (me.x !== cx) steps.push([me.x < cx ? 1 : -1, 0]);
+      if (me.y !== cy) steps.push([0, me.y < cy ? 1 : -1]);
+      steps.sort(function (a, b) { var za = zoneAt(a[0], a[1]), zb = zoneAt(b[0], b[1]); return (za ? za.z : 99) - (zb ? zb.z : 99); });
+      if (me.pa <= 0 || !A('move', steps[0][0], steps[0][1]).ok) break;
+    }
+    if (!me.out) { // statistiques pour le simulateur : objets rapportés
+      var st = H.ia.stats; st.trips++; me.bag.forEach(function (it) { if (!keep(it.k) && it.k !== 'water') st.items++; });
+    }
+    return !me.out; // coincé dehors : la nuit tranchera
+  }
+
+  // soins (js/perso.js) : une blessure non soignée s'infecte à minuit, et l'infection tue une nuit sur deux
+  function heal(s, A) {
+    var me = s.me, bank = s.town.bank;
+    function useFromBank(k) { if (!bank[k] || !A('withdraw', k).ok) return false; return A('use', 'bag', s.me.bag.length - 1).ok; }
+    if (me.infected && !useFromBank('disinfect')) A('infirmary');
+    if (me.wounded && !useFromBank('bandage') && !useFromBank('medic')) A('infirmary', 'wound');
+  }
+
   // ------------------------------------------------------------------ le joueur joué par l'IA (simulateur)
   // boire, améliorer sa maison avec les ressources de la banque, puis mettre ses PA dans le chantier choisi par l'IA
   function playMe(s) {
     var A = function () { return H.act.apply(null, [s].concat([].slice.call(arguments))); };
     var bank = s.town.bank;
-    if (!A('takeWater').ok) A('withdraw', 'water');
+    // expédition (paramètres meExpDays, meExpEvery, meExpMax) ; au retour, le reste de la journée se passe en ville
+    heal(s, A);
+    if (wantsExpedition(s)) { if (!expedition(s, A)) return; heal(s, A); }
+    if (!s.me.drank && !A('takeWater').ok) A('withdraw', 'water');
     var w = s.me.bag.findIndex(function (i) { return i.k === 'water'; }); if (w >= 0) A('use', 'bag', w);
     else { w = s.me.chest.findIndex(function (i) { return i.k === 'water'; }); if (w >= 0) A('use', 'chest', w); }
     // objets qui s'installent dans la maison (coffre agrandi, défense) : pris à la banque et posés tout de suite
@@ -315,5 +448,5 @@
     watch: watch,
     drink: drink
   };
-  H.ia = { playMe: playMe, params: P, prm: prm, expectedAttack: expectedAttack, choose: choose, marginal: marginal };
+  H.ia = { stats: { trips: 0, items: 0 }, playMe: playMe, params: P, prm: prm, expectedAttack: expectedAttack, choose: choose, marginal: marginal };
 })(typeof window !== 'undefined' ? window : globalThis);
