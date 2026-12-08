@@ -1211,13 +1211,13 @@
   };
 
   // le temps passe (temps réel) : minutes de jeu écoulées depuis le dernier appel. Termine l'action en cours à son heure,
-  // puis déclenche minuit (sauf si un module retient l'horloge : reduce('holdMidnight'), prévu pour le multijoueur).
+  // puis déclenche minuit : « minuit, c'est minuit » (choix de Kevin), l'attaque part sans attendre personne.
   // res.refresh signale à l'interface qu'il faut tout redessiner (action terminée, heure ronde, zone perdue...).
   A.tick = function (s, minutes) {
     if (!realtime(s)) return no('Cette partie n\'est pas en temps réel.');
     if (reduce('clockFrozen', false, s)) return ok('');
     var res = ok(''), lost = zoneLost(s), hour = Math.floor(s.time / 60);
-    if (s.time >= DAY_END) return heldOrNight(s, res);
+    if (s.time >= DAY_END) return midnight(s, res);
     var target = Math.min(DAY_END, s.time + Math.max(0, minutes | 0));
     var b = s.me.busy;
     if (b && b.until <= target) {
@@ -1230,14 +1230,10 @@
     }
     s.time = Math.max(s.time, target);
     if (Math.floor(s.time / 60) !== hour || zoneLost(s) !== lost) res.refresh = true;
-    if (s.time >= DAY_END) return heldOrNight(s, res);
+    if (s.time >= DAY_END) return midnight(s, res);
     return res;
   };
-  function heldOrNight(s, res) {
-    res.refresh = true;
-    if (reduce('holdMidnight', false, s)) { s.me.busy = null; res.held = true; return res; }
-    res.night = true; return res;
-  }
+  function midnight(s, res) { res.refresh = true; res.night = true; return res; }
   // arrêter une fouille en cours (le temps passé est perdu, rien n'est trouvé) ; un déplacement ou des coups à la porte vont au bout
   A.cancel = function (s) {
     var b = s.me.busy;
@@ -1253,7 +1249,6 @@
     var f = A[name];
     if (!f) return no('Action inconnue.');
     if (s.me.busy && !FREE_WHEN_BUSY[name]) return no((s.me.busy.label || 'Vous êtes occupé(e).') + ' Attendez la fin (encore ' + duration(s.me.busy.until - s.time) + ').');
-    if (realtime(s) && s.time >= DAY_END && name !== 'endDay' && name !== 'tick') return no('Il est minuit : la ville attend l\'attaque.');
     var args = [s].concat([].slice.call(arguments, 2));
     var veto = fire('beforeAction', s, name, args.slice(1)); // une extension peut interdire l'action (renvoyer no(...))
     if (veto) return veto;

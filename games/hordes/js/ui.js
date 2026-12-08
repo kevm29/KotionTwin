@@ -82,8 +82,7 @@
   }
 
   function dayLine() {
-    return 'Jour ' + s.day + ' · ' + H.clock(s.time) + (s.me.out ? ' · Outre-Monde' : ' · En ville') + ' · attaque à minuit' +
-      (H.temps.realtime(s) && s.time >= H.DAY_END ? ' (en attente)' : '');
+    return 'Jour ' + s.day + ' · ' + H.clock(s.time) + (s.me.out ? ' · Outre-Monde' : ' · En ville') + ' · attaque à minuit';
   }
 
   // ------------------------------------------------------------------ écran de départ

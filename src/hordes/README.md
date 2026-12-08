@@ -42,7 +42,7 @@ chargé dans `index.html` **entre** `engine.js` et `ui.js`. Le moteur et l'inter
   `cityDefense`, `buildCost(pa, s, b)`, `attackZombies(z, s, jour)`, `terrorChance`, `guardStatus(liste, s)`,
   `mapParams({ w, radius, buildings, buildMinLevel, fountainMinLevel, iter }, s)`, `minZombiesOnMap`, `overflowChance`,
   `exploreEmpty(probaEmpty, s)`, `guardInfo(info, s, citoyen)`, `citizensPA(pa, s, news)`, `repairRatio`,
-  `searchTime(minutes, s)` (durée d'une fouille), `clockFrozen(arrêtée, s)` et `holdMidnight(retenue, s)` (horloge en temps réel, voir plus bas).
+  `searchTime(minutes, s)` (durée d'une fouille), `clockFrozen(arrêtée, s)` (horloge en temps réel, voir plus bas).
 - `Hordes.mode(s)` renvoie le mode de la partie : `{ key: 'rne'|'re'|'pande', name, far, hardcore, big }`.
   Les dégâts d'un chantier sont dans `s.town.dmg[clé]` (vie max = PA du chantier, 250 pour le Réacteur).
 - `Hordes.A` reçoit les nouvelles actions (appelées par `Hordes.act(s, 'nom', …)`) ; `Hordes._` donne les outils internes
@@ -69,8 +69,10 @@ ou « Classique » (l'heure n'avance qu'avec les actions, comme avant). `Hordes.
 - **Action qui dure** (fouille, pas, coups à la porte) : `wait()` met le joueur en attente (`s.me.busy = { a, args, t0, until, label }`) ; l'action
   reprend quand l'horloge atteint `until` (`afterAction` n'est émis qu'à ce moment-là). Les autres actions sont refusées pendant l'attente,
   sauf `cancel` qui arrête une fouille (le temps passé est perdu).
-- **Minuit** : quand l'horloge l'atteint, l'attaque part (solo). Un module peut retenir l'horloge à minuit avec `reduce('holdMidnight')` :
-  le joueur reste à 24h00, toutes ses actions sont refusées, et `endDay` déclenche l'attaque (prévu pour « Prêt pour minuit » en multijoueur).
+- **Minuit, c'est minuit** (choix de Kevin) : quand l'horloge l'atteint, l'attaque part sans attendre personne. « Attendre minuit » saute la fin de journée.
+- **Pour le multijoueur** (décidé le 08/12) : un joueur déconnecté est remplacé par une IA ; s'il revient avec le même code de partie, il reprend
+  son personnage au jour suivant. Comme l'attaque ne retient personne, l'horloge d'une partie à plusieurs devra suivre l'heure réelle du serveur
+  (début de la journée + temps écoulé), sans les pauses du solo (onglet caché, fenêtre ouverte). Le pas de 2 s est validé.
 - **Déterminisme** : sans `s.horloge` (simulateur, tests, anciennes sauvegardes), une action qui dure fait sauter l'heure d'un coup, comme avant.
   En temps réel, le résultat d'une action ne dépend pas de l'instant réel : même graine, mêmes résultats (`node src/hordes/test-horloge.js`).
 

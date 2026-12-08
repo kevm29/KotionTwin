@@ -74,15 +74,11 @@ t('minuit arrive tout seul : attaque, puis jour 2 à 7 h', () => {
   assert.strictEqual(s.day, 2); assert.strictEqual(s.time, H.DAY_START);
 });
 
-t('multijoueur : un module peut retenir l\'horloge à minuit (holdMidnight)', () => {
-  let tenir = true; H.on('holdMidnight', (v, s) => s.testHold ? tenir : v);
-  const s = H.newGame({ seed: 4, jour: 5, mode: 'rne' }); s.testHold = true;
-  const r = H.act(s, 'tick', 24 * 60);
-  assert(r.held && !r.night && s.time === H.DAY_END && s.day === 1, 'bloquée à minuit');
-  assert(!H.act(s, 'takeWater').ok, 'plus d\'action en attendant les autres');
-  assert(H.act(s, 'tick', 10).held, 'toujours retenue');
-  const e = H.act(s, 'endDay'); assert(e.ok && s.day === 2, '« Prêt pour minuit » de tous : l\'attaque part');
-  tenir = false;
+t('minuit, c\'est minuit : l\'attaque part même pendant une action', () => {
+  const s = dehors({ jour: 5 }); s.time = 23 * 60 + 55;
+  H.act(s, 'move', 1, 0); assert(s.me.busy);
+  const r = H.act(s, 'tick', 10);
+  assert(r.night && s.day === 2 && !s.me.busy, 'attaque à minuit, attente effacée');
 });
 
 t('l\'horloge s\'arrête dans une ruine (oxygène en temps réel)', () => {
