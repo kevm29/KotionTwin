@@ -15,7 +15,7 @@
   function btn(act, label, args, extra) {
     return '<button data-act="' + act + '"' + (args ? ' data-args=\'' + esc(JSON.stringify(args)) + '\'' : '') + (extra || '') + '>' + label + '</button>';
   }
-  // les actions des ruines reçoivent l'heure réelle au moment du clic (oxygène)
+  // les actions des ruines reçoivent l'heure réelle au moment du clic (servait à l'oxygène, retiré : ignorée)
   function xbtn(act, label, args, extra) {
     return '<button data-xact="' + act + '"' + (args ? ' data-xargs=\'' + esc(JSON.stringify(args)) + '\'' : '') + (extra || '') + '>' + label + '</button>';
   }
@@ -26,7 +26,7 @@
     var h = '';
     if (s.me.camp) h += '<span class="pill" title="Vous êtes caché(e) pour la nuit : vous ne pouvez plus rien faire, sauf quitter votre planque. Vos chances de survie à minuit ont été évaluées au moment de vous cacher."><img class="ic" src="img/desert/camp.gif" alt="">Caché(e) <b>' + s.me.camp.c + ' %</b></span>';
     if (s.me.campBonusDay === s.day) h += '<span class="pill" title="Après une nuit dehors, vous avez repéré les bons coins : +10 % de chances à vos fouilles aujourd\'hui.">Fouilles +10 %</span>';
-    if (s.me.explo) h += '<span class="pill warn" title="Vous êtes dans une ruine : l\'oxygène s\'écoule en temps réel. Ressortez par l\'entrée avant qu\'il ne s\'épuise, sinon vous serez blessé(e) et perdrez votre sac."><img class="ic" src="img/desert/oxygen.gif" alt="">Oxygène <b class="oxy-left">' + oxyText(s.me.explo) + '</b></span>';
+    if (s.me.explo) h += '<span class="pill" title="Vous êtes dans une ruine : l\'horloge de la journée est arrêtée jusqu\'à votre sortie."><img class="ic" src="img/desert/explo.gif" alt="">Dans une ruine</span>';
     var f = X.followers(s);
     if (f.length) h += '<span class="pill" title="Citoyens qui vous suivent : chacun ajoute 2 au contrôle de zone (0 s\'il est terrorisé). Ramenez-les en ville avant minuit."><img class="ic" src="img/desert/escort.gif" alt="">Escorte <b>' + f.length + '</b></span>';
     return h;
@@ -128,8 +128,8 @@
     if (ri < 0) return '';
     var r = s.desert.ruins[ri], done = s.me.ruinDone && s.me.ruinDone[ri] === s.day;
     return '<div class="box desert-ruin"><h2><img class="ic" src="img/desert/explo.gif" alt=""> Ruine : ' + esc(r.name) + '</h2>' +
-      '<p>Un bâtiment à explorer, plein de pièces fermées et de zombies. On y entre seul(e), pour quelques minutes d\'oxygène <strong>en temps réel</strong> ' +
-      '(5 min, 7 min 30 pour le fouineur). Ressortez par l\'entrée avant d\'en manquer : sinon vous serez blessé(e) et votre sac restera à l\'intérieur. ' +
+      '<p>Un bâtiment à explorer, plein de pièces fermées et de zombies. On y entre seul(e) et on prend son temps : ' +
+      'l\'horloge de la journée s\'arrête tant que vous êtes à l\'intérieur. On ressort par l\'entrée. ' +
       'Interdit aux blessés et aux terrorisés, une visite par jour.</p>' +
       xbtn('exploEnter', 'Entrer dans la ruine (1 PA)', null, done ? ' disabled' : '') + (done ? ' <span class="small">Déjà visitée aujourd\'hui.</span>' : '') + '</div>';
   }
@@ -178,7 +178,6 @@
     if (bits === '0000') bits = '0001';
     return bits;
   }
-  function oxyText(e) { var t = Math.max(0, Math.ceil(e.oxy / 1000)); return Math.floor(t / 60) + ':' + ('0' + t % 60).slice(-2); }
   H.onUI('screen', function (s) {
     var e = s.me.explo;
     if (!e) return '';
@@ -186,7 +185,6 @@
     var moving = X.canMoveExplo(s), room = cell.room, id = X.cellId(e), items = r.items[id] || [];
     var full = e.room ? 'room' : atExit ? 'exit' : tileOf(r, e.x, e.y);
     var h = '<div class="box desert-explo"><h2><img class="ic" src="img/desert/explo.gif" alt=""> ' + esc(r.name) + '</h2>' +
-      '<div class="oxy"><img class="ic" src="img/desert/oxygen.gif" alt=""> Oxygène : <b class="oxy-left">' + oxyText(e) + '</b><div class="bar ok"><i class="oxy-bar" style="width:' + Math.round(100 * e.oxy / (5 * 60000 * (s.me.job === 'collec' ? 1.5 : 1))) + '%"></i></div></div>' +
       '<div class="explo-view"><div class="explo-tile" style="background-image:url(img/explo/' + kind + '/' + full + '.jpg)">';
     if (!e.room && cell.z) { h += '<div class="explo-z">'; for (var i = 0; i < Math.min(cell.z, 12); i++) h += '<img src="img/desert/zombie.gif" alt="">'; h += '</div>'; }
     if (!e.room && room) h += '<div class="explo-door' + (room.locked ? ' locked' : '') + '">' + (room.locked ? '🔒 Porte verrouillée' + (X.KEYS[room.door] ? ' (' + iname(X.KEYS[room.door]) + ')' : '') : 'Porte') + '</div>';
@@ -214,14 +212,13 @@
       else h += xbtn('exploEnterRoom', 'Entrer dans la pièce');
     }
     if (e.room) h += xbtn('exploSearch', 'Fouiller la pièce') + xbtn('exploLeaveRoom', 'Retourner dans le couloir');
-    if (cell.z && !e.room && !e.brave) h += xbtn('exploFlee', 'Fuir (−20 s d\'oxygène)', null, ' class="danger"');
+    if (cell.z && !e.room && !e.brave) h += xbtn('exploFlee', 'Se faufiler entre les zombies', null, ' class="danger"');
     if (cell.z && X.isHero(s) && !(s.me.hero || {}).kill && (s.me.hero || {}).day !== s.day) h += btn('heroKill', 'Coup de poing héroïque');
     if (atExit && !e.room) h += xbtn('exploQuit', 'Sortir de la ruine', null, ' class="big"');
     h += '</div>';
     h += '<h3>Au sol</h3>' + (items.length ? '<div class="slots">' + items.map(function (it, i) { return slot(it.k, 'data-xact="exploTake" data-xargs="[' + i + ']"', it.br); }).join('') + '</div>' : '<p class="small">Rien.</p>');
     h += '<p class="small">Flèches du clavier pour vous déplacer. La sortie est la case de départ (en haut). Chaque pièce se fouille une fois par jour ; ' +
-      'les portes verrouillées s\'ouvrent avec la bonne clé, trouvée dans une autre pièce' + (s.me.job === 'tech' ? ' ou fabriquée à l\'atelier depuis une empreinte' : '') + '.</p>' +
-      '<button hidden id="exploTickBtn" data-xact="exploTick"></button></div>';
+      'les portes verrouillées s\'ouvrent avec la bonne clé, trouvée dans une autre pièce' + (s.me.job === 'tech' ? ' ou fabriquée à l\'atelier depuis une empreinte' : '') + '.</p></div>';
     return h;
   });
   H.onUI('click', function (t, ds, s, run) {
@@ -237,20 +234,6 @@
     run('exploMove', k[0], k[1], Date.now());
     return true;
   });
-  // compte à rebours de l'oxygène (affichage), et sortie forcée quand il est épuisé
-  setInterval(function () {
-    var b = document.getElementById('exploTickBtn');
-    var save = null;
-    try { save = JSON.parse(localStorage.getItem('kotiontwin:hordes:save') || 'null'); } catch (err) { save = null; }
-    if (!b || !save || !save.me || !save.me.explo) return;
-    var e = save.me.explo, left = e.oxy - (Date.now() - e.t);
-    var t = Math.max(0, Math.ceil(left / 1000)), txt = Math.floor(t / 60) + ':' + ('0' + t % 60).slice(-2);
-    [].forEach.call(document.querySelectorAll('.oxy-left'), function (el) { el.textContent = txt; });
-    var bar = document.querySelector('.oxy-bar');
-    if (bar) bar.style.width = Math.max(0, Math.round(100 * left / (5 * 60000 * (save.me.job === 'collec' ? 1.5 : 1)))) + '%';
-    if (left <= 0) b.click();
-  }, 1000);
-
   // ------------------------------------------------------------------ décorations de la carte (marqueurs, appels à l'aide, ruines)
   function decorate() {
     var raw = null;

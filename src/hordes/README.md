@@ -61,14 +61,18 @@ chargé dans `index.html` **entre** `engine.js` et `ui.js`. Le moteur et l'inter
 Réglage au lancement de la partie (`js/horloge.js`, écran de départ) : **24 h de jeu = 5 minutes réelles** par défaut, ou 2, 3, 10, 20, 30, 60 min,
 ou « Classique » (l'heure n'avance qu'avec les actions, comme avant). `Hordes.newGame({ jour: 5 })` range le réglage dans `s.horloge.jour`.
 
-- **Une seule unité** : toutes les durées du moteur sont en minutes de jeu (`MOVE_TIME` 10, `GRACE` 30, `KNOCK_TIME` 10, fouille
+- **Une seule unité** : toutes les durées du moteur sont en minutes de jeu (`MOVE_TIME` 10, `KNOCK_TIME` 10, fouille
   `GatherTime` 120 ou `GatherTimeShort` 90 pour le fouineur, Portail à 23h40, retour des citoyens `c.back`, Piston verrou...).
-  `Hordes.temps.realMs(s, minutes)` est la seule conversion vers le temps réel. À 5 min par jour : fouille 25 s, un pas 2 s, répit 6 s.
+  `Hordes.temps.realMs(s, minutes)` est la seule conversion vers le temps réel. À 5 min par jour : fouille 25 s, un pas 2 s.
 - **Le temps passe** avec l'action `tick` (minutes de jeu écoulées), que `ui.js` appelle au fil des secondes réelles. L'horloge s'arrête quand
   l'onglet est caché, quand une fenêtre est ouverte (Gazette, confirmation), pendant l'animation de l'attaque et dans une ruine.
 - **Action qui dure** (fouille, pas, coups à la porte) : `wait()` met le joueur en attente (`s.me.busy = { a, args, t0, until, label }`) ; l'action
-  reprend quand l'horloge atteint `until` (`afterAction` n'est émis qu'à ce moment-là). Les autres actions sont refusées pendant l'attente,
-  sauf `cancel` qui arrête une fouille (le temps passé est perdu).
+  reprend quand l'horloge atteint `until` (`afterAction` n'est émis qu'à ce moment-là). Un pas ou des coups à la porte bloquent les autres actions
+  jusqu'au bout. **La fouille tourne en fond**, comme à l'origine : on peut boire, manger, utiliser un objet ou se battre sur la case pendant
+  qu'elle avance ; un pas (ou entrer dans une ruine, se cacher) l'arrête, comme `cancel` (le temps passé est perdu).
+- **Répit sans minuterie** (choix de Kevin, à la place des 30 min) : en arrivant sur une case où les zombies dépassent votre contrôle, vous avez
+  droit à **une seule action** (repartir, utiliser un objet...). Ensuite la case est perdue : il faut fuir ou tuer assez de zombies.
+  Vaut aussi en temps classique. `s.me.grace = { x, y, spent }`, `Hordes._.graceActive(s)`.
 - **Minuit, c'est minuit** (choix de Kevin) : quand l'horloge l'atteint, l'attaque part sans attendre personne. « Attendre minuit » saute la fin de journée.
 - **Pour le multijoueur** (décidé le 08/12) : un joueur déconnecté est remplacé par une IA ; s'il revient avec le même code de partie, il reprend
   son personnage au jour suivant. Comme l'attaque ne retient personne, l'horloge d'une partie à plusieurs devra suivre l'heure réelle du serveur
@@ -125,9 +129,9 @@ dans `js/desert*.js`, décors des ruines réduits en JPEG avec Pillow).
   et un bâtiment déterré donne un plan une fois par partie. Une fois caché, on ne peut plus rien faire sauf quitter sa planque.
 - **Ruines explorables** (`MapGenerator.addExploBuildings`, `db.Explo.generateExplo`, `tools.MazeGenerator`, `tools.ExploMaze`,
   `handler.ExploActions`) : bunker, hôtel ou hôpital à 5 km ou plus (une 2e ruine en Pandémonium), labyrinthe 15 × 15 avec 10 pièces,
-  portes verrouillées et clés, plans propres à chaque ruine, zombies (+5 par jour à partir du jour 3). Oxygène en temps réel : 5 min
-  (7 min 30 pour le fouineur, × 0,7 en Pandémonium) ; à court d'oxygène, on ressort blessé(e) en laissant son sac. Fuir coûte 20 s,
-  le technicien prend l'empreinte d'une serrure, chaque pièce se fouille une fois par jour (55 %), une visite par jour.
+  portes verrouillées et clés, plans propres à chaque ruine, zombies (+5 par jour à partir du jour 3). **Pas d'oxygène**
+  (choix de Kevin, 08/12 : converti par l'horloge en temps réel, il durerait une seconde) ; l'horloge s'arrête dans la ruine. Se faufiler
+  entre les zombies est gratuit, le technicien prend l'empreinte d'une serrure, chaque pièce se fouille une fois par jour (55 %), une visite par jour.
   **Correction** : le code d'origine plaçait la clé à percussion devant une porte à décapsuleur et inversement ; ici, la bonne clé.
 - **Héros** (métiers autres qu'habitant) : retour héroïque (11 km max), coup de poing (2 zombies), trouvaille (liste `_HERO LUCK`),
   sauvetage depuis la ville (2 km) ; chacun une fois par partie, un seul par jour.
@@ -187,7 +191,7 @@ Choisis sur l'écran de départ, comme les trois sortes de villes de Hordes (`Ma
   - Réparation (`CityActions.doRepairBuilding`) : 1 PA répare 2 points, depuis l'onglet Chantiers. Les citoyens simulés réparent
     d'abord les chantiers abîmés, les plus défensifs en premier.
 - Règles des autres systèmes liées au mode, à brancher par leurs modules avec `Hordes.mode(s)` : camping, ruines explorables
-  (oxygène × 0,7 et deuxième ruine en Pandémonium), infection, goules, âmes, agression, vol en banque.
+  (deuxième ruine en Pandémonium), infection, goules, âmes, agression, vol en banque.
 - Pas repris : estimation gratuite de la tour en RNE (`estimCount`), plans posés au sol au départ, récompenses et classements par mode.
 
 - **Difficulté par mode** (ajout solo) : l'original ne change pas l'attaque selon le type de ville. Ici, la Région non éloignée

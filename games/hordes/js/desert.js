@@ -23,7 +23,7 @@
   var _ = H._, A = H.A, D = H.D, ITEM = H.ITEM, BUILD = H.BUILD, OUT = H.OUT;
   var C = DD.const, rnd = _.rnd, pick = _.pick, ok = _.ok, no = _.no, iname = _.iname, esc = _.esc, zz = _.zz;
   var NIGHT = 20 * 60;
-  var EXPLO_W = 15, EXPLO_H = 15, START_X = 8, START_Y = 0, OXYGEN = 5 * 60 * 1000;
+  var EXPLO_W = 15, EXPLO_H = 15, START_X = 8, START_Y = 0;
   if (OUT[102] && !OUT[102].icon) OUT[102].icon = 'hospital';
 
   // textes d'origine de locale.xml (exportés dans desert-data.js), même mise en forme que le moteur
@@ -468,23 +468,11 @@
   function exploCell(s) { var e = s.me.explo; return exploRuin(s).cells[e.y][e.x]; }
   function cellId(e) { return e.y * EXPLO_W + e.x; }
   function exploDrop(s, it) { var e = s.me.explo, r = exploRuin(s), id = cellId(e); (r.items[id] = r.items[id] || []).push(it); }
-  // l'oxygène s'écoule en temps réel (5 minutes, 7 min 30 pour le fouineur) ; now vient de l'interface (Date.now())
-  function oxygen(s, now) {
-    var e = s.me.explo;
-    if (!e) return null;
-    now = +now || e.t;
-    e.oxy -= Math.max(0, now - e.t); e.t = now;
-    if (e.oxy > 0) return null;
-    // ExploActions.onUserFailsExplo : blessé(e), le sac reste dans la ruine
-    var lost = s.me.bag.filter(function (it) { return !_.hasType(it.k, 'SoulLocked'); });
-    lost.forEach(function (it) { exploDrop(s, it); });
-    s.me.bag = s.me.bag.filter(function (it) { return lost.indexOf(it) >= 0 ? false : true; });
-    s.me.wounded = true;
-    s.me.explo = null;
-    _.addLog(s, 'death', 'À court d\'oxygène, vous êtes ressorti(e) blessé(e) de la ruine en y abandonnant votre sac.');
-    return no(TD('ExploOutOfOxygen') + (lost.length ? ' Vous avez laissé dans la ruine : ' + lost.map(function (it) { return iname(it.k); }).join(', ') + '.' : ''));
-  }
-  function canMoveExplo(s) { var e = s.me.explo; return e.oxy > 0 && (!exploCell(s).z || e.brave); }
+  // pas d'oxygène (choix de Kevin, 08/12) : avec l'horloge en temps réel, 5 minutes d'oxygène converties dureraient une seconde.
+  // On explore sans limite de temps ; l'horloge de la journée s'arrête dans la ruine (clockFrozen, plus bas). Une visite par jour, 1 PA.
+  // oxygen() reste pour les modules qui l'appellent : elle ne bloque plus rien.
+  function oxygen() { return null; }
+  function canMoveExplo(s) { var e = s.me.explo; return !exploCell(s).z || e.brave; }
   function exploPre(s, now) {
     if (!s.me.explo) return no(TD('ExploCantDoAction'));
     return oxygen(s, now);
@@ -508,15 +496,13 @@
     if (s.me.ruinDone[ri] === s.day) return no(TD('ExploAlreadyVisited'));
     if (s.me.pa <= 0) return no(TD('NoMoveLeft'));
     _.spendPA(s, 1);
-    var oxy = OXYGEN * (s.me.job === 'collec' ? 1.5 : 1);
-    if (mode(s).key === 'pande' || mode(s).hardcore) oxy = Math.floor(oxy * 0.7);
-    s.me.explo = { r: ri, x: START_X, y: START_Y, room: false, oxy: oxy, t: +now || 0, brave: false };
+    s.me.explo = { r: ri, x: START_X, y: START_Y, room: false, brave: false };
     s.me.ruinDone[ri] = s.day;
     reveal(s);
     var r = d.ruins[ri];
     _.addLog(s, 'citizen', 'Vous êtes entré(e) dans <strong>' + esc(r.name) + '</strong>.');
     return ok('Vous pénétrez dans <strong>' + esc(r.name) + '</strong>. ' + [TD('ExploTitle_Bunker'), TD('ExploTitle_Hotel'), TD('ExploTitle_Hospital')][r.k] +
-      ' Vous avez <strong>' + Math.round(oxy / 60000 * 10) / 10 + ' minutes</strong> d\'oxygène (temps réel).');
+      '. Prenez votre temps : ressortez par l\'entrée quand vous avez fini.');
   };
   A.exploQuit = function (s, now) {
     var e = exploPre(s, now); if (e) return e;
@@ -539,13 +525,11 @@
     if (c.room) msg += (msg ? ' ' : '') + 'Il y a une porte ici' + (c.room.locked ? ', <strong>verrouillée</strong>.' : '.');
     return ok(msg);
   };
-  A.exploFlee = function (s, now) { // ExploActions.doFlee : coûte de l'oxygène, permet de passer
+  A.exploFlee = function (s, now) { // ExploActions.doFlee : coûtait de l'oxygène à l'origine ; sans oxygène, passer est gratuit
     var e = exploPre(s, now); if (e) return e;
-    var cost = (mode(s).key === 'pande' || mode(s).hardcore ? 25 : 20) * 1000;
     if (!exploCell(s).z) return no(H.T('NoNeedToFlee'));
-    if (s.me.explo.oxy < cost) return no(TD('ExploOutOfOxygen'));
-    s.me.explo.oxy -= cost; s.me.explo.brave = true;
-    return ok('Vous prenez votre courage à deux mains et vous vous faufilez entre les zombies (−' + cost / 1000 + ' s d\'oxygène).');
+    s.me.explo.brave = true;
+    return ok('Vous prenez votre courage à deux mains et vous vous faufilez entre les zombies.');
   };
   A.exploUnlock = function (s, now) {
     var e = exploPre(s, now); if (e) return e;
@@ -626,8 +610,8 @@
   var EXPLO_FREE = { exploEnter: 1, exploQuit: 1, exploMove: 1, exploFlee: 1, exploUnlock: 1, exploBlankKey: 1, exploEnterRoom: 1, exploLeaveRoom: 1,
     exploSearch: 1, exploTake: 1, exploDropItem: 1, exploTick: 1, use: 1, heroKill: 1, heroLuck: 1, endDay: 1, tick: 1 };
   var CAMP_FREE = { campLeave: 1, endDay: 1, setTag: 1, tick: 1 };
-  // temps réel (s.horloge) : l'horloge de la journée s'arrête dans une ruine, qui a son propre compte à rebours d'oxygène
-  // (5 minutes réelles, non converties : converties, elles dureraient une seconde). Point de conception à trancher.
+  // temps réel (s.horloge) : l'horloge de la journée s'arrête dans une ruine (sinon une exploration de 2 minutes réelles
+  // mangerait une dizaine d'heures de jeu à 5 min par jour)
   H.on('clockFrozen', function (v, s) { return v || !!s.me.explo; });
   H.on('beforeAction', function (s, name, args) {
     var me = s.me;

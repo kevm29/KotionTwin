@@ -20,7 +20,7 @@
 
   var DAY_START = 7 * 60, DAY_END = 24 * 60;
   // durées du jeu, toutes en minutes de jeu (voir « Horloge » plus bas pour la conversion en temps réel)
-  var MOVE_TIME = 10, GRACE = 30, KNOCK_TIME = 10;
+  var MOVE_TIME = 10, KNOCK_TIME = 10;
   var MAP_W = 13, CITIZENS = 39;
   var JOBS = ['basic', 'collec', 'eclair', 'guardian', 'tech'];
   // effets des chantiers sur le puits à leur achèvement (rations)
@@ -345,8 +345,12 @@
   function zoneLost(s) {
     var z = curZone(s);
     if (!s.me.out || isCity(s, z)) return false;
-    return z.z > control(s) && !(s.me.grace != null && s.time <= s.me.grace);
+    return z.z > control(s) && !graceActive(s);
   }
+  // répit (choix de Kevin, 08/12, à la place des 30 minutes de l'original) : en arrivant sur une case où les zombies sont plus
+  // nombreux que votre contrôle, vous avez droit à UNE action (un pas pour repartir, un objet...). Ensuite la case est perdue :
+  // il faut fuir, ou tuer assez de zombies. Ne dépend ni de la vitesse de la partie ni de la connexion.
+  function graceActive(s) { var g = s.me.grace; return !!(g && typeof g === 'object' && !g.spent && g.x === s.me.x && g.y === s.me.y); }
   function outnumbered(s) { var z = curZone(s); return s.me.out && !isCity(s, z) && z.z > control(s); }
 
   // ------------------------------------------------------------------ résultats
@@ -593,7 +597,7 @@
       addLog(s, 'door_closed', 'Pendant votre absence, un citoyen prudent a <strong>refermé les portes</strong> de la ville.');
     }
     to.seen = s.day; to.seenZ = to.z;
-    s.me.grace = to.z > control(s) ? t0 + MOVE_TIME + GRACE : null;
+    s.me.grace = to.z > control(s) ? { x: to.x, y: to.y } : null;
     var late = elapse(s, MOVE_TIME);
     // soif (User.changeZone) : au-delà de StepsForThirst pas depuis la dernière gorgée, la soif s'aggrave ;
     // un(e) déshydraté(e) qui marche encore autant meurt. Les goules n'ont pas soif.
@@ -609,7 +613,7 @@
     }
     var msg = isCity(s, to) ? 'Vous êtes devant les portes de la ville.' :
       (to.z ? 'Vous arrivez dans une zone avec <strong>' + zz(to.z) + '</strong>.' : 'Aucun zombie en vue.');
-    if (to.z > control(s)) msg += ' <strong>Ils sont plus nombreux que vous</strong> : vous avez une demi-heure pour agir ou repartir.';
+    if (to.z > control(s)) msg += ' <strong>Ils sont plus nombreux que vous</strong> : vous n\'avez le temps que d\'une action (repartir, utiliser un objet...).';
     if (late) return Object.assign(ok(msg), { night: true });
     return ok(msg);
   };
@@ -1234,7 +1238,11 @@
     return res;
   };
   function midnight(s, res) { res.refresh = true; res.night = true; return res; }
-  // arrêter une fouille en cours (le temps passé est perdu, rien n'est trouvé) ; un déplacement ou des coups à la porte vont au bout
+  // La fouille tourne en fond, comme à l'origine (choix de Kevin, 08/12) : pendant qu'elle avance, on peut boire, manger,
+  // utiliser un objet, se battre... sur la même case. Quitter la case l'arrête (le temps passé est perdu, rien n'est trouvé).
+  // Un pas ou des coups à la porte, eux, vont au bout : rien d'autre pendant ces quelques minutes.
+  var LEAVES_ZONE = { move: 1, exploEnter: 1, campHide: 1 };
+  // arrêter une fouille en cours (le temps passé est perdu, rien n'est trouvé)
   A.cancel = function (s) {
     var b = s.me.busy;
     if (!b) return no('Vous ne faites rien de particulier.');
@@ -1248,11 +1256,17 @@
     if (s.over && name !== 'endDay') return no('La partie est terminée.');
     var f = A[name];
     if (!f) return no('Action inconnue.');
-    if (s.me.busy && !FREE_WHEN_BUSY[name]) return no((s.me.busy.label || 'Vous êtes occupé(e).') + ' Attendez la fin (encore ' + duration(s.me.busy.until - s.time) + ').');
+    var b = s.me.busy, stopped = null;
+    if (b && b.a === 'search' && name === 'search') return no('Vous fouillez déjà cette zone (encore ' + duration(b.until - s.time) + ').');
+    if (b && b.a === 'search' && LEAVES_ZONE[name]) { stopped = b; s.me.busy = null; } // repris si l'action échoue
+    else if (b && b.a !== 'search' && !FREE_WHEN_BUSY[name]) return no((b.label || 'Vous êtes occupé(e).') + ' Attendez la fin (encore ' + duration(b.until - s.time) + ').');
     var args = [s].concat([].slice.call(arguments, 2));
     var veto = fire('beforeAction', s, name, args.slice(1)); // une extension peut interdire l'action (renvoyer no(...))
-    if (veto) return veto;
+    if (veto) { if (stopped && !veto.ok) s.me.busy = stopped; return veto; }
+    var grace = s.me.grace;
     var res = f.apply(null, args);
+    if (res.ok && grace && s.me.grace === grace && !FREE_WHEN_BUSY[name]) grace.spent = true; // le répit sert à une seule action
+    if (stopped) { if (!res.ok) s.me.busy = stopped; else res.msg = 'Vous arrêtez de fouiller. ' + res.msg; }
     if (!res.busy) fire('afterAction', s, name, args.slice(1), res); // une action en attente finit plus tard (A.tick)
     if (res.ok && res.night && name !== 'endDay') {
       var r2 = A.endDay(s);
@@ -1269,12 +1283,12 @@
     control: control, zoneLost: zoneLost, outnumbered: outnumbered, bagCapacity: bagCapacity, chestCapacity: chestCapacity,
     maxPA: maxPA, hasType: hasType, guardInfo: guardInfo, guardWeapons: guardWeapons, guardWeaponDef: guardWeaponDef, G: G, repOf: repOf, livingInTown: livingInTown, camouflaged: camouflaged,
     JOBS: JOBS, DAY_START: DAY_START, DAY_END: DAY_END,
-    temps: { realtime: realtime, msPerMinute: msPerMinute, realMs: realMs, searchTime: searchTime, MOVE_TIME: MOVE_TIME, GRACE: GRACE, KNOCK_TIME: KNOCK_TIME },
+    temps: { realtime: realtime, msPerMinute: msPerMinute, realMs: realMs, searchTime: searchTime, MOVE_TIME: MOVE_TIME, KNOCK_TIME: KNOCK_TIME },
     A: A, on: on, fire: fire, emit: fire, reduce: reduce, onUI: onUI, ui: UI, buildCost: buildCost,
     _: { rnd: rnd, pick: pick, weighted: weighted, shuffle: shuffle, randomSpread: randomSpread, addLog: addLog, giveItem: giveItem,
       canCarry: canCarry, bankAdd: bankAdd, bankTake: bankTake, findMine: findMine, ok: ok, no: no, needPA: needPA, spendPA: spendPA,
       advance: advance, iname: iname, zz: zz, killMe: killMe, zoneLevel: zoneLevel, isBuilding: isBuilding, guardInfo: guardInfo,
-      doorLocked: doorLocked, homeDeadline: homeDeadline, MOVE_TIME: MOVE_TIME, GRACE: GRACE, killZombies: killZombies, curZone: curZone, zone: zone, isCity: isCity,
+      doorLocked: doorLocked, homeDeadline: homeDeadline, MOVE_TIME: MOVE_TIME, graceActive: graceActive, killZombies: killZombies, curZone: curZone, zone: zone, isCity: isCity,
       hasType: hasType, repOf: repOf, T: T, maxPA: maxPA, homeDef: homeDef, seeded: seeded, esc: esc } 
   };
 })(typeof window !== 'undefined' ? window : globalThis);

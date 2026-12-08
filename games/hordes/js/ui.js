@@ -135,7 +135,7 @@
     var b = s.me.busy;
     return '<div class="msgbox busy"><p><strong>' + b.label + '</strong> <span id="busyLeft">' + busyLeft() + '</span></p>' +
       '<div class="bar ok"><i id="busyBar" style="width:' + busyPct() + '%"></i></div>' +
-      (b.a === 'search' ? '<p><button class="alt" data-act="cancel">Arrêter de fouiller</button></p>' : '') + '</div>';
+      (b.a === 'search' ? '<p class="small">La fouille continue pendant que vous buvez, mangez ou vous battez ici. Partir de la case l\'arrête.</p><p><button class="alt" data-act="cancel">Arrêter de fouiller</button></p>' : '') + '</div>';
   }
   // mise à jour légère entre deux rendus complets : heure du bandeau et barre d'attente
   function clockLight() {
@@ -415,7 +415,7 @@
       }
       h += '<p><strong>' + (z.z ? z.z + ' zombie' + (z.z > 1 ? 's' : '') : 'Aucun zombie') + '</strong> dans la zone. Votre contrôle : <span class="ctrl ' + (out ? 'bad' : 'good') + '">' + ctl + '</span>' +
         (out ? (lost ? ' — <strong>les zombies contrôlent la zone !</strong>' : ' — ils sont plus nombreux : partez vite ou faites le ménage' +
-          (s.me.grace != null && s.me.grace > s.time ? ' (encore ' + tlabel(s.me.grace - s.time) + ')' : '') + '.') : '') + '</p>';
+          (H._.graceActive(s) ? ' (le temps d\'<strong>une seule action</strong>)' : '') + '.') : '') + '</p>';
       if (z.z) { h += '<div class="zombies">'; for (var i = 0; i < Math.min(z.z, 60); i++) h += '<span></span>'; h += '</div>'; }
       h += '<div class="row">' +
         '<button data-act="search"' + (out ? ' disabled' : '') + '>Fouiller la zone (' + tlabel(H.temps.searchTime(s)) + ')</button>' +
@@ -569,7 +569,7 @@
     if ((H.ui.keys || []).some(function (f) { return f(s, e, run); })) { e.preventDefault(); return; }
     if (!s.me.out) return;
     var k = { ArrowUp: [0, -1], ArrowDown: [0, 1], ArrowLeft: [-1, 0], ArrowRight: [1, 0] }[e.key];
-    if (k) { e.preventDefault(); if (!s.me.busy) run('move', k[0], k[1]); } // en chemin : on ignore les touches au lieu d'afficher une erreur
+    if (k) { e.preventDefault(); if (!s.me.busy || s.me.busy.a === 'search') run('move', k[0], k[1]); } // en chemin : on ignore les touches ; un pas arrête une fouille
   });
 
   var saved = load();

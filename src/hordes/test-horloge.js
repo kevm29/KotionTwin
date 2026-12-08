@@ -58,12 +58,30 @@ t('fouineur : 1 h 30 ; une fouille s\'arrête avec cancel', () => {
   assert.strictEqual(s.time, t0 + 30, 'le temps passé est perdu');
 });
 
-t('répit de 30 min : la zone est perdue quand l\'horloge le dépasse', () => {
-  const s = dehors({ jour: 5 }); H.zone(s, s.me.x + 1, s.me.y).z = 50;
+t('répit : une seule action sur une case trop forte, quelle que soit l\'heure', () => {
+  const s = dehors({ jour: 5 }); H.zone(s, s.me.x + 1, s.me.y).z = 50; H.zone(s, s.me.x + 2, s.me.y).z = 0;
   H.act(s, 'move', 1, 0); tickJusque(s, 20);
   assert(H.outnumbered(s) && !H.zoneLost(s), 'répit en cours');
-  H.act(s, 'tick', 29); assert(!H.zoneLost(s));
-  const r = H.act(s, 'tick', 2); assert(H.zoneLost(s) && r.refresh, 'répit écoulé');
+  H.act(s, 'tick', 300); assert(!H.zoneLost(s), 'le temps ne compte pas');
+  const w = s.me.bag.length; assert(H.act(s, 'drop', 0).ok, 'une action');
+  assert(H.zoneLost(s), 'répit utilisé : case perdue');
+  assert(!H.act(s, 'move', 1, 0).ok, 'bloqué : il faut fuir');
+});
+t('répit : repartir tout de suite est permis', () => {
+  const s = dehors({}); H.zone(s, s.me.x + 1, s.me.y).z = 50; H.zone(s, s.me.x + 2, s.me.y).z = 0;
+  H.act(s, 'move', 1, 0); assert(!H.zoneLost(s));
+  assert(H.act(s, 'move', 1, 0).ok, 'le pas pour repartir passe');
+});
+t('fouille en fond : on agit pendant qu\'elle avance, un pas l\'arrête', () => {
+  const s = dehors({ jour: 5 }); H.act(s, 'move', 1, 0); tickJusque(s, 20);
+  s.me.bag.push({ k: 'water' });
+  assert(H.act(s, 'search').busy);
+  H.act(s, 'tick', 30);
+  assert(H.act(s, 'use', 'bag', s.me.bag.findIndex(i => i.k === 'water')).ok, 'boire pendant la fouille');
+  assert(s.me.busy && s.me.busy.a === 'search', 'la fouille continue');
+  assert(!H.act(s, 'search').ok, 'pas deux fouilles');
+  const r = H.act(s, 'move', -1, 0); assert(r.ok && /arrêtez de fouiller/.test(r.msg));
+  tickJusque(s, 20); assert(!s.me.busy);
 });
 
 t('minuit arrive tout seul : attaque, puis jour 2 à 7 h', () => {
@@ -81,8 +99,8 @@ t('minuit, c\'est minuit : l\'attaque part même pendant une action', () => {
   assert(r.night && s.day === 2 && !s.me.busy, 'attaque à minuit, attente effacée');
 });
 
-t('l\'horloge s\'arrête dans une ruine (oxygène en temps réel)', () => {
-  const s = H.newGame({ seed: 5, jour: 5 }); s.me.out = true; s.me.explo = { oxy: 1, t: 0 };
+t('l\'horloge s\'arrête dans une ruine (sans oxygène)', () => {
+  const s = H.newGame({ seed: 5, jour: 5 }); s.me.out = true; s.me.explo = { r: 0, x: 8, y: 0 };
   const t0 = s.time; H.act(s, 'tick', 60); assert.strictEqual(s.time, t0);
 });
 
