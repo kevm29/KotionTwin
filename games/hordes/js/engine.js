@@ -281,7 +281,7 @@
     return { min: Math.max(0, min), max: max, q: Math.round(quality * 100) };
   }
   function watchQuality(s) {
-    var q = 0.25 + Math.min(0.35, livingInTown(s).length * 0.01);
+    var q = 0.25 + Math.min(0.35, reduce('watchPeople', livingInTown(s).length, s) * 0.01);
     if (s.town.built.tower) q += 0.2;
     if (s.town.built.scope || s.town.built.watchtower) q += 0.1;
     return reduce('watchQuality', Math.min(1, q), s);
@@ -310,17 +310,19 @@
     var JOB_TOOL = { basic: 'suit', collec: 'shovel', eclair: 'camoVest', guardian: 'shield', tech: 'keymol' };
     if (ITEM[JOB_TOOL[job]]) s.me.bag.push({ k: JOB_TOOL[job] });
     if (job === 'tech') s.me.techPA = 3;
-    // citoyens simulés
+    // citoyens simulés (opts.habitants : taille de la ville, vous compris ; 40 par défaut)
+    var nCit = opts.habitants ? Math.max(1, Math.min(40, opts.habitants | 0)) - 1 : CITIZENS;
+    if (opts.habitants) s.habitants = nCit + 1;
     var names = shuffle(s, PSEUDOS.slice());
     s.citizens = [];
-    for (var i = 0; i < CITIZENS; i++) {
+    for (var i = 0; i < nCit; i++) {
       var r = rnd(s, 100);
       var cj = r < 64 ? 'basic' : r < 73 ? 'collec' : r < 82 ? 'eclair' : r < 91 ? 'guardian' : 'tech';
       s.citizens.push({ name: names[i % names.length] + (i >= names.length ? ' ' + (2 + Math.floor(i / names.length)) : ''),
         job: cj, alive: true, home: rnd(s, 2), items: 0, thirst: 0, cause: null, day: 0, zeal: citizenZeal(s) });
     }
     s.town.zeal = townZeal(s);
-    addLog(s, 'night', 'Vous arrivez à <strong>' + esc(s.townName) + '</strong> avec ' + CITIZENS + ' autres citoyens. Première attaque cette nuit, à minuit.');
+    addLog(s, 'night', 'Vous arrivez à <strong>' + esc(s.townName) + '</strong> avec ' + nCit + ' autre' + (nCit > 1 ? 's' : '') + ' citoyen' + (nCit > 1 ? 's' : '') + '. Première attaque cette nuit, à minuit.');
     if (jd) addLog(s, 'citizen', 'Vous êtes <strong>' + esc(jd.name) + '</strong>. ' + esc(jd.desc));
     s.news.push({ day: 1, lines: ['Les citoyens se réveillent dans une ville fraîchement fondée, au milieu du désert. Personne ne sait combien de temps elle tiendra.'],
       quote: pick(s, D.quotes) });
@@ -433,11 +435,13 @@
     if (b.parent && !s.town.built[b.parent]) return false;
     return b.drop === 'b' || !!s.town.unlocked[b.key];
   }
+  // ressources d'un chantier : modifiables par un module (js/petiteville.js : villes de 3 à 10 habitants)
+  function buildRes(s, b) { return reduce('buildRes', b.res, s, b); }
   function missingRes(s, b) {
-    return b.res.filter(function (r) { return (s.town.bank[r.key] || 0) < r.n; });
+    return buildRes(s, b).filter(function (r) { return (s.town.bank[r.key] || 0) < r.n; });
   }
   function startBuilding(s, b) { // consomme les ressources au lancement du chantier
-    b.res.forEach(function (r) { bankTake(s, r.key, r.n); });
+    buildRes(s, b).forEach(function (r) { bankTake(s, r.key, r.n); });
     s.town.progress[b.key] = s.town.progress[b.key] || 0;
   }
   function finishBuilding(s, b, who) {
@@ -595,7 +599,7 @@
       if (rnd(s, 100) < reduce('overflowChance', C.OverflowGatherChance, s) && dl) key = weighted(s, dl.tools);
     } else {
       var ch = reduce('gatherChance', C.GatherChance + (s.me.job === 'collec' ? C.GathererBonus : 0), s);
-      if (rnd(s, 100) < ch) key = weighted(s, D.dropList);
+      if (rnd(s, 100) < ch) key = weighted(s, reduce('dropList', D.dropList, s));
       z.drop--;
     }
     if (key === 'bplan_drop' && s.town.plansToday >= 3) key = 'wood';
@@ -966,7 +970,7 @@
         if (rnd(s, 1000) < risk * 10) { c.alive = false; c.cause = 'Disparu(e) dans l\'Outre-Monde'; c.day = s.day; c.zombie = true; outDeaths.push(c); return; }
         var n = Math.round((4 + rnd(s, 5) + (c.job === 'collec' ? 2 : 0)) * eff * sim.yield);
         for (var i = 0; i < n; i++) {
-          var k = weighted(s, D.dropList);
+          var k = weighted(s, reduce('dropList', D.dropList, s));
           if (k === 'bplan_drop') k = pick(s, ['bplan_c', 'bplan_c', 'bplan_c', 'bplan_u', 'bplan_u', 'bplan_r']); // même tirage que getBuildingPlan
           if (!ITEM[k]) continue;
           if (/^bplan_/.test(k) && ITEM[k].action === 'unlockBuilding') { // les citoyens lisent les plans
@@ -1119,7 +1123,7 @@
     var alive2 = inTown.filter(function (c) { return deads.indexOf(c) < 0; });
     if (remaining > 0 && alive2.length) {
       inTown = alive2;
-      var houses = Math.max(inTown.length, 15), coef = Math.max(1, s.day / 10);
+      var houses = Math.max(inTown.length, reduce('attackHouses', 15, s)), coef = Math.max(1, s.day / 10);
       var avg = Math.floor(s.day * coef);
       var onHouses = Math.min(remaining, avg * houses);
       var rep = randomSpread(s, onHouses, inTown.length).sort(function (a, b) { return a - b; });
@@ -1203,7 +1207,7 @@
   root.Hordes = {
     newGame: newGame, act: act, T: T, fmt: fmt, esc: esc, clock: clock, ITEM: ITEM, BUILD: BUILD, OUT: OUT, D: D,
     zone: zone, curZone: curZone, isCity: isCity, cityDefense: cityDefense, myHomeDef: myHomeDef,
-    estimate: estimate, watchQuality: watchQuality, attackFor: attackFor, available: available, modAllowed: modAllowed, missingRes: missingRes,
+    estimate: estimate, watchQuality: watchQuality, attackFor: attackFor, available: available, modAllowed: modAllowed, missingRes: missingRes, buildRes: buildRes,
     control: control, zoneLost: zoneLost, outnumbered: outnumbered, bagCapacity: bagCapacity, chestCapacity: chestCapacity,
     maxPA: maxPA, hasType: hasType, guardInfo: guardInfo, guardWeapons: guardWeapons, guardWeaponDef: guardWeaponDef, G: G, repOf: repOf, livingInTown: livingInTown, camouflaged: camouflaged,
     JOBS: JOBS, DAY_START: DAY_START, DAY_END: DAY_END,

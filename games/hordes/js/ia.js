@@ -96,7 +96,8 @@
     alive.forEach(function (c) { c.thief = false; c.away = false; c.plan = 'build'; });
     // explorateurs : éclaireurs et fouineurs d'abord, puis les plus motivés ; jamais au-dessus du risque toléré
     var frac = s.day <= p.expDays ? p.expFrac : p.expLate;
-    var n = Math.round(alive.length * frac);
+    // petite ville (js/petiteville.js) : arrondi tiré au sort, sinon 3 habitants × 25 % ne donnaient jamais d'explorateur
+    var x = alive.length * frac, n = s.habitants ? Math.floor(x) + (_.rnd(s, 100) < (x % 1) * 100 ? 1 : 0) : Math.round(x);
     var cand = alive.filter(function (c) { return s.day <= p.expDays || riskOf(s, c) <= p.expMaxRisk; });
     cand.sort(function (a, b) { return score(b) - score(a); });
     function score(c) { return (c.job === 'collec' ? 3 : c.job === 'eclair' ? 2.5 : 0) + (c.zeal || 1) * 2; }
@@ -142,13 +143,14 @@
   function canStart(s, b) { // ressources présentes (en comptant les poutres que l'atelier peut tirer du bois et du métal)
     if (s.town.progress[b.key] != null) return true;
     var stock = {};
-    return b.res.every(function (r) {
+    var bres = H.buildRes(s, b);
+    return bres.every(function (r) {
       var have = s.town.bank[r.key] || 0;
       if (have >= r.n) return true;
       var src = s.town.built.command && { wbeam: 'wood', mbeam: 'metal' }[r.key];
       if (!src) return false;
       var need = r.n - have, used = stock[src] || 0;
-      var other = b.res.filter(function (q) { return q.key === src; }).reduce(function (a, q) { return a + q.n; }, 0);
+      var other = bres.filter(function (q) { return q.key === src; }).reduce(function (a, q) { return a + q.n; }, 0);
       if ((s.town.bank[src] || 0) - other - used < need) return false;
       stock[src] = used + need;
       return true;
@@ -167,7 +169,7 @@
       if (b.temp) { if (deficit <= 0) return; gain = Math.min(gain, deficit + 20); }
       var val = gain + (b.temp ? 0 : utility(s, b));
       if (val <= 0) return;
-      var res = started ? 0 : b.res.reduce(function (a, r) { return a + r.n * resWeight(r.key, p, s); }, 0);
+      var res = started ? 0 : H.buildRes(s, b).reduce(function (a, r) { return a + r.n * resWeight(r.key, p, s); }, 0);
       var sc = val / (left + res + 1);
       if (!b.temp && !utility(s, b) && gain < left / 3) return; // moins bien que des remparts de fortune
       if (started) sc *= 1.5;
@@ -287,6 +289,8 @@
       if (!b || (s.town.progress[b.key] == null && H.missingRes(s, b).length)) break;
       if (!A('build', b.key, s.me.pa + (s.me.techPA || 0)).ok) break;
     }
+    // petite ville (js/petiteville.js) : les PA restants vont dans les remparts de fortune, comme pour les autres habitants
+    if (H.A.fortify && s.me.pa >= 3) A('fortify', s.me.pa);
     // le soir : objets de défense dans le coffre (+1 à la maison chacun) et armes dans le sac pour défendre sa porte
     var armor = Object.keys(bank).filter(function (k) { return bank[k] > 0 && k.indexOf('!') < 0 && H.hasType(k, 'Armor') && !H.hasType(k, 'Critical'); });
     for (g = 0; g < 20 && s.me.chest.length < H.chestCapacity(s) && armor.length; g++) {
