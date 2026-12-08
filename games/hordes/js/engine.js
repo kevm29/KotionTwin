@@ -19,7 +19,8 @@
   D.outside.forEach(function (o) { OUT[o.id] = o; });
 
   var DAY_START = 7 * 60, DAY_END = 24 * 60;
-  var MOVE_TIME = 10, GRACE = 30;
+  // durées du jeu, toutes en minutes de jeu (voir « Horloge » plus bas pour la conversion en temps réel)
+  var MOVE_TIME = 10, GRACE = 30, KNOCK_TIME = 10;
   var MAP_W = 13, CITIZENS = 39;
   var JOBS = ['basic', 'collec', 'eclair', 'guardian', 'tech'];
   // effets des chantiers sur le puits à leur achèvement (rations)
@@ -86,6 +87,8 @@
   function iname(k) { return '<strong>' + esc(ITEM[k] ? ITEM[k].name : k) + '</strong>'; }
   function zz(n) { return n + ' zombie' + (n > 1 ? 's' : ''); }
   function clock(m) { var h = Math.floor(m / 60), mn = m % 60; return (h < 10 ? '0' : '') + h + 'h' + (mn < 10 ? '0' : '') + mn; }
+  // une durée en minutes de jeu : « 2 h », « 1 h 30 », « 10 min »
+  function duration(m) { m = Math.max(0, Math.round(m)); var h = Math.floor(m / 60), mn = m % 60; return h ? h + ' h' + (mn ? ' ' + (mn < 10 ? '0' : '') + mn : '') : mn + ' min'; }
 
   // ------------------------------------------------------------------ carte
   function zoneLevel(x1, y1, x2, y2) { var ax = x1 - x2, ay = y1 - y2; return Math.round(Math.sqrt(ax * ax + ay * ay)); }
@@ -292,6 +295,7 @@
     var seed = opts.seed != null ? opts.seed | 0 : (Date.now() ^ (Math.random() * 1e9)) | 0;
     var s = { v: 1, seed: seed, rng: seed, day: 1, time: DAY_START, over: false, log: [], news: [] };
     if (opts.mode) s.mode = String(opts.mode); // mode de jeu (js/modes.js), lu dès la génération de la carte
+    if (opts.jour > 0) s.horloge = { jour: +opts.jour }; // temps réel : minutes réelles pour 24 h de jeu (sans : temps « classique »)
     var pre = D.names.cityPrefixes || ['Plaine'], suf = D.names.citySuffixes || ['des Hordes'];
     s.townName = pick(s, pre) + ' ' + pick(s, suf);
     generateMap(s);
@@ -355,6 +359,28 @@
     if (s.time >= DAY_END) { s.time = DAY_END; return true; }
     return false;
   }
+
+  // ------------------------------------------------------------------ horloge
+  // Deux façons de faire passer le temps, avec les mêmes durées (en minutes de jeu) :
+  // - classique (pas de s.horloge : simulateur, tests, anciennes sauvegardes) : une action qui dure fait sauter l'heure d'un coup ;
+  // - temps réel (s.horloge.jour = minutes réelles pour 24 h de jeu, 5 par défaut dans l'interface) : l'heure avance toute seule
+  //   avec l'action tick (appelée par l'interface au fil des secondes), et une action qui dure met le joueur en attente
+  //   (s.me.busy) ; elle se termine quand l'horloge atteint son heure de fin. Une seule conversion pour toutes les durées : realMs().
+  // Le moteur reste déterministe : le temps réel ne fait que choisir quand appeler tick, jamais le résultat d'une action.
+  function realtime(s) { return !!(s.horloge && s.horloge.jour > 0); }
+  function msPerMinute(s) { return realtime(s) ? s.horloge.jour * 60000 / (24 * 60) : 0; }
+  function realMs(s, minutes) { return Math.round(minutes * msPerMinute(s)); }
+  function resuming(s, name) { return !!(s._resume && s._resume.a === name); }
+  function startTime(s) { return s._resume ? s._resume.t0 : s.time; }
+  // une action de durée minutes : en temps réel, renvoie le résultat « en cours » (l'action reprendra à la fin de l'attente) ;
+  // en classique (ou à la reprise), renvoie null et l'action continue tout de suite
+  function wait(s, minutes, name, args, label) {
+    if (!realtime(s) || s._resume) return null;
+    s.me.busy = { a: name, args: args || [], t0: s.time, until: Math.min(DAY_END, s.time + minutes), label: label || '' };
+    return Object.assign(ok(label || 'Patientez...'), { busy: true });
+  }
+  // le temps de l'action passe : en classique on avance l'heure, en temps réel elle a déjà avancé pendant l'attente
+  function elapse(s, minutes) { return realtime(s) ? s.time >= DAY_END : advance(s, minutes); }
 
   // ------------------------------------------------------------------ actions
   var A = {};
@@ -510,8 +536,11 @@
   A.knock = function (s) { // frapper aux portes fermées : un citoyen viendra peut-être ouvrir
     if (!s.me.out || !isCity(s, curZone(s))) return no('Il faut être devant les portes.');
     if (s.town.door === 'open') return no('Les portes sont ouvertes.');
-    if (doorLocked(s)) return no('Le <strong>Portail</strong> bloque les portes depuis 23h40. Il ne reste qu\'à <strong>taper plus fort</strong> (2 PA).');
-    var late = advance(s, 10);
+    if (!resuming(s, 'knock')) {
+      if (doorLocked(s)) return no('Le <strong>Portail</strong> bloque les portes depuis 23h40. Il ne reste qu\'à <strong>taper plus fort</strong> (2 PA).');
+      var w = wait(s, KNOCK_TIME, 'knock', [], 'Vous tambourinez sur les portes...'); if (w) return w;
+    }
+    var late = elapse(s, KNOCK_TIME);
     // solo : les citoyens simulés sont chez eux le soir et entendent presque toujours ; plus il est tard, moins ils osent ouvrir
     var ch = s.time >= 23 * 60 ? 60 : s.time >= 21 * 60 ? 80 : 95;
     if (!late && rnd(s, 100) < ch) {
@@ -547,20 +576,25 @@
     if (!s.me.out) return no('Sortez d\'abord de la ville.');
     var to = zone(s, s.me.x + dx, s.me.y + dy);
     if (!to || Math.abs(dx) + Math.abs(dy) !== 1) return no('Impossible d\'aller par là.');
-    if (zoneLost(s) && !camouflaged(s) && !s.me.fled) return no('Les zombies vous encerclent ! Tuez-en, ou <strong>fuyez</strong> (au risque d\'être blessé).');
-    var e = needPA(s, 1); if (e) return e;
-    spendPA(s, 1);
-    if (curZone(s).z > control(s) && !camouflaged(s) && !s.me.fled && rnd(s, 100) < 10) {
-      s.me.wounded = true; addLog(s, 'death', 'Un zombie vous a griffé en partant : vous êtes <strong>blessé(e)</strong>.');
+    if (!resuming(s, 'move')) {
+      if (zoneLost(s) && !camouflaged(s) && !s.me.fled) return no('Les zombies vous encerclent ! Tuez-en, ou <strong>fuyez</strong> (au risque d\'être blessé).');
+      var e = needPA(s, 1); if (e) return e;
+      spendPA(s, 1);
+      if (curZone(s).z > control(s) && !camouflaged(s) && !s.me.fled && rnd(s, 100) < 10) {
+        s.me.wounded = true; addLog(s, 'death', 'Un zombie vous a griffé en partant : vous êtes <strong>blessé(e)</strong>.');
+      }
+      s.me.fled = false; // on a quitté la zone : la fuite est faite
+      var w = wait(s, MOVE_TIME, 'move', [dx, dy], 'Vous marchez vers la zone suivante...'); if (w) return w;
     }
+    var t0 = startTime(s); // heure du départ (en temps réel, l'heure actuelle est déjà celle de l'arrivée)
     s.me.x = to.x; s.me.y = to.y; s.me.fled = false;
-    if (s.town.door === 'open' && s.time >= 19 * 60 && rnd(s, 100) < (s.time >= 22 * 60 ? 30 : 12)) {
+    if (s.town.door === 'open' && t0 >= 19 * 60 && rnd(s, 100) < (t0 >= 22 * 60 ? 30 : 12)) {
       s.town.door = 'closed';
       addLog(s, 'door_closed', 'Pendant votre absence, un citoyen prudent a <strong>refermé les portes</strong> de la ville.');
     }
     to.seen = s.day; to.seenZ = to.z;
-    s.me.grace = to.z > control(s) ? s.time + MOVE_TIME + GRACE : null;
-    var late = advance(s, MOVE_TIME);
+    s.me.grace = to.z > control(s) ? t0 + MOVE_TIME + GRACE : null;
+    var late = elapse(s, MOVE_TIME);
     // soif (User.changeZone) : au-delà de StepsForThirst pas depuis la dernière gorgée, la soif s'aggrave ;
     // un(e) déshydraté(e) qui marche encore autant meurt. Les goules n'ont pas soif.
     if (s.me.steps++ >= C.StepsForThirst && !s.me.ghoul) {
@@ -579,14 +613,19 @@
     if (late) return Object.assign(ok(msg), { night: true });
     return ok(msg);
   };
+  // durée d'une fouille, en minutes de jeu (2 h, 1 h 30 pour le fouineur) ; un module peut la changer (reduce('searchTime'))
+  function searchTime(s) { return reduce('searchTime', s.me.job === 'collec' ? C.GatherTimeShort : C.GatherTime, s); }
   A.search = function (s) {
     var z = curZone(s);
     if (!s.me.out) return no('On ne fouille que dans l\'Outre-Monde.');
     if (isCity(s, z)) return no(T('CannotPickOnTown'));
-    if (zoneLost(s) || (outnumbered(s))) return no(T('LostControl'));
-    var dur = s.me.job === 'collec' ? C.GatherTimeShort : C.GatherTime;
-    if (s.time + dur > DAY_END) return no('Il ne reste pas assez de temps avant la nuit pour fouiller (' + Math.round(dur / 60 * 10) / 10 + ' h).');
-    advance(s, dur);
+    var dur = searchTime(s);
+    if (!resuming(s, 'search')) {
+      if (zoneLost(s) || (outnumbered(s))) return no(T('LostControl'));
+      if (s.time + dur > DAY_END) return no('Il ne reste pas assez de temps avant la nuit pour fouiller (' + Math.round(dur / 60 * 10) / 10 + ' h).');
+      var w = wait(s, dur, 'search', [], 'Vous fouillez la zone...'); if (w) return w;
+    }
+    elapse(s, dur);
     var key = null;
     if (z.drop <= 0) {
       var dl = OUT[9996];
@@ -1145,7 +1184,7 @@
     s.citizens.forEach(function (c) { if (c.alive && c.home < 3 && rnd(s, 100) < 30) c.home++; });
     var me = s.me;
     me.pa = maxPA(s); me.drank = false; me.ate = false; me.wellTaken = 0; me.explored = {}; me.drunk = false;
-    me.techPA = me.job === 'tech' ? 3 : 0; me.steps = 0; me.grace = null; me.fled = false;
+    me.techPA = me.job === 'tech' ? 3 : 0; me.steps = 0; me.grace = null; me.fled = false; me.busy = null;
     if (me.watch && me.alive) me.guards = (me.guards || 0) + 1;
     me.watch = false;
     s.citizens.forEach(function (c) { c.watch = false; });
@@ -1171,15 +1210,55 @@
     return Object.assign(ok(s.over ? 'Vous êtes mort(e).' : 'Le jour se lève sur ' + esc(s.townName) + '...'), { night: true });
   };
 
+  // le temps passe (temps réel) : minutes de jeu écoulées depuis le dernier appel. Termine l'action en cours à son heure,
+  // puis déclenche minuit (sauf si un module retient l'horloge : reduce('holdMidnight'), prévu pour le multijoueur).
+  // res.refresh signale à l'interface qu'il faut tout redessiner (action terminée, heure ronde, zone perdue...).
+  A.tick = function (s, minutes) {
+    if (!realtime(s)) return no('Cette partie n\'est pas en temps réel.');
+    if (reduce('clockFrozen', false, s)) return ok('');
+    var res = ok(''), lost = zoneLost(s), hour = Math.floor(s.time / 60);
+    if (s.time >= DAY_END) return heldOrNight(s, res);
+    var target = Math.min(DAY_END, s.time + Math.max(0, minutes | 0));
+    var b = s.me.busy;
+    if (b && b.until <= target) {
+      s.time = Math.max(s.time, b.until); s.me.busy = null;
+      s._resume = b;
+      try { res = A[b.a].apply(null, [s].concat(b.args)); } finally { s._resume = null; }
+      fire('afterAction', s, b.a, b.args, res);
+      res.done = b.a; res.refresh = true;
+      if (res.night) return res;
+    }
+    s.time = Math.max(s.time, target);
+    if (Math.floor(s.time / 60) !== hour || zoneLost(s) !== lost) res.refresh = true;
+    if (s.time >= DAY_END) return heldOrNight(s, res);
+    return res;
+  };
+  function heldOrNight(s, res) {
+    res.refresh = true;
+    if (reduce('holdMidnight', false, s)) { s.me.busy = null; res.held = true; return res; }
+    res.night = true; return res;
+  }
+  // arrêter une fouille en cours (le temps passé est perdu, rien n'est trouvé) ; un déplacement ou des coups à la porte vont au bout
+  A.cancel = function (s) {
+    var b = s.me.busy;
+    if (!b) return no('Vous ne faites rien de particulier.');
+    if (b.a !== 'search') return no('Impossible de s\'arrêter en chemin.');
+    s.me.busy = null;
+    return ok('Vous arrêtez de fouiller.');
+  };
+  var FREE_WHEN_BUSY = { tick: 1, cancel: 1 };
+
   function act(s, name) {
     if (s.over && name !== 'endDay') return no('La partie est terminée.');
     var f = A[name];
     if (!f) return no('Action inconnue.');
+    if (s.me.busy && !FREE_WHEN_BUSY[name]) return no((s.me.busy.label || 'Vous êtes occupé(e).') + ' Attendez la fin (encore ' + duration(s.me.busy.until - s.time) + ').');
+    if (realtime(s) && s.time >= DAY_END && name !== 'endDay' && name !== 'tick') return no('Il est minuit : la ville attend l\'attaque.');
     var args = [s].concat([].slice.call(arguments, 2));
     var veto = fire('beforeAction', s, name, args.slice(1)); // une extension peut interdire l'action (renvoyer no(...))
     if (veto) return veto;
     var res = f.apply(null, args);
-    fire('afterAction', s, name, args.slice(1), res);
+    if (!res.busy) fire('afterAction', s, name, args.slice(1), res); // une action en attente finit plus tard (A.tick)
     if (res.ok && res.night && name !== 'endDay') {
       var r2 = A.endDay(s);
       res.msg += ' Minuit sonne...';
@@ -1189,12 +1268,13 @@
   }
 
   root.Hordes = {
-    newGame: newGame, act: act, T: T, fmt: fmt, esc: esc, clock: clock, ITEM: ITEM, BUILD: BUILD, OUT: OUT, D: D,
+    newGame: newGame, act: act, T: T, fmt: fmt, esc: esc, clock: clock, duration: duration, ITEM: ITEM, BUILD: BUILD, OUT: OUT, D: D,
     zone: zone, curZone: curZone, isCity: isCity, cityDefense: cityDefense, myHomeDef: myHomeDef,
     estimate: estimate, watchQuality: watchQuality, attackFor: attackFor, available: available, modAllowed: modAllowed, missingRes: missingRes,
     control: control, zoneLost: zoneLost, outnumbered: outnumbered, bagCapacity: bagCapacity, chestCapacity: chestCapacity,
     maxPA: maxPA, hasType: hasType, guardInfo: guardInfo, guardWeapons: guardWeapons, guardWeaponDef: guardWeaponDef, G: G, repOf: repOf, livingInTown: livingInTown, camouflaged: camouflaged,
     JOBS: JOBS, DAY_START: DAY_START, DAY_END: DAY_END,
+    temps: { realtime: realtime, msPerMinute: msPerMinute, realMs: realMs, searchTime: searchTime, MOVE_TIME: MOVE_TIME, GRACE: GRACE, KNOCK_TIME: KNOCK_TIME },
     A: A, on: on, fire: fire, emit: fire, reduce: reduce, onUI: onUI, ui: UI, buildCost: buildCost,
     _: { rnd: rnd, pick: pick, weighted: weighted, shuffle: shuffle, randomSpread: randomSpread, addLog: addLog, giveItem: giveItem,
       canCarry: canCarry, bankAdd: bankAdd, bankTake: bankTake, findMine: findMine, ok: ok, no: no, needPA: needPA, spendPA: spendPA,

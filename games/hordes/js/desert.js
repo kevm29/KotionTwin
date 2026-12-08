@@ -624,8 +624,11 @@
   A.exploTick = function (s, now) { var e = exploPre(s, now); return e || ok(''); };
   // dans une ruine, les armes frappent les zombies du couloir ; les autres actions du désert sont impossibles
   var EXPLO_FREE = { exploEnter: 1, exploQuit: 1, exploMove: 1, exploFlee: 1, exploUnlock: 1, exploBlankKey: 1, exploEnterRoom: 1, exploLeaveRoom: 1,
-    exploSearch: 1, exploTake: 1, exploDropItem: 1, exploTick: 1, use: 1, heroKill: 1, heroLuck: 1, endDay: 1 };
-  var CAMP_FREE = { campLeave: 1, endDay: 1, setTag: 1 };
+    exploSearch: 1, exploTake: 1, exploDropItem: 1, exploTick: 1, use: 1, heroKill: 1, heroLuck: 1, endDay: 1, tick: 1 };
+  var CAMP_FREE = { campLeave: 1, endDay: 1, setTag: 1, tick: 1 };
+  // temps réel (s.horloge) : l'horloge de la journée s'arrête dans une ruine, qui a son propre compte à rebours d'oxygène
+  // (5 minutes réelles, non converties : converties, elles dureraient une seconde). Point de conception à trancher.
+  H.on('clockFrozen', function (v, s) { return v || !!s.me.explo; });
   H.on('beforeAction', function (s, name, args) {
     var me = s.me;
     if (me.explo && !EXPLO_FREE[name]) return no(TD('ExploCantDoAction') + ' Vous êtes dans une ruine.');

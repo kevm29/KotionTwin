@@ -41,7 +41,8 @@ chargé dans `index.html` **entre** `engine.js` et `ui.js`. Le moteur et l'inter
 - `reduce` : `guardWeaponDef(def, s, clé)`, `watchQuality`, `maxPA`, `control`, `bagCapacity`, `chestCapacity`, `gatherChance`, `homeDef`, `buildingDef(def, s, clé)`,
   `cityDefense`, `buildCost(pa, s, b)`, `attackZombies(z, s, jour)`, `terrorChance`, `guardStatus(liste, s)`,
   `mapParams({ w, radius, buildings, buildMinLevel, fountainMinLevel, iter }, s)`, `minZombiesOnMap`, `overflowChance`,
-  `exploreEmpty(probaEmpty, s)`, `guardInfo(info, s, citoyen)`, `citizensPA(pa, s, news)`, `repairRatio`.
+  `exploreEmpty(probaEmpty, s)`, `guardInfo(info, s, citoyen)`, `citizensPA(pa, s, news)`, `repairRatio`,
+  `searchTime(minutes, s)` (durée d'une fouille), `clockFrozen(arrêtée, s)` et `holdMidnight(retenue, s)` (horloge en temps réel, voir plus bas).
 - `Hordes.mode(s)` renvoie le mode de la partie : `{ key: 'rne'|'re'|'pande', name, far, hardcore, big }`.
   Les dégâts d'un chantier sont dans `s.town.dmg[clé]` (vie max = PA du chantier, 250 pour le Réacteur).
 - `Hordes.A` reçoit les nouvelles actions (appelées par `Hordes.act(s, 'nom', …)`) ; `Hordes._` donne les outils internes
@@ -54,6 +55,24 @@ chargé dans `index.html` **entre** `engine.js` et `ui.js`. Le moteur et l'inter
 - `tabs` : `fn(s)` renvoie `{ id, label, render() }` ; un `id` existant remplace l'onglet, sinon il s'ajoute avant la Gazette.
 - `itemMenu(s, it, where, idx, acts)` ajoute des actions d'objet ; `keys(s, e, run)` et `click(bouton, dataset, s, run)` renvoient
   `true` s'ils ont géré l'évènement. Un bouton `data-act="nom" data-args='[…]'` appelle directement `Hordes.act`.
+
+## Horloge en temps réel
+
+Réglage au lancement de la partie (`js/horloge.js`, écran de départ) : **24 h de jeu = 5 minutes réelles** par défaut, ou 2, 3, 10, 20, 30, 60 min,
+ou « Classique » (l'heure n'avance qu'avec les actions, comme avant). `Hordes.newGame({ jour: 5 })` range le réglage dans `s.horloge.jour`.
+
+- **Une seule unité** : toutes les durées du moteur sont en minutes de jeu (`MOVE_TIME` 10, `GRACE` 30, `KNOCK_TIME` 10, fouille
+  `GatherTime` 120 ou `GatherTimeShort` 90 pour le fouineur, Portail à 23h40, retour des citoyens `c.back`, Piston verrou...).
+  `Hordes.temps.realMs(s, minutes)` est la seule conversion vers le temps réel. À 5 min par jour : fouille 25 s, un pas 2 s, répit 6 s.
+- **Le temps passe** avec l'action `tick` (minutes de jeu écoulées), que `ui.js` appelle au fil des secondes réelles. L'horloge s'arrête quand
+  l'onglet est caché, quand une fenêtre est ouverte (Gazette, confirmation), pendant l'animation de l'attaque et dans une ruine.
+- **Action qui dure** (fouille, pas, coups à la porte) : `wait()` met le joueur en attente (`s.me.busy = { a, args, t0, until, label }`) ; l'action
+  reprend quand l'horloge atteint `until` (`afterAction` n'est émis qu'à ce moment-là). Les autres actions sont refusées pendant l'attente,
+  sauf `cancel` qui arrête une fouille (le temps passé est perdu).
+- **Minuit** : quand l'horloge l'atteint, l'attaque part (solo). Un module peut retenir l'horloge à minuit avec `reduce('holdMidnight')` :
+  le joueur reste à 24h00, toutes ses actions sont refusées, et `endDay` déclenche l'attaque (prévu pour « Prêt pour minuit » en multijoueur).
+- **Déterminisme** : sans `s.horloge` (simulateur, tests, anciennes sauvegardes), une action qui dure fait sauter l'heure d'un coup, comme avant.
+  En temps réel, le résultat d'une action ne dépend pas de l'instant réel : même graine, mêmes résultats (`node src/hordes/test-horloge.js`).
 
 ## Interface : carte, chantiers, registre, mobile
 
