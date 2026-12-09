@@ -1329,7 +1329,7 @@
 
   function act(s, name) {
     if (s.over && name !== 'endDay') return no('La partie est terminée.');
-    if (s.players && !s.me.alive && name !== 'tick' && name !== 'endDay') return no('Vous êtes mort(e) : vous suivez la partie en spectateur.');
+    if (s.players && !s.me.alive && name !== 'tick' && name !== 'endDay' && !(A[name] && A[name].free)) return no('Vous êtes mort(e) : vous suivez la partie en spectateur.');
     var f = A[name];
     if (!f) return no('Action inconnue.');
     var b = s.me.busy, stopped = null;
