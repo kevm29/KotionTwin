@@ -668,10 +668,10 @@
    "collection": "kadokado",
    "year": null,
    "source": "KadoKado/Games/diver",
-   "tech": "Haxe 2 → Flash 8 (AVM1)",
+   "tech": "Haxe 2 → Flash 9 (AS3)",
    "plan": "ruffle-shim",
-   "status": "en-cours",
-   "notes": "SWF d'origine en ActionScript 3 (Flash 9/10), lancé à l'époque par api/loader9.swf. Ce loader d'origine s'affiche dans Ruffle mais reste bloqué sur « Cliquer pour commencer » ; il faut écrire un hôte AS3 qui fournit KKApi (KKApi.setApi). Pas encore jouable.",
+   "status": "jouable",
+   "notes": "SWF d'origine (Haxe 2, Flash 9/AS3) lancé par le loader KadoKado AS3 de KotionTwin (platforms/kadokado/loader9.swf), qui remplace api/loader9.swf (bloqué hors ligne sur « Cliquer pour commencer ») : il fournit l'API KKApi (score, fin de partie) et garde le record en local. Les jeux KadoKado de cette époque n'avaient ni musique ni bruitages. Test automatique : la partie démarre, répond aux flèches et le score monte ; l'écran de fin n'a pas été atteint par le test.",
    "stats": {
     "swf": 3,
     "hx": 5,
@@ -679,9 +679,24 @@
     "images": 0,
     "sons": 0
    },
-   "entry": null,
+   "entry": {
+    "type": "ruffle",
+    "swf": "platforms/kadokado/loader9.swf",
+    "base": "games/kk-diver/",
+    "flashvars": {
+     "swf": "game.swf",
+     "gid": "kk-diver",
+     "fps": "30"
+    },
+    "width": 300,
+    "height": 320,
+    "scale": 2,
+    "bgcolor": "#ffffff"
+   },
    "thumb": null,
-   "description": ""
+   "description": "Faites descendre votre plongeur le plus profond possible avant la fin du sablier, en évitant les bulles qui le font remonter et en profitant des bonus. Chaque palier atteint rapporte des points.",
+   "controls": "Flèches du clavier : droite et gauche pour vous déplacer, haut pour remonter.",
+   "credits": "Motion Twin (jeu original) ; restauration KotionTwin (loader KadoKado AS3 de remplacement)"
   },
   {
    "id": "kk-dot",
@@ -901,10 +916,10 @@
    "collection": "kadokado",
    "year": null,
    "source": "KadoKado/Games/Fragocytoz",
-   "tech": "Haxe 2 → Flash 8 (AVM1)",
+   "tech": "Haxe 2 → Flash 9 (AS3)",
    "plan": "ruffle-shim",
-   "status": "en-cours",
-   "notes": "SWF d'origine en ActionScript 3 (Flash 9/10), lancé à l'époque par api/loader9.swf. Ce loader d'origine s'affiche dans Ruffle mais reste bloqué sur « Cliquer pour commencer » ; il faut écrire un hôte AS3 qui fournit KKApi (KKApi.setApi). Pas encore jouable.",
+   "status": "jouable",
+   "notes": "SWF d'origine (Haxe 2, Flash 9/AS3) lancé par le loader KadoKado AS3 de KotionTwin (platforms/kadokado/loader9.swf), qui remplace api/loader9.swf (bloqué hors ligne sur « Cliquer pour commencer ») : il fournit l'API KKApi (score, fin de partie) et garde le record en local. Les jeux KadoKado de cette époque n'avaient ni musique ni bruitages. Test automatique : parties jouées jusqu'à l'écran de fin, record enregistré, « Rejouer » relance une partie neuve.",
    "stats": {
     "swf": 3,
     "hx": 8,
@@ -912,9 +927,24 @@
     "images": 4,
     "sons": 0
    },
-   "entry": null,
+   "entry": {
+    "type": "ruffle",
+    "swf": "platforms/kadokado/loader9.swf",
+    "base": "games/kk-fragocytoz/",
+    "flashvars": {
+     "swf": "game.swf",
+     "gid": "kk-fragocytoz",
+     "fps": "30"
+    },
+    "width": 300,
+    "height": 320,
+    "scale": 2,
+    "bgcolor": "#ffffff"
+   },
    "thumb": "games/kk-fragocytoz/thumb.jpg",
-   "description": ""
+   "description": "Vous êtes une cellule perdue dans un organisme : absorbez les cellules plus petites que vous pour grossir et videz chaque zone, mais fuyez les plus grosses, qui vous dévorent. Ne traînez pas : passé un délai, votre cellule se met à fondre.",
+   "controls": "Souris : visez avec le curseur et maintenez le bouton enfoncé pour avancer dans sa direction.",
+   "credits": "Motion Twin (jeu original) ; restauration KotionTwin (loader KadoKado AS3 de remplacement)"
   },
   {
    "id": "kk-happyptytank",
@@ -922,10 +952,10 @@
    "collection": "kadokado",
    "year": null,
    "source": "KadoKado/Games/HappyPtyTank",
-   "tech": "Haxe 2 → Flash 8 (AVM1)",
+   "tech": "Haxe 2 → Flash 9 (AS3)",
    "plan": "ruffle-shim",
-   "status": "en-cours",
-   "notes": "SWF d'origine en ActionScript 3 (Flash 9/10), lancé à l'époque par api/loader9.swf. Ce loader d'origine s'affiche dans Ruffle mais reste bloqué sur « Cliquer pour commencer » ; il faut écrire un hôte AS3 qui fournit KKApi (KKApi.setApi). Pas encore jouable.",
+   "status": "jouable",
+   "notes": "SWF d'origine (Haxe 2, Flash 9/AS3) lancé par le loader KadoKado AS3 de KotionTwin (platforms/kadokado/loader9.swf), qui remplace api/loader9.swf (bloqué hors ligne sur « Cliquer pour commencer ») : il fournit l'API KKApi (score, fin de partie) et garde le record en local. Les jeux KadoKado de cette époque n'avaient ni musique ni bruitages. Test automatique : partie jouée jusqu'à l'écran de fin (850 points), record enregistré.",
    "stats": {
     "swf": 2,
     "hx": 44,
@@ -933,9 +963,24 @@
     "images": 7,
     "sons": 0
    },
-   "entry": null,
+   "entry": {
+    "type": "ruffle",
+    "swf": "platforms/kadokado/loader9.swf",
+    "base": "games/kk-happyptytank/",
+    "flashvars": {
+     "swf": "game.swf",
+     "gid": "kk-happyptytank",
+     "fps": "30"
+    },
+    "width": 300,
+    "height": 320,
+    "scale": 2,
+    "bgcolor": "#ffffff"
+   },
    "thumb": null,
-   "description": ""
+   "description": "Aux commandes d'un petit char, survivez dans l'arène aux missiles et aux vagues d'ennemis, et ramassez les options (blindage, tir, vitesse, temps).",
+   "controls": "Flèches du clavier pour piloter le char.",
+   "credits": "Motion Twin (jeu original) ; restauration KotionTwin (loader KadoKado AS3 de remplacement)"
   },
   {
    "id": "kk-hexile",
@@ -2631,10 +2676,10 @@
    "collection": "kadokado",
    "year": null,
    "source": "KadoKado/Games/TortugaQix",
-   "tech": "Haxe 2 → Flash 8 (AVM1)",
+   "tech": "Haxe 2 → Flash 9 (AS3)",
    "plan": "ruffle-shim",
-   "status": "en-cours",
-   "notes": "SWF d'origine en ActionScript 3 (Flash 9/10), lancé à l'époque par api/loader9.swf. Ce loader d'origine s'affiche dans Ruffle mais reste bloqué sur « Cliquer pour commencer » ; il faut écrire un hôte AS3 qui fournit KKApi (KKApi.setApi). Pas encore jouable.",
+   "status": "jouable",
+   "notes": "SWF d'origine (Haxe 2, Flash 9/AS3) lancé par le loader KadoKado AS3 de KotionTwin (platforms/kadokado/loader9.swf), qui remplace api/loader9.swf (bloqué hors ligne sur « Cliquer pour commencer ») : il fournit l'API KKApi (score, fin de partie) et garde le record en local. Les jeux KadoKado de cette époque n'avaient ni musique ni bruitages. Test automatique : la partie démarre, répond aux flèches et atteint l'écran de fin.",
    "stats": {
     "swf": 3,
     "hx": 25,
@@ -2642,9 +2687,24 @@
     "images": 7,
     "sons": 0
    },
-   "entry": null,
+   "entry": {
+    "type": "ruffle",
+    "swf": "platforms/kadokado/loader9.swf",
+    "base": "games/kk-tortugaqix/",
+    "flashvars": {
+     "swf": "game.swf",
+     "gid": "kk-tortugaqix",
+     "fps": "32"
+    },
+    "width": 300,
+    "height": 320,
+    "scale": 2,
+    "bgcolor": "#ffffff"
+   },
    "thumb": null,
-   "description": ""
+   "description": "Un Qix dans les hautes herbes : découpez le terrain pour en tondre le pourcentage demandé à chaque niveau, sans vous faire toucher pendant que vous tracez.",
+   "controls": "Flèches du clavier pour vous déplacer et tracer ; la souris est aussi prise en charge par le jeu.",
+   "credits": "Motion Twin (jeu original) ; restauration KotionTwin (loader KadoKado AS3 de remplacement)"
   },
   {
    "id": "kk-tout-caen",

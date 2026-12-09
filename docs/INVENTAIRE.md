@@ -40,15 +40,15 @@ Portail de mini-jeux d'arcade à score, jouables en une partie de quelques minut
 | Crepuscud | `KadoKado/Games/crepuscud` | Haxe 2 → Flash 8 (AVM1) | 2 | 8 | 0 | 0 | 0 | Ruffle + API simulée | game.swf + gfx.swf : fournir l'API KKApi via un loader de remplacement. |
 | Cyclopean | `KadoKado/Games/Cyclopean` | MotionTypes/AS → Flash 6-8 (AVM1) | 2 | 0 | 12 | 2 | 0 | Ruffle + API simulée | SWF compilés (code/temple/gfx) : fournir l'API KadoKado historique via un loader de remplacement. |
 | Digestomax | `KadoKado/Games/Digestomax` | Haxe 2 → Flash 8 (AVM1) | 2 | 5 | 0 | 7 | 0 | Ruffle + API simulée | game.swf + gfx.swf : fournir l'API KKApi via un loader de remplacement. |
-| Diver | `KadoKado/Games/diver` | Haxe 2 → Flash 8 (AVM1) | 3 | 5 | 0 | 0 | 0 | Ruffle + API simulée | game.swf + gfx.swf : fournir l'API KKApi via un loader de remplacement. |
+| Diver | `KadoKado/Games/diver` | Haxe 2 → Flash 9 (AS3) | 3 | 5 | 0 | 0 | 0 | Ruffle + API simulée | Jouable : game.swf (AS3) lancé par platforms/kadokado/loader9.swf (API KKApi simulée). |
 | Dot | `KadoKado/Games/dot` | MotionTypes/AS → Flash 6-8 (AVM1) | 1 | 0 | 0 | 0 | 0 | Ruffle + API simulée | SWF compilés (code/temple/gfx) : fournir l'API KadoKado historique via un loader de remplacement. |
 | Drakhan | `KadoKado/Games/drakhan` | MotionTypes/AS → Flash 6-8 (AVM1) | 5 | 0 | 7 | 2 | 0 | Ruffle + API simulée | SWF compilés (code/temple/gfx) : fournir l'API KadoKado historique via un loader de remplacement. |
 | Electrolink | `KadoKado/Games/Electrolink` | Haxe 2 → Flash 8 (AVM1) | 2 | 4 | 0 | 1 | 0 | Ruffle + API simulée | game.swf + gfx.swf : fournir l'API KKApi via un loader de remplacement. |
 | Ellon | `KadoKado/Games/ellon` | MotionTypes/AS → Flash 6-8 (AVM1) | 4 | 0 | 19 | 9 | 0 | Ruffle + API simulée | SWF compilés (code/temple/gfx) : fournir l'API KadoKado historique via un loader de remplacement. |
 | F1 Champion | `KadoKado/Games/f1champion` | MotionTypes/AS → Flash 6-8 (AVM1) | 3 | 0 | 4 | 12 | 0 | Ruffle + API simulée | SWF compilés (code/temple/gfx) : fournir l'API KadoKado historique via un loader de remplacement. |
 | Flushee | `KadoKado/Games/flushee` | MotionTypes/AS → Flash 6-8 (AVM1) | 2 | 0 | 5 | 25 | 0 | Ruffle + API simulée | SWF compilés (code/temple/gfx) : fournir l'API KadoKado historique via un loader de remplacement. |
-| Fragocytoz | `KadoKado/Games/Fragocytoz` | Haxe 2 → Flash 8 (AVM1) | 3 | 8 | 0 | 4 | 0 | Ruffle + API simulée | game.swf + gfx.swf : fournir l'API KKApi via un loader de remplacement. |
-| Happy Pty Tank | `KadoKado/Games/HappyPtyTank` | Haxe 2 → Flash 8 (AVM1) | 2 | 44 | 0 | 7 | 0 | Ruffle + API simulée | game.swf + gfx.swf : fournir l'API KKApi via un loader de remplacement. |
+| Fragocytoz | `KadoKado/Games/Fragocytoz` | Haxe 2 → Flash 9 (AS3) | 3 | 8 | 0 | 4 | 0 | Ruffle + API simulée | Jouable : game.swf (AS3) lancé par platforms/kadokado/loader9.swf (API KKApi simulée). |
+| Happy Pty Tank | `KadoKado/Games/HappyPtyTank` | Haxe 2 → Flash 9 (AS3) | 2 | 44 | 0 | 7 | 0 | Ruffle + API simulée | Jouable : game.swf (AS3) lancé par platforms/kadokado/loader9.swf (API KKApi simulée). |
 | Hexile | `KadoKado/Games/Hexile` | Haxe 2 → Flash 8 (AVM1) | 2 | 4 | 0 | 5 | 0 | Ruffle + API simulée | game.swf + gfx.swf : fournir l'API KKApi via un loader de remplacement. |
 | Hypercube | `KadoKado/Games/hypercube` | MotionTypes/AS → Flash 6-8 (AVM1) | 2 | 0 | 6 | 0 | 0 | Ruffle + API simulée | SWF compilés (code/temple/gfx) : fournir l'API KadoKado historique via un loader de remplacement. |
 | Interwheel | `KadoKado/Games/Interwheel` | MotionTypes/AS → Flash 6-8 (AVM1) | 2 | 0 | 12 | 1 | 0 | Ruffle + API simulée | SWF compilés (code/temple/gfx) : fournir l'API KadoKado historique via un loader de remplacement. |
@@ -95,7 +95,7 @@ Portail de mini-jeux d'arcade à score, jouables en une partie de quelques minut
 | Superstamp | `KadoKado/Games/superstamp` | Haxe 2 → Flash 8 (AVM1) | 2 | 4 | 0 | 0 | 0 | Ruffle + API simulée | game.swf + gfx.swf : fournir l'API KKApi via un loader de remplacement. |
 | Synapses | `KadoKado/Games/Synapses` | Haxe 2 → Flash 8 (AVM1) | 2 | 5 | 0 | 1 | 0 | Ruffle + API simulée | game.swf + gfx.swf : fournir l'API KKApi via un loader de remplacement. |
 | Tianan Man | `KadoKado/Games/Tianan Man` | Haxe 2 → Flash 8 (AVM1) | 0 | 5 | 0 | 7 | 0 | Recompilation | Aucun SWF compilé : recompiler les sources. |
-| Tortuga Qix | `KadoKado/Games/TortugaQix` | Haxe 2 → Flash 8 (AVM1) | 3 | 25 | 0 | 7 | 0 | Ruffle + API simulée | game.swf + gfx.swf : fournir l'API KKApi via un loader de remplacement. |
+| Tortuga Qix | `KadoKado/Games/TortugaQix` | Haxe 2 → Flash 9 (AS3) | 3 | 25 | 0 | 7 | 0 | Ruffle + API simulée | Jouable : game.swf (AS3) lancé par platforms/kadokado/loader9.swf (API KKApi simulée). |
 | Tout-Caen | `KadoKado/Games/Tout-Caen` | Haxe 2 → Flash 8 (AVM1) | 2 | 2 | 0 | 2 | 0 | Ruffle + API simulée | game.swf + gfx.swf : fournir l'API KKApi via un loader de remplacement. |
 | Toymaniak | `KadoKado/Games/toymaniak` | MotionTypes/AS → Flash 6-8 (AVM1) | 2 | 0 | 5 | 4 | 0 | Ruffle + API simulée | SWF compilés (code/temple/gfx) : fournir l'API KadoKado historique via un loader de remplacement. |
 | Train | `KadoKado/Games/train` | Haxe 2 → Flash 8 (AVM1) | 2 | 12 | 0 | 119 | 0 | Ruffle + API simulée | game.swf + gfx.swf : fournir l'API KKApi via un loader de remplacement. |

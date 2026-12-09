@@ -1,0 +1,6 @@
+-cp src
+-main Loader9
+-swf ../loader9.swf
+-swf-version 10
+-swf-header 300:320:30:ffffff
+-D native-trace
