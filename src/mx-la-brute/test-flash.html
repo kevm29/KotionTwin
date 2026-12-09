@@ -1,0 +1,54 @@
+<!doctype html><html><meta charset="utf-8"><body style="margin:0;background:#FCE3BC">
+<!-- Compare les combats du moteur JS avec ceux calculés par le client Flash d'origine.
+     Ouvrir via un serveur local à la racine du dépôt, avec vendor/ruffle installé : src/mx-la-brute/test-flash.html?n=20 -->
+<script src="../../vendor/ruffle/node_modules/@ruffle-rs/ruffle/ruffle.js"></script>
+<script src="../../games/mx-la-brute/js/moteur.js"></script>
+<script src="../../games/mx-la-brute/js/serial.js"></script>
+<div id="c"></div><pre id="out"></pre>
+<script>
+function fmt(v){
+  if(v===null||v===undefined) return 'null';
+  if(Array.isArray(v)) return '['+v.map(fmt).join(',')+']';
+  if(typeof v==='object') return 'b';
+  return String(v);
+}
+function jsTrace(d){
+  var a = new LaBrute.Arena(d._seed);
+  d._glads.forEach(function(g){ a.addGladiator(g._s,g._t,g._gfx,g._lvl,g._bits?g._bits.__bytes:null,g._n); });
+  a.fight();
+  return {h:a.history.map(function(h){ return h[0]+'('+h.slice(1).map(function(x,i){ return (h[0]==='AddFighter'&&i===4)?'b':fmt(x); }).join(',')+')'; }).join(';'), win:String(a.teamWin)};
+}
+var R = new LaBrute.Rand(Number(new URLSearchParams(location.search).get('graine')||7));
+var N = Number(new URLSearchParams(location.search).get('n')||10);
+var res = window.resultats = {ok:0, ko:[], fini:false};
+var cur = null, player = null;
+window.RufflePlayer = window.RufflePlayer||{};
+window.RufflePlayer.config = {allowScriptAccess:true,autoplay:"on",unmuteOverlay:"hidden",preferredRenderer:"wgpu-webgl",logLevel:"warn"};
+function skin(r){ var s=[]; for(var i=0;i<18;i++){ if(i==1) s.push(0); s.push(r.random(100)); } return s.join(';'); }
+function bitsFor(r,l){ var b=[]; for(var i=0;i<Math.ceil(l/8);i++) b.push(r.random(256)); return b; }
+function next(i){
+  if(i>=N){ res.fini=true; document.getElementById('out').textContent=JSON.stringify(res,null,1); return; }
+  var l0 = 1+R.random(i<N/2?15:70), l1 = Math.max(1,l0+R.random(5)-2);
+  var d = {_seed:R.random(1000000000), _glads:[
+     {_s:R.random(100000000),_t:0,_gfx:skin(R),_lvl:l0,_bits:{__bytes:bitsFor(R,l0)},_n:'Gauche'},
+     {_s:R.random(100000000),_t:1,_gfx:skin(R),_lvl:l1,_bits:{__bytes:bitsFor(R,l1)},_n:'Droite'}],
+     _mini:'../../games/mx-la-brute/swf/mini_perso.swf', _end:'javascript:void(0)', _arena:0, _p0:null, _p1:null};
+  cur = {i:i, d:d, js:jsTrace(d)};
+  if(player) player.remove();
+  player = window.RufflePlayer.newest().createPlayer(); player.style.width='500px'; player.style.height='300px';
+  document.getElementById('c').appendChild(player);
+  player.load({url:'../../games/mx-la-brute/swf/client.swf', parameters:'data='+encodeURIComponent(HxSerial.serialize(d))+'&lang=fr&dbg=1'});
+}
+window.ktBruteTrace = function(h, win){
+  var c = cur;
+  // Flash 8 donne null là où JS a false (drapeaux jamais initialisés) : même sens
+  h = h.replace(/\bnull\b/g,'false'); c.js.h = c.js.h.replace(/\bnull\b/g,'false');
+  if(h===c.js.h && win===c.js.win) res.ok++;
+  else {
+    var a=h.split(';'), b=c.js.h.split(';'), k=0; while(k<a.length && a[k]===b[k]) k++;
+    res.ko.push({i:c.i, lv:[c.d._glads[0]._lvl,c.d._glads[1]._lvl], flash:a.slice(Math.max(0,k-2),k+2), js:b.slice(Math.max(0,k-2),k+2), at:k, n:[a.length,b.length]});
+  }
+  setTimeout(function(){ next(c.i+1); }, 50);
+};
+next(0);
+</script></body></html>
