@@ -238,3 +238,27 @@ p.warn { color: #a3240f; }
 .chatform { display: flex; gap: 6px; }
 .chatform input { flex: 1; min-width: 0; font: inherit; padding: 3px 6px; }
 .pv h3 { margin: 8px 0 4px; font-size: 13px; }
+
+/* tutoriel guidé (js/tutoriel.js) */
+.start > .box.tuto-start { order: -3; border: 2px solid var(--orange); }
+.tuto { position: fixed; right: 12px; bottom: 12px; z-index: 40; width: 360px; max-width: calc(100vw - 24px); max-height: 60vh; overflow: auto;
+  background: var(--clair); color: var(--encre); border: 2px solid var(--orange); border-radius: 6px; box-shadow: 0 6px 24px rgba(0, 0, 0, .55); font-size: 13px; }
+.tuto-head { position: sticky; top: 0; display: flex; align-items: center; gap: 6px; background: var(--brun); color: var(--clair); padding: 5px 8px; }
+.tuto-head b { flex: 1; }
+.tuto-head span { font-size: 11px; opacity: .85; }
+.tuto .petit { padding: 1px 7px; min-width: 0; font-size: 12px; }
+.tuto-body { padding: 4px 12px 10px; }
+.tuto-body h3 { margin: 6px 0 4px; }
+.tuto-body ul { margin: 4px 0; padding-left: 18px; }
+.tuto-body p { margin: 5px 0; }
+.tuto-acts { margin-top: 8px; display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+.tuto-todo { flex-basis: 100%; font-weight: bold; color: #7a3d00; background: #ffe9a8; border-radius: 4px; padding: 5px 7px; }
+.tuto.min .tuto-body { display: none; }
+.tuto-cible { outline: 3px solid var(--orange) !important; outline-offset: 2px; animation: tuto-pulse 1.4s ease-in-out infinite; position: relative; z-index: 5; }
+@keyframes tuto-pulse { 50% { outline-color: #ffd36a; box-shadow: 0 0 14px 4px rgba(255, 211, 106, .8); } }
+body.avec-tuto #app { padding-bottom: 40vh; }
+@media (max-width: 760px) {
+  .tuto { left: 6px; right: 6px; bottom: 6px; width: auto; max-width: none; max-height: 42vh; }
+}
+@media (prefers-reduced-motion: reduce) { .tuto-cible { animation: none; } }
+.tuto-pill { cursor: pointer; border: 1px solid #ffd36a; background: rgba(43, 18, 9, .82); color: #fff3d6; text-shadow: none; padding: 3px 9px; border-radius: 12px; font-size: 12px; min-width: 0; }
