@@ -89,7 +89,9 @@
   function banned(s, i) { return !!who(s, i).banned; }
   function chaos(s) { return !!s.town.chaos; }
   function far(s) { try { return !!(H.mode && H.mode(s).far); } catch (e) { return false; } }
-  function alivePeople(s) { return s.citizens.filter(function (c) { return c.alive; }).length + (s.me.alive ? 1 : 0); }
+  // partie en ligne : les autres joueurs (s.players) sont des citoyens comme les autres
+  function others(s) { return s.players ? s.players.filter(function (p) { return p !== s.me; }) : []; }
+  function alivePeople(s) { return s.citizens.filter(function (c) { return c.alive; }).length + (s.me.alive ? 1 : 0) + others(s).filter(function (p) { return p.alive; }).length; }
 
   // coffre d'un citoyen simulé : quelques objets tirés de la vraie liste de fouille
   function randomFind(s) {
@@ -462,6 +464,14 @@
       '<img class="ic" src="img/' + (c.alive ? 'job/' + c.job : 'icons/death') + '.gif" alt=""> ' + esc(c.name) + (i === ME ? ' (vous)' : '') + badges(s, c) +
       (away ? ' <span class="small">dehors</span>' : '') + (n && c.alive ? ' <span class="cpl" title="Plaintes">' + n + '</span>' : '') + '</button>';
   }
+  // un autre joueur (partie en ligne) : sa fiche vient de js/multi-social.js (dons, vol, plaintes entre joueurs)
+  var selPv = null;
+  function playerRow(s, p) {
+    var away = p.alive && p.out;
+    return '<button class="cit' + (p.alive ? '' : ' dead') + (selPv === p.id ? ' on' : '') + '" data-pv="' + esc(p.id) + '" title="' + esc(p.alive ? 'Joueur · ' + jobName(p.job) + (away ? ', dans l\'Outre-Monde' : '') : (p.cause || '')) + '">' +
+      '<img class="ic" src="img/' + (p.alive ? 'job/' + p.job : 'icons/death') + '.gif" alt=""> ' + esc(p.name) + ' <span class="small">joueur' + (p.ai && p.alive ? ' · IA' : '') + '</span>' +
+      (p.banned ? ' <img class="ic" src="img/icons/small_ban.gif" alt="" title="Banni(e)">' : '') + (away ? ' <span class="small">dehors</span>' : '') + '</button>';
+  }
   function electionBox(s, api) {
     var st = S(s), h = '';
     ['guide', 'shaman'].forEach(function (role) {
@@ -512,8 +522,11 @@
     return { id: 'citoyens', label: 'Citoyens', render: function () {
       var api = root.HordesSocialApi, alive = alivePeople(s);
       var h = electionBox(s, api) + '<div class="box"><h2>Citoyens (' + alive + ' en vie)</h2><div class="citizens social">' + citizenRow(s, s.me, ME) +
+        others(s).map(function (p) { return playerRow(s, p); }).join('') +
         s.citizens.map(function (c, i) { return citizenRow(s, c, i); }).join('') + '</div><p class="small">Cliquez sur un citoyen pour voir sa maison, porter plainte ou voter.</p></div>';
-      if (sel != null) h += card(s, sel, api);
+      var pv = selPv && H.multi && H.multi.player(s, selPv);
+      if (pv && H.multi.playerBox) h += H.multi.playerBox(s, pv);
+      else if (sel != null) h += card(s, sel, api);
       return h;
     } };
   });
@@ -535,7 +548,8 @@
   });
   H.onUI('click', function (t, ds, s, run) {
     if (!s) return false;
-    if (ds.cit != null) { sel = +ds.cit; thief = false; run('noop'); return true; }
+    if (ds.pv != null) { selPv = ds.pv; sel = null; thief = false; if (H.app) H.app.render(); return true; }
+    if (ds.cit != null) { sel = +ds.cit; selPv = null; thief = false; run('noop'); return true; }
     if (ds.thief != null) { thief = !thief; run('noop'); return true; }
     if (ds.complain != null) { var r = document.getElementById('cplReason'); run('complain', +ds.complain, r ? +r.value : -1); return true; }
     if (ds.steal) { var p = ds.steal.split(':'); run('steal', +p[0], +p[1]); return true; }
