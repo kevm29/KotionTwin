@@ -176,7 +176,7 @@ Plateforme de jeux de Motion Twin : arcade, gestion et duels.
 | Snake | `Muxxu/Snake` | Haxe → Flash 9 (AS3) | 13 | 159 | 0 | 634 | 0 | Recompilation | arène game.swf à vérifier/recompiler ; cartes et quêtes à simuler. |
 | Odyssey | `Muxxu/Odyssey` | Haxe → Flash 10 (AS3) | 12 | 141 | 0 | 454 | 0 | Recompilation | all.swf (graphismes) présent, client à recompiler, serveur à simuler. |
 | Kube | `Muxxu/Kube` | Haxe → Flash 10/11 (AS3) | 2 | 29 | 0 | 357 | 0 | Recompilation | Monde voxel : client à recompiler, génération de monde locale. |
-| Intrusion | `Muxxu/Intrusion` | Haxe 2 → Flash 8 (AVM1) | 2 | 29 | 0 | 469 | 49 | Recompilation | _gfx.swf/_cinematics.swf présents, _code.swf à recompiler. |
+| Intrusion | `Muxxu/Intrusion` | Haxe 2 → Flash 8 (AVM1) | 2 | 29 | 0 | 469 | 49 | Recompilation | **Jouable** (solo) : client recompilé (Haxe 2.07), site Muxxu refait, voir src/mx-intrusion/README.md. |
 | La Brute | `Muxxu/LaBrute` | Haxe 2 → Flash 8 (AVM1) | 3 | 37 | 2 | 136 | 0 | Portage HTML5 | Combats calculés côté serveur : porter la simulation, réutiliser gfx.swf. |
 | Kingdom | `Muxxu/Kingdom` | Haxe → Flash 9 (AS3) | 3 | 30 | 0 | 487 | 0 | Portage HTML5 | Jeu de gestion multijoueur : clients carte/bataille à recompiler, serveur à simuler. |
 | CroqueMotel | `Muxxu/Hotel` | Haxe → Flash 10 (AS3) | 1 | 15 | 0 | 353 | 0 | Portage HTML5 | CroqueMotel : client à recompiler, logique de l'hôtel à simuler. |

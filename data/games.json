@@ -4194,8 +4194,8 @@
    "source": "Muxxu/Intrusion",
    "tech": "Haxe 2 → Flash 8 (AVM1)",
    "plan": "recompilation",
-   "status": "a-restaurer",
-   "notes": "_gfx.swf/_cinematics.swf présents, _code.swf à recompiler.",
+   "status": "jouable",
+   "notes": "Version solo. Le client Flash d'origine est recompilé avec Haxe 2.07 et fusionné avec _gfx.swf ; les missions sont tirées par le code d'origine (com/MissionGen.hx) compilé en JavaScript, donc identiques à celles du SWF. Le site Muxxu n'est pas dans l'archive : contrats, logithèque (prix et niveaux des virus et chipsets de l'archive), decks, fichiers copiés et progression sont refaits. Détails : src/mx-intrusion/README.md.",
    "stats": {
     "swf": 2,
     "hx": 29,
@@ -4203,9 +4203,15 @@
     "images": 469,
     "sons": 49
    },
-   "entry": null,
-   "thumb": null,
-   "description": ""
+   "entry": {
+    "type": "html",
+    "url": "games/mx-intrusion/index.html",
+    "width": 920,
+    "height": 760
+   },
+   "thumb": "games/mx-intrusion/thumb.jpg",
+   "description": "Pirate informatique à gages : infiltre les réseaux des corporations, esquive ou détruis leurs antivirus et remplis ton contrat avant la fin du chrono. Les primes te paient de nouveaux virus et chipsets. Score : crédits gagnés au total.",
+   "controls": "À la souris : clic sur les systèmes et fichiers, puis sur un virus du deck. Touches 1 à 9 pour les virus, Espace pour remonter d'un dossier."
   },
   {
    "id": "mx-la-brute",
