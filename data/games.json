@@ -4102,8 +4102,8 @@
    "source": "Muxxu/Fever",
    "tech": "Haxe → Flash 9 (AS3)",
    "plan": "ruffle-shim",
-   "status": "a-restaurer",
-   "notes": "game.swf présent (fr/en/es/de) ; simuler les appels serveur (îles, objets).",
+   "status": "jouable",
+   "notes": "SWF d'origine du jeu (version française, Haxe → Flash 9) lancé dans Ruffle. La page remplace le serveur Muxxu : elle répond aux appels /game/start et /game/action et garde la partie dans le navigateur (localStorage), le jeu tenant lui-même son état à jour. Deux retouches de bytecode (src/mx-fever/patch_game.py) : l'état complet est transmis à la page après chaque action, et la transition entre micro-jeux ne prépare plus les 100 micro-jeux d'un coup au premier duel (plus de 15 s dans Ruffle). Règles du serveur reprises : 3 glaçons et 3 arcs-en-ciel par jour (+1 avec les abonnements), monde suivant après le portail. Pas de classement entre amis ni de boutique. Score = îles nettoyées.",
    "stats": {
     "swf": 24,
     "hx": 173,
@@ -4111,9 +4111,17 @@
     "images": 210,
     "sons": 0
    },
-   "entry": null,
-   "thumb": null,
-   "description": ""
+   "entry": {
+    "type": "html",
+    "url": "games/mx-fever/index.html",
+    "width": 400,
+    "height": 436,
+    "scale": 1.5
+   },
+   "thumb": "games/mx-fever/thumb.jpg",
+   "description": "Explorez un immense archipel et affrontez ses monstres en duels de micro-jeux enchaînés à toute vitesse : plus d'une centaine d'épreuves de réflexe et de réflexion. Ramassez clés, coffres, objets et glaçons pour aller toujours plus loin.",
+   "controls": "Souris : cliquez sur une case pour déplacer le héros, sur un monstre pour lancer un duel. Pendant un duel : souris ou flèches selon le micro-jeu ; C fromage, B couteau, V joker. Chaque duel coûte un glaçon (3 par jour).",
+   "credits": "Motion Twin (jeu original, Muxxu 2010) ; restauration KotionTwin (SWF retouché, serveur simulé)"
   },
   {
    "id": "mx-snake",

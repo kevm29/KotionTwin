@@ -1,0 +1,150 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Fever (Muxxu)</title>
+<style>
+  html, body { margin: 0; height: 100%; background: #1a1430; overflow: hidden; font: 14px system-ui, sans-serif; color: #fff; }
+  #stage { position: absolute; inset: 0; }
+  #stage > * { width: 100%; height: 100%; display: block; }
+  #msg { position: absolute; left: 50%; top: 60px; transform: translateX(-50%); background: rgba(0,0,0,.8);
+         border: 2px solid #f6a; border-radius: 8px; padding: 8px 14px; display: none; text-align: center; max-width: 90%; }
+</style>
+</head>
+<body>
+<div id="stage"></div>
+<div id="msg"></div>
+<script type="module">
+// Fever (Muxxu, 2010) : SWF d'origine (version française), retouché par src/mx-fever/patch_game.py.
+// Cette page remplace le serveur Muxxu : elle répond aux appels /game/start et /game/action
+// (Codec mt en mode « FAKE » : clé + haxe.Serializer en clair) et garde la partie en localStorage.
+import { mount } from '../../platforms/flash8/kt-host.js';
+import { serialize, unserialize, en } from './js/hxser.js';
+
+const SAVE_KEY = 'kotiontwin:fever';
+const KEY = 'K';   // clé Codec (flashvar k) : préfixe du mode FAKE
+const DOM = 'kt-fever';           // préfixe des appels serveur, intercepté ci-dessous
+const ITEM = { Umbrella: 12, IceCream: 15 };     // index dans l'énum _Item (Protocole.hx)
+const ISL = { UNKNOWN: 0, EXPLORE: 1, DONE: 2 };
+const msgEl = document.getElementById('msg');
+
+const today = () => { const d = new Date(); return `${d.getFullYear()}-${d.getMonth() + 1}-${d.getDate()}`; };
+const worldSize = wid => 100 + wid * 20;          // WorldData.size
+
+function load() {
+  try { return JSON.parse(localStorage.getItem(SAVE_KEY)) || null; } catch { return null; }
+}
+function store(s) { try { localStorage.setItem(SAVE_KEY, JSON.stringify(s)); } catch { /* navigation privée */ } }
+
+function newWorld(game, wid) {
+  const n = worldSize(wid), mid = Math.floor(n / 2);
+  game._wid = wid;
+  game._road = [{ _x: mid, _y: mid }];
+  game._savePoint = null;
+  game._god = -1;
+  game._islands = Array.from({ length: n * n }, () => en('_IslandStatus', ISL.UNKNOWN));
+}
+
+function newGame() {
+  const game = {
+    _wid: 0, _god: -1, _road: [], _savePoint: null, _islands: [], _hearts: 0,
+    _items: [], _carts: [],
+    _inv: { _key: 0, _volt: 0, _fireball: 0, _tornado: 0, _cheese: 0, _knife: 0, _leaf: 0 },
+    _plays: 3, _dailyPlays: 3, _rainbows: 3,
+  };
+  newWorld(game, 0);
+  return { game, day: today(), doneBefore: 0 };
+}
+
+const hasItem = (game, i) => game._items.some(it => it && it.i === i);
+
+// Recharge quotidienne (faite par le serveur Muxxu) : 3 glaçons du jour, 3 arcs-en-ciel,
+// +1 avec l'abonnement glaçon (IceCream) ou arc-en-ciel (Umbrella).
+function daily(save) {
+  if (save.day === today()) return;
+  const g = save.game;
+  g._dailyPlays = 3 + (hasItem(g, ITEM.IceCream) ? 1 : 0);
+  g._rainbows = Math.max(g._rainbows, 3 + (hasItem(g, ITEM.Umbrella) ? 1 : 0));
+  save.day = today();
+}
+
+function current() {
+  let save = load();
+  if (save?.data) { try { save.game = unserialize(save.data); } catch (e) { console.warn('Fever : sauvegarde illisible', e); save = null; } }
+  if (!save?.game) save = newGame();
+  const g = save.game;
+  if (g._islands.length !== worldSize(g._wid) ** 2) {      // passage au monde suivant
+    save.doneBefore = (save.doneBefore || 0) + (save.lastDone || 0);
+    save.lastDone = 0;
+    newWorld(g, g._wid);
+  }
+  daily(save);
+  persist(save);
+  return save;
+}
+
+function countDone(g) { return g._islands.reduce((n, s) => n + (s && s.i === ISL.DONE ? 1 : 0), 0); }
+
+function persist(save) {
+  const g = save.game;
+  save.lastDone = countDone(g);
+  store({ data: serialize(g), day: save.day, doneBefore: save.doneBefore || 0, lastDone: save.lastDone });
+}
+
+let save = current();
+let lastScore = -1;
+
+// Appelé par le jeu (retouche de World.send) après chaque action, avec son état complet.
+window.ktFeverSave = str => {
+  try { save.game = unserialize(str); } catch (e) { console.warn('Fever : état reçu illisible', e); return; }
+  persist(save);
+  const score = (save.doneBefore || 0) + save.lastDone;
+  if (score !== lastScore) {
+    lastScore = score;
+    if (parent !== window) parent.postMessage({ type: 'kotiontwin:score', score }, '*');
+  }
+};
+
+window.ktFeverNoPlay = () => {
+  msgEl.textContent = "Plus de glaçons pour aujourd'hui : revenez demain pour 3 nouveaux glaçons !";
+  msgEl.style.display = 'block';
+  setTimeout(() => { msgEl.style.display = 'none'; }, 6000);
+};
+window.ktFeverReload = () => { setTimeout(start, 1500); };
+
+// Faux serveur : Ruffle passe par window.fetch pour URLLoader.
+const realFetch = window.fetch.bind(window);
+const reply = obj => new Response(KEY + serialize(obj), { status: 200, headers: { 'Content-Type': 'text/plain' } });
+window.fetch = async (input, init) => {
+  const url = input instanceof Request ? input.url : String(input);
+  if (!url.includes(DOM + '/game/')) return realFetch(input, init);
+  if (url.endsWith('/game/start')) return reply(save.game);
+  // /game/action : l'état est déjà mis à jour et enregistré par ktFeverSave.
+  let body = init?.body ?? '';
+  if (typeof body !== 'string') body = await new Response(body).text();
+  const d = new URLSearchParams(body).get('__d') || '';
+  let action = null;
+  try { action = unserialize(d.slice(KEY.length))._action; } catch { /* ignoré */ }
+  if (action && action.e === '_PlayerAction' && action.i === 11 && action.a[0] === 1)   // _EndGame(1) : monde suivant
+    return reply({ _done: 'ok', _url: 'javascript:ktFeverReload()' });
+  return reply({ _done: 'ok', _url: null });
+};
+
+async function start() {
+  save = current();
+  return mount(document.getElementById('stage'), {
+    swf: 'game.swf',
+    bgcolor: '#ffffff',
+    config: { maxExecutionDuration: 60 },   // marge pour les appareils lents (15 s par défaut)
+    flashvars: {
+      k: KEY, data: KEY + 'n', wid: String(save.game._wid),
+      dom: DOM, noplay: 'javascript:ktFeverNoPlay()',
+    },
+  });
+}
+
+start();
+</script>
+</body>
+</html>
