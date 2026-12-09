@@ -690,10 +690,10 @@
       if (f.length && name === 'enterTown') res.msg += ' ' + f.map(function (c) { return '<strong>' + esc(c.name) + '</strong>'; }).join(', ') + ' rentre' + (f.length > 1 ? 'nt' : '') + ' avec vous, sain' + (f.length > 1 ? 's' : '') + ' et sauf' + (f.length > 1 ? 's' : '') + ' !';
     }
   });
+  H.on('newDayMe', function (s) { s.me.camp = null; });
   H.on('newDay', function (s, news) {
     var d = dsr(s);
     if (!d.ruinsPlaced) placeRuins(s);
-    s.me.camp = null;
     s.map.z.forEach(function (z) { if (z.cdef) z.cdef = Math.max(0, z.cdef - C.CampLoss); }); // la nuit abîme les planques
     // zombies quotidiens des ruines (Cron, ExplorationDailyZombieGrow), à partir du jour 3
     if (s.day > 2) d.ruins.forEach(function (r) {

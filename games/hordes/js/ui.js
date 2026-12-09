@@ -10,7 +10,8 @@
 
   // ------------------------------------------------------------------ sauvegarde, pseudo, score
   function load() { try { var t = localStorage.getItem(SAVE); return t ? JSON.parse(t) : null; } catch (e) { return null; } }
-  function save() { try { if (s) localStorage.setItem(SAVE, JSON.stringify(s)); } catch (e) { /* stockage plein ou indisponible */ } }
+  // une partie en ligne (s.net, js/multi.js) n'écrase jamais la sauvegarde solo : elle se reconstruit depuis le serveur
+  function save() { try { if (s && !s.net) localStorage.setItem(SAVE, JSON.stringify(s)); } catch (e) { /* stockage plein ou indisponible */ } }
   function clearSave() { try { localStorage.removeItem(SAVE); } catch (e) { /* rien */ } }
   function pseudo() {
     try { var st = JSON.parse(localStorage.getItem('kotiontwin:v1') || '{}'); if (st.pseudo) return st.pseudo; } catch (e) { /* rien */ }
@@ -46,6 +47,8 @@
 
   function run() {
     var args = [].slice.call(arguments);
+    if (s && s.net && H.app.runner) { closeMenu(); return H.app.runner(args); } // partie en ligne : l'action part au serveur
+    if (s && s.vitesse === 0) { closeMenu(); toast('La partie est en pause : reprenez-la (▶ à côté de l\'heure) pour jouer.', true); return { ok: false }; }
     var r = H.act.apply(null, [s].concat(args));
     closeMenu();
     lastMsg = r;
@@ -60,9 +63,10 @@
   function renderTop() {
     var b = $('banner');
     b.className = 'banner' + (s && s.me.out ? ' out' : '') + (s && s.time >= 20 * 60 ? ' night' : '');
-    if (!s) { $('townName').textContent = 'Hordes'; $('dayLine').textContent = 'Survivre dans le désert, une nuit après l\'autre'; $('stats').innerHTML = ''; return; }
+    if (!s) { $('clockCtl').innerHTML = ''; $('townName').textContent = 'Hordes'; $('dayLine').textContent = 'Survivre dans le désert, une nuit après l\'autre'; $('stats').innerHTML = ''; return; }
     $('townName').textContent = s.townName;
     $('dayLine').textContent = dayLine();
+    $('clockCtl').innerHTML = clockCtl();
     var me = s.me, st = [];
     st.push('<span class="pill"><img class="ic" src="img/icons/ap_small_fr.gif" alt="PA"><b>' + me.pa + '</b> / ' + H.maxPA(s) + '</span>');
     if (me.techPA) st.push('<span class="pill" title="Points de chantier du technicien">🔧 <b>' + me.techPA + '</b></span>');
@@ -81,8 +85,21 @@
     $('stats').innerHTML = st.join('');
   }
 
+  // pause et accélération (×2, ×4) de l'horloge, près de l'heure : en solo, ou pour le créateur d'une partie en ligne
+  function speedOf() { return s.net ? s.net.speed : (s.vitesse == null ? 1 : s.vitesse); }
+  function clockCtl() {
+    if (!H.temps.realtime(s) || s.over) return '';
+    var v = speedOf(), boss = !s.net || (s.me.id && s.me.id === s.net.host);
+    if (!boss) return v === 1 ? '' : '<span class="clockctl"><span class="state">' + (v ? '⏩ ×' + v : '⏸ En pause') + '</span></span>';
+    var b = function (val, txt, tip) { return '<button data-vitesse="' + val + '" class="' + (v === val ? 'on' : '') + '" title="' + tip + '" aria-pressed="' + (v === val) + '">' + txt + '</button>'; };
+    return '<span class="clockctl" role="group" aria-label="Vitesse du temps">' +
+      (v ? b(0, '⏸', 'Mettre la partie en pause' + (s.net ? ' pour tout le monde' : '')) : '<button data-vitesse="1" class="on" title="Reprendre la partie">▶</button>') +
+      b(1, '×1', 'Vitesse normale') + b(2, '×2', 'Le temps passe deux fois plus vite' + (s.net ? ' pour tout le monde' : '')) +
+      b(4, '×4', 'Le temps passe quatre fois plus vite' + (s.net ? ' pour tout le monde' : '')) + '</span>';
+  }
   function dayLine() {
-    return 'Jour ' + s.day + ' · ' + H.clock(s.time) + (s.me.out ? ' · Outre-Monde' : ' · En ville') + ' · attaque à minuit';
+    var v = H.temps.realtime(s) ? speedOf() : 1;
+    return 'Jour ' + s.day + ' · ' + H.clock(s.time) + (v === 0 ? ' (pause)' : v > 1 ? ' (×' + v + ')' : '') + (s.me.out ? ' · Outre-Monde' : ' · En ville') + ' · attaque à minuit';
   }
 
   // ------------------------------------------------------------------ écran de départ
@@ -111,7 +128,7 @@
       me.bag.map(function (it, i) { return slot(it.k, 'data-item="bag:' + i + '"', 1, it.br); }).join('') + emptySlots(Math.max(0, cap - me.bag.length)) +
       '</div><p class="small baghelp">Cliquez sur un objet pour l\'utiliser. Un seul objet encombrant (point rouge) à la fois.</p></div>';
     h += ext('side', s);
-    h += '<div class="box"><h2>Journal</h2><ul class="log">' + s.log.slice(-40).reverse().map(function (l) {
+    h += '<div class="box"><h2>Journal</h2><ul class="log">' + s.log.filter(function (l) { return !l.w || l.w === s.me.id; }).slice(-40).reverse().map(function (l) {
       return '<li><img class="ic" src="img/log/' + l.k + '.gif" alt=""><span><time>J' + l.d + ' ' + H.clock(l.t) + '</time> ' + l.h + '</span></li>';
     }).join('') + '</ul></div>';
     return h;
@@ -145,16 +162,17 @@
   }
   function midnightLeft() {
     var left = H.DAY_END - s.time;
-    return H.duration(left) + (H.temps.reel ? ' de jeu, soit ' + H.temps.reel(H.temps.realMs(s, left)) + ' réelles' : '');
+    var v = speedOf() || 1;
+    return H.duration(left) + (H.temps.reel ? ' de jeu, soit ' + H.temps.reel(H.temps.realMs(s, left) / v) + ' réelles' : '');
   }
   // pause : onglet caché, fenêtre ouverte (Gazette, confirmation...), animation de l'attaque
-  function clockPaused() { return document.hidden || !$('modal').hidden || !!document.querySelector('[data-attaque-fin]'); }
+  function clockPaused() { return s.vitesse === 0 || document.hidden || !$('modal').hidden || !!document.querySelector('[data-attaque-fin]'); }
   var rtLast = 0, rtAcc = 0, rtSaved = 0, rtPending = false;
   setInterval(function () {
     var now = Date.now(), dt = Math.min(1000, now - (rtLast || now)); // au plus 1 s d'un coup : un onglet endormi ne saute pas des heures
     rtLast = now;
-    if (!s || s.over || !H.temps.realtime(s) || clockPaused()) return;
-    rtAcc += dt / H.temps.msPerMinute(s);
+    if (!s || s.net || s.over || !H.temps.realtime(s) || clockPaused()) return; // en ligne, l'horloge commune est dans js/multi.js
+    rtAcc += dt * speedOf() / H.temps.msPerMinute(s);
     var n = Math.floor(rtAcc);
     if (n < 1) return;
     rtAcc -= n;
@@ -215,6 +233,8 @@
         '<button data-act="watch">' + (s.me.watch ? 'Ne plus veiller' : 'Veiller cette nuit') + '</button></div>';
     } else h += '<div class="box"><h2>Veilles</h2><p class="small">Construisez le <strong>Chemin de ronde</strong> (après la Muraille) pour pouvoir veiller sur les remparts la nuit avec vos armes.</p></div>';
     h += ext('townMain', s);
+    if (s.net) return h + '<div class="box"><h2>Fin de journée</h2><p>Il est ' + H.clock(s.time) + '. Minuit sonne pour tout le monde dans <strong id="midnightLeft">' + midnightLeft() + '</strong> : ' +
+      'l\'attaque part à l\'heure, sans attendre personne. Soyez rentré(e) en ville avant !</p><div class="row"><button class="alt" data-multi-quit>Quitter la partie</button></div></div>';
     h += '<div class="box"><h2>Fin de journée</h2><p>Il est ' + H.clock(s.time) + '. ' +
       (H.temps.realtime(s) ? 'Le temps passe tout seul : minuit sonne dans <strong id="midnightLeft">' + midnightLeft() + '</strong>. Si vous avez fini, inutile d\'attendre : ' : 'Quand vous avez fini vos actions, attendez minuit : ') +
       'les autres citoyens rentrent, travaillent aux chantiers, puis la horde attaque.</p><div class="row"><button class="danger big" data-end>Attendre minuit</button>' +
@@ -341,7 +361,7 @@
     if (!n) return '';
     return '<div class="gazette"><h3>La Gazette du jour ' + n.day + '</h3>' +
       (n.attack ? '<div class="att">' + n.attack.map(function (l) { return '<p>' + l + '</p>'; }).join('') + '</div>' : '') +
-      n.lines.map(function (l) { return '<p>' + l + '</p>'; }).join('') +
+      (s.players && n === s.news[s.news.length - 1] && s.me.nightNews ? s.me.nightNews : []).concat(n.lines).map(function (l) { return '<p>' + l + '</p>'; }).join('') +
       (n.quote ? '<p class="quote">« ' + esc(n.quote) + ' »</p>' : '') + '</div>';
   }
   function townGazette() {
@@ -361,17 +381,19 @@
       var isMe = live && c.x === px && c.y === py, near = live && Math.abs(c.x - px) + Math.abs(c.y - py) === 1;
       var isC = c.x === s.map.cx && c.y === s.map.cy, seen = c.seen >= 0;
       var cls = 'cell' + (isC ? ' city' : seen ? ' seen' : ' fog') + (isMe ? ' me' : '') + (near ? ' near' : '');
+      var mates = s.players ? s.players.filter(function (p) { return p !== me && p.alive && p.out && p.x === c.x && p.y === c.y; }) : [];
+      if (mates.length) cls += ' mate';
       var zn = isMe ? c.z : c.seenZ;
       // nombre exact ou niveau de danger selon la Carte améliorée (js/chantiers.js)
       var zv = seen && !isC && zn ? (H.zoneZombieView ? H.zoneZombieView(s, c, zn) : { cls: zn >= 6 ? 'z3' : zn >= 3 ? 'z2' : 'z1', txt: String(zn), title: zn + ' zombie(s)' }) : null;
       if (zv) cls += ' ' + zv.cls;
       if (seen && c.items.length) cls += ' items';
-      var title = isC ? 'La ville' : seen ? ('Zone ' + (c.x - s.map.cx) + ' / ' + (s.map.cy - c.y) + (c.b != null ? ' — ' + OUT[c.b].name : '') + (zv ? ' — ' + (isMe ? zn + ' zombie(s)' : zv.title + ', vu au jour ' + c.seen) : '')) : 'Zone inexplorée';
+      var title = (mates.length ? mates.map(function (p) { return p.name; }).join(', ') + ' — ' : '') + (isC ? 'La ville' : seen ? ('Zone ' + (c.x - s.map.cx) + ' / ' + (s.map.cy - c.y) + (c.b != null ? ' — ' + OUT[c.b].name : '') + (zv ? ' — ' + (isMe ? zn + ' zombie(s)' : zv.title + ', vu au jour ' + c.seen) : '')) : 'Zone inexplorée');
       h += '<button class="' + cls + '" title="' + esc(title) + '"' + (near ? ' data-move="' + (c.x - me.x) + ',' + (c.y - me.y) + '"' : ' tabindex="-1"') + '>' +
         (seen && c.b != null ? '<span class="bld' + (c.dig ? ' dig' : '') + '"></span>' : '') +
-        (zv && !isMe ? zv.txt : '') + (seen && c.items.length ? '<span class="it"></span>' : '') + '</button>';
+        (zv && !isMe ? zv.txt : '') + (seen && c.items.length ? '<span class="it"></span>' : '') + (mates.length ? '<span class="mt">' + mates.length + '</span>' : '') + '</button>';
     });
-    return h + '</div></div><div class="legend">' + (live ? '<span><i style="background:#3fa8ff"></i>vous</span>' : '') + '<span><i style="background:#ffd36a"></i>bâtiment</span>' +
+    return h + '</div></div><div class="legend">' + (live ? '<span><i style="background:#3fa8ff"></i>vous</span>' : '') + (s.players ? '<span><i style="background:#5fe08a;border-radius:50%"></i>autres joueurs</span>' : '') + '<span><i style="background:#ffd36a"></i>bâtiment</span>' +
       '<span><i style="background:#8fe3ff;border-radius:50%"></i>objets au sol</span><span><i style="background:rgba(150,10,0,.7)"></i>' + (s.town.built.betterMap ? 'beaucoup de zombies' : 'danger (nombre exact avec la Carte améliorée)') + '</span></div>';
   }
   function townMap() {
@@ -484,6 +506,7 @@
   function afterNight(next) { var f = (H.ui.night || [])[0]; if (f) f(s, next); else next(); }
   function showGazette() {
     var n = s.news[s.news.length - 1];
+    if (s.net && !s.me.alive) { modal((H.app.deathHtml ? H.app.deathHtml(s) : '') + gazetteHtml(n) + '<p style="margin-top:10px"><button class="big" data-close-modal>Suivre la partie</button> <button class="alt" data-multi-quit>Quitter la partie</button></p>'); return; }
     if (s.over) {
       sendScore();
       modal('<h2>Vous êtes mort(e)</h2><p>' + esc(s.me.cause || '') + '</p><p>Vous avez tenu jusqu\'au <strong>jour ' + s.score + '</strong> à ' + esc(s.townName) + '.</p>' +
@@ -533,6 +556,13 @@
     if (ds.close != null) { closeMenu(); return; }
     if ((H.ui.click || []).some(function (f) { return f(t, ds, s, run); })) return; // gestion des boutons des extensions
     if (!s) return;
+    if (ds.vitesse != null) {
+      var v = +ds.vitesse;
+      if (s.net) { if (H.app.setSpeed) H.app.setSpeed(v); return; }
+      s.vitesse = v; rtAcc = 0; save(); render();
+      toast(v === 0 ? 'Partie en pause.' : v === 1 ? 'Vitesse normale.' : 'Le temps passe ' + (v === 2 ? 'deux' : 'quatre') + ' fois plus vite.');
+      return;
+    }
     if (ds.tab) { tab = ds.tab; lastMsg = null; render(); return; }
     if (ds.act) { run.apply(null, [ds.act].concat(ds.args ? JSON.parse(ds.args) : [])); return; }
     if (ds.move) { var mv = ds.move.split(','); run('move', +mv[0], +mv[1]); return; }
@@ -573,6 +603,15 @@
     if (k) { e.preventDefault(); if (!s.me.busy || s.me.busy.a === 'search') run('move', k[0], k[1]); } // en chemin : on ignore les touches ; un pas arrête une fouille
   });
 
+  // accès pour js/multi.js (partie en ligne) : il fournit l'état à afficher et envoie les actions au serveur (runner)
+  H.app = {
+    get: function () { return s; },
+    set: function (st, opts) { s = st; if (opts && opts.reset) { tab = 'ville'; lastMsg = null; } },
+    render: render, toast: toast, modal: modal, closeModal: closeModal, showGazette: showGazette, afterNight: afterNight, clockLight: clockLight,
+    setMsg: function (r) { lastMsg = r; },
+    busy: function () { return !$('menu').hidden || !!(document.activeElement && document.activeElement.closest && document.activeElement.closest('input, textarea, select')); },
+    runner: null, setSpeed: null, deathHtml: null
+  };
   var saved = load();
   s = null;
   if (saved && saved.v === 1 && !saved.over) { s = saved; }

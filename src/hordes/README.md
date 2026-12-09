@@ -41,6 +41,10 @@ chargé dans `index.html` **entre** `engine.js` et `ui.js`. Le moteur et l'inter
   `nightStart(s, news, attackLog)`, `cityAttack(s, attackLog, { zombies, def, door })` (juste après les défenses de la ville,
   avant les veilleurs), `destroyBuilding(s, clé)` (chantier détruit en Pandémonium), `afterAttack(s, news, { zombies, def, deads })`,
   `newDay(s, news)`.
+- Personnage par personnage (en multijoueur, appelés pour chaque joueur avec `s.me` = son personnage) : `newPlayer(s, opts, place)`
+  à la création, `nightStartMe(s, news)` après `nightStart`, `newDayMe(s, news)` juste avant `newDay`. Ce qui touche `s.me`
+  dans la nuit va dans ces crochets ; `nightStart`, `afterAttack` et `newDay` ne doivent toucher que la ville.
+  `Hordes._.humans(s)`, `isHuman(s, c)`, `withMe(s, p, fn)` et `eachHuman(s, fn)` servent à parcourir les joueurs.
 - `reduce` : `guardWeaponDef(def, s, clé)`, `watchQuality`, `maxPA`, `control`, `bagCapacity`, `chestCapacity`, `gatherChance`, `homeDef`, `buildingDef(def, s, clé)`,
   `cityDefense`, `buildCost(pa, s, b)`, `attackZombies(z, s, jour)`, `terrorChance`, `guardStatus(liste, s)`,
   `mapParams({ w, radius, buildings, buildMinLevel, fountainMinLevel, iter }, s)`, `minZombiesOnMap`, `overflowChance`,
@@ -405,3 +409,11 @@ puis affiche le bilan de la nuit (zombies, défense, morts) au bout de 4,5 s. «
   `python3 -I tools/hordes_attack_swf.py WebGamesArchives/Hordes/fla/attack/attack.swf games/hordes/swf/attack.swf`.
 - `desert.swf` (même décor, sans zombies) et `zombie_cool.swf` (pieds de zombie en boucle) existent aussi dans l'archive,
   non utilisés pour l'instant.
+
+## Partie en ligne entre amis (`js/multi-moteur.js`, `js/multi.js`)
+
+Mise en place Supabase et règles : `docs/HORDES-MULTIJOUEUR.md`. Le moteur accepte `newGame({ joueurs: [{ id, pseudo, job, heroDays }], habitants })` :
+`s.players` contient un personnage par joueur (`s.me` est l'un d'eux), la nuit passe sur chacun, la partie ne s'arrête que
+quand tous sont morts. `js/multi-moteur.js` rejoue le journal (places, lancement, horloge commune avec pause et ×2/×4,
+actions) ; `js/multi.js` parle à Supabase et affiche la salle d'attente. Vérifications : `node src/hordes/test-multi.js` ;
+essai à plusieurs fenêtres sans Supabase : `node src/hordes/serveur-test-multi.js`.

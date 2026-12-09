@@ -208,3 +208,25 @@ img.ic { width: 16px; height: 16px; vertical-align: -3px; image-rendering: pixel
 .start > .box.modes { order: -1; }
 .map[style*="repeat(2"] .cell { font-size: 9px; }
 p.warn { color: #a3240f; }
+
+/* horloge : pause, ×2, ×4 (solo, ou créateur d'une partie en ligne) */
+.clockctl { display: inline-flex; gap: 3px; margin-left: 8px; vertical-align: middle; }
+.clockctl button { padding: 1px 7px; min-width: 0; font-size: 12px; line-height: 18px; border-radius: 10px; background: rgba(43, 18, 9, .82); color: #fff3d6; border: 1px solid #7a4a22; cursor: pointer; }
+.clockctl button.on { background: #ffd36a; color: #3b1d10; border-color: #ffd36a; font-weight: bold; }
+.clockctl .state { background: rgba(43, 18, 9, .82); color: #ffd36a; border-radius: 10px; padding: 1px 8px; font-size: 12px; }
+/* partie en ligne */
+.cell.mate { box-shadow: inset 0 0 0 2px #5fe08a; }
+.cell .mt { position: absolute; left: 1px; bottom: 1px; min-width: 11px; height: 11px; border-radius: 6px; background: #5fe08a; color: #10301a; font: bold 9px/11px sans-serif; text-align: center; }
+.players ul { list-style: none; margin: 0; padding: 0; }
+.players li { padding: 4px 0; border-bottom: 1px dotted rgba(122, 74, 34, .4); }
+.players li.dead { opacity: .55; text-decoration: line-through; }
+.players li.me strong { color: #3fa8ff; }
+.linkish { background: none; border: 0; padding: 0; color: inherit; text-decoration: underline; cursor: pointer; font: inherit; }
+.multi-start input, .lobby input { font: inherit; padding: 3px 6px; }
+.chip { min-width: 34px; }
+.chip.on { background: #ffd36a; color: #3b1d10; font-weight: bold; }
+.invite { display: flex; gap: 6px; }
+.invite input { flex: 1; min-width: 0; }
+.lobby .code { font-size: 18px; letter-spacing: 2px; }
+.seats { list-style: none; padding: 0; }
+.seats li { padding: 3px 0; }

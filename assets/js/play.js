@@ -58,8 +58,13 @@ async function mountRuffle(stage, e) {
   return player;
 }
 
+// ?partie=CODE (invitation à une partie en ligne, ex. Hordes) est transmis au jeu
+function htmlUrl(e) {
+  const partie = new URLSearchParams(location.search).get('partie');
+  return partie ? e.url + (e.url.includes('?') ? '&' : '?') + 'partie=' + encodeURIComponent(partie) : e.url;
+}
 function mountHtml(stage, e) {
-  const f = el('iframe', { src: e.url, title: 'Jeu', allow: 'autoplay; fullscreen; gamepad' });
+  const f = el('iframe', { src: htmlUrl(e), title: 'Jeu', allow: 'autoplay; fullscreen; gamepad' });
   stage.replaceChildren(f);
   return f;
 }

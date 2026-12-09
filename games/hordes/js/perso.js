@@ -699,7 +699,8 @@
   });
 
   // ------------------------------------------------------------------ minuit (Cron.horde)
-  H.on('nightStart', function (s, news) {
+  // nightStartMe : appelé pour chaque joueur (s.me), après la nuit de la ville (nightStart)
+  H.on('nightStartMe', function (s, news) {
     var me = s.me;
     if (me.trance2) { me.thirst = Math.min(me.thirst, me.trance2); delete me.trance2; }
     if (me.alive && !me.trance) {
@@ -723,13 +724,17 @@
     // âmes des morts de la nuit
     if (soulsOn(s)) { hauntSouls(s); (info.deads || []).forEach(function () { dropSoul(s); }); syncSouls(s); }
   });
-  H.on('newDay', function (s, news) {
+  // newDayMe : appelé pour chaque joueur (s.me), juste avant newDay
+  H.on('newDayMe', function (s, news) {
     var me = s.me;
     me.immune = false; me.trance = false; me.locks = {}; me.heroActionDone = false;
     if (me.wounded && !me.wound) me.wound = WOUNDS[rnd(s, WOUNDS.length)];
     if (me.shaman) me.shamanPA = K.ShamanDailyActions;
     // le bichon se repose la nuit (Cron.transformTools)
     [me.bag, me.chest].forEach(function (l) { l.forEach(function (it, i) { if (it.k === 'tamed_pet_off') l[i] = { k: 'tamed_pet' }; }); });
+    if (me.alive && me.hungover) news.push('Vous vous réveillez avec une <strong>gueule de bois</strong> : pas d\'alcool aujourd\'hui.');
+  });
+  H.on('newDay', function (s) {
     // états des citoyens simulés, pour les soins du chaman
     s.citizens.forEach(function (c) {
       if (!c.alive) return;
@@ -739,7 +744,6 @@
       if (rnd(s, 100) < 6) c.status.push('drugged');
       if (rnd(s, 100) < 5) c.status.push('infected');
     });
-    if (me.alive && me.hungover) news.push('Vous vous réveillez avec une <strong>gueule de bois</strong> : pas d\'alcool aujourd\'hui.');
   });
   // mort des citoyens simulés pendant la journée : leur âme tombe aussi dans le désert
   H.on('citizensDay', function (s) {
@@ -752,7 +756,8 @@
   var SHAMAN_OPT = 'kotiontwin:hordes:shaman';
   function shamanOpt() { try { return root.localStorage && root.localStorage.getItem(SHAMAN_OPT) === '1'; } catch (e) { return false; } }
   function heroDays() { try { return +(root.localStorage && root.localStorage.getItem(HERO_STORE)) || 0; } catch (e) { return 0; } }
-  H.on('newGame', function (s, opts) {
+  // newPlayer : appelé pour chaque personnage joué (s.me) à la création de la partie, avec ses propres réglages
+  H.on('newPlayer', function (s, opts) {
     var me = s.me;
     me.clean = true; me.locks = {};
     // objet de métier (attribut tool de jobs.xml) : 279 Manuel de survie, 280 Bichon maltais
