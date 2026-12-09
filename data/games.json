@@ -3957,8 +3957,8 @@
    "source": "Frutiparc/Games/miniTroll",
    "tech": "ActionScript 1/2 → Flash 6-7 (AVM1)",
    "plan": "ruffle-shim",
-   "status": "en-cours",
-   "notes": "Le SWF « release » de l'archive est une version de test (puzzle de démonstration, journal affiché). La version complète est reconstituée en fusionnant swf/root.swf et swf/gfx.swf, puis lancée par l'hôte Frusion réécrit. Démarrage et carte vérifiés ; partie complète encore à vérifier.",
+   "status": "jouable",
+   "notes": "Le SWF « release » de l'archive est une version de test. La version complète est reconstituée en fusionnant swf/root.swf et swf/gfx.swf (version 1.1), lancée par l'hôte Frusion réécrit. Deux retouches : barre de triche des bêta-testeurs masquée, et mode « autonome » désactivé pour que la fruticard (fées, objets, jours) soit sauvegardée dans le navigateur. Comme sur Frutiparc, le temps passe en temps réel : la première fée apparaît dans le bassin au premier minuit.",
    "stats": {
     "swf": 3,
     "hx": 0,
@@ -3976,8 +3976,8 @@
    },
    "thumb": "games/fp-minitroll/thumb.jpg",
    "description": "Aventure-puzzle : guidez votre fée dans le monde de Mini Pixiz, explorez la carte et résolvez des puzzles de billes colorées pour gagner objets et sorts.",
-   "controls": "Souris ; flèches et Espace dans les puzzles.",
-   "credits": "Motion Twin (jeu original, Frutiparc 2004) ; restauration KotionTwin (hôte Frusion réécrit)"
+   "controls": "Souris sur la carte ; flèches (gauche, droite, bas), Espace pour tourner et Haut pour les sorts dans les puzzles (touches modifiables au moulin). P ou Échap : pause.",
+   "credits": "Motion Twin (jeu original, Frutiparc 2004) ; restauration KotionTwin (hôte Frusion réécrit, sauvegarde locale)"
   },
   {
    "id": "fp-miniwave2",

@@ -28,9 +28,12 @@ GAMES = {
     'fp-miniwave2': dict(src='miniWave2', w=240, h=240, fps=40, game='game.swf', files={},
         merge=('miniWave2.swf', ['lib.swf', 'gfx.swf', 'decor.swf', 'bumdum.swf'], '240x240')),
     'fp-minitroll': dict(src='miniTroll', w=240, h=240, fps=40, game='game.swf', files={},
-        merge=('swf/root.swf', ['swf/gfx.swf'], None), 
+        merge=('swf/root.swf', ['swf/gfx.swf'], None),
         # build de développement : Manager.CHEAT = 2 affichait la barre de triche ; on la remet à 0
-        patch=[(b'\x96\x08\x00\x09\x00\x02\x07\x02\x00\x00\x00', b'\x96\x08\x00\x09\x00\x02\x07\x00\x00\x00\x00')]),  # push 'Manager_CHEAT', 2
+        patch=[(b'\x96\x08\x00\x09\x00\x02\x07\x02\x00\x00\x00', b'\x96\x08\x00\x09\x00\x02\x07\x00\x00\x00\x00'),  # push 'Manager_CHEAT', 2
+               # Client.STANDALONE = true : le jeu gardait sa fruticard dans son propre SharedObject sans jamais
+               # appeler flush() (rien n'était conservé d'une visite à l'autre) ; à false, il passe par l'hôte Frusion.
+               (b'\x96\x05\x00\x09\x15\x03\x05\x01\x1d', b'\x96\x05\x00\x09\x15\x03\x05\x00\x1d')]),  # push 'Client_STANDALONE', true
 }
 
 def patch_swf(path, patches):
