@@ -46,12 +46,14 @@
 
   function play(s, done) {
     if (!enabled()) { done(); return; }
+    // partie en ligne : une nouvelle nuit peut sonner pendant que la précédente est encore affichée
+    if (cur) { var old = cur; cur = null; clearTimeout(old.timer); old.el.remove(); }
     var n = s.news[s.news.length - 1] || {};
     var el = document.createElement('div');
     el.className = 'attaque';
     el.setAttribute('role', 'dialog');
     el.setAttribute('aria-label', 'Attaque de la horde');
-    var dead = s.over;
+    var dead = s.net ? !s.me.alive : s.over;
     el.innerHTML = '<div class="attaque-box">' +
       '<h2>Minuit : la horde attaque ' + esc(s.townName) + '</h2>' +
       '<div class="attaque-film" id="attaqueFilm"><p class="attaque-wait">Des grognements montent du désert...</p></div>' +

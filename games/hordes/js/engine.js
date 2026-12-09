@@ -234,9 +234,22 @@
   }
   function livingInTown(s) {
     var l = s.citizens.filter(function (c) { return c.alive; });
-    if (s.me.alive && !s.me.out) l.push(s.me);
+    humans(s).forEach(function (p) { if (p.alive && !p.out) l.push(p); });
     return l;
   }
+
+  // ------------------------------------------------------------------ plusieurs joueurs (js/multi-moteur.js)
+  // En solo, s.me est le seul personnage joué. En multijoueur, s.players contient le personnage de chaque joueur (s.me
+  // est l'un d'eux) : une action est jouée avec s.me = le personnage de celui qui l'a faite (withMe), et la nuit passe
+  // sur chacun d'eux (eachHuman). Sans s.players, rien ne change.
+  function humans(s) { return s.players || [s.me]; }
+  function isHuman(s, c) { return s.players ? s.players.indexOf(c) >= 0 : c === s.me; }
+  function withMe(s, p, fn) {
+    var prev = s.me, who = s._who;
+    s.me = p; if (s.players) s._who = p.id;
+    try { return fn(p); } finally { s.me = prev; if (who === undefined) delete s._who; else s._who = who; }
+  }
+  function eachHuman(s, fn) { humans(s).slice().forEach(function (p) { withMe(s, p, fn); }); }
 
   // ------------------------------------------------------------------ attaque (Horde.hx)
   function attackBase(day) {
@@ -305,18 +318,26 @@
     // la banque démarre avec quelques ressources (comme une vraie ville au jour 1)
     var start = { wood: 6 + rnd(s, 5), metal: 3 + rnd(s, 4), can: 2, water: 0 };
     Object.keys(start).forEach(function (k) { if (start[k] && ITEM[k]) bankAdd(s, k, start[k]); });
-    var job = JOBS.indexOf(opts.job) >= 0 ? opts.job : 'basic';
-    s.me = { name: opts.pseudo || 'Moi', job: job, alive: true, out: false, x: s.map.cx, y: s.map.cy,
-      pa: C.PA, home: 0, bag: [], chest: [], drank: false, ate: false, thirst: 0, wounded: false, terror: false,
-      drugged: false, steps: 0, wellTaken: 0, searched: {}, explored: {}, techPA: 0, grace: null, cause: null };
-    var jd = D.jobs.filter(function (j) { return j.key === job; })[0];
-    // objet de départ du métier (attribut tool de jobs.xml)
-    var JOB_TOOL = { basic: 'suit', collec: 'shovel', eclair: 'camoVest', guardian: 'shield', tech: 'keymol' };
-    if (ITEM[JOB_TOOL[job]]) s.me.bag.push({ k: JOB_TOOL[job] });
-    if (job === 'tech') s.me.techPA = 3;
-    // citoyens simulés (opts.habitants : taille de la ville, vous compris ; 40 par défaut)
-    var nCit = opts.habitants ? Math.max(1, Math.min(40, opts.habitants | 0)) - 1 : CITIZENS;
-    if (opts.habitants) s.habitants = nCit + 1;
+    // personnages joués : vous seul en solo, chaque joueur en multijoueur (opts.joueurs = [{ id, pseudo, job, heroDays }])
+    var seats = opts.joueurs && opts.joueurs.length ? opts.joueurs : [opts];
+    var players = seats.map(function (seat) {
+      var job = JOBS.indexOf(seat.job) >= 0 ? seat.job : 'basic';
+      var me = { name: seat.pseudo || 'Moi', job: job, alive: true, out: false, x: s.map.cx, y: s.map.cy,
+        pa: C.PA, home: 0, bag: [], chest: [], drank: false, ate: false, thirst: 0, wounded: false, terror: false,
+        drugged: false, steps: 0, wellTaken: 0, searched: {}, explored: {}, techPA: 0, grace: null, cause: null };
+      if (opts.joueurs) me.id = String(seat.id);
+      // objet de départ du métier (attribut tool de jobs.xml)
+      var JOB_TOOL = { basic: 'suit', collec: 'shovel', eclair: 'camoVest', guardian: 'shield', tech: 'keymol' };
+      if (ITEM[JOB_TOOL[job]]) me.bag.push({ k: JOB_TOOL[job] });
+      if (job === 'tech') me.techPA = 3;
+      return me;
+    });
+    s.me = players[0];
+    if (opts.joueurs) s.players = players;
+    var job = s.me.job, jd = D.jobs.filter(function (j) { return j.key === job; })[0];
+    // citoyens simulés (opts.habitants : taille de la ville, joueurs compris ; 40 par défaut)
+    var nCit = opts.habitants ? Math.max(players.length, Math.min(40, opts.habitants | 0)) - players.length : CITIZENS + 1 - players.length;
+    if (opts.habitants) s.habitants = nCit + players.length;
     var names = shuffle(s, PSEUDOS.slice());
     s.citizens = [];
     for (var i = 0; i < nCit; i++) {
@@ -326,7 +347,9 @@
         job: cj, alive: true, home: rnd(s, 2), items: 0, thirst: 0, cause: null, day: 0, zeal: citizenZeal(s) });
     }
     s.town.zeal = townZeal(s);
-    addLog(s, 'night', 'Vous arrivez à <strong>' + esc(s.townName) + '</strong> avec ' + nCit + ' autre' + (nCit > 1 ? 's' : '') + ' citoyen' + (nCit > 1 ? 's' : '') + '. Première attaque cette nuit, à minuit.');
+    players.forEach(function (p, i) { withMe(s, p, function () { fire('newPlayer', s, seats[i] === opts ? opts : Object.assign({}, opts, seats[i]), i); }); });
+    var others = nCit + players.length - 1;
+    addLog(s, 'night', 'Vous arrivez à <strong>' + esc(s.townName) + '</strong> avec ' + others + ' autre' + (others > 1 ? 's' : '') + ' citoyen' + (others > 1 ? 's' : '') + '. Première attaque cette nuit, à minuit.');
     if (jd) addLog(s, 'citizen', 'Vous êtes <strong>' + esc(jd.name) + '</strong>. ' + esc(jd.desc));
     s.news.push({ day: 1, lines: ['Les citoyens se réveillent dans une ville fraîchement fondée, au milieu du désert. Personne ne sait combien de temps elle tiendra.'],
       quote: pick(s, D.quotes) });
@@ -334,7 +357,12 @@
     return s;
   }
 
-  function addLog(s, kind, html) { s.log.push({ d: s.day, t: s.time, k: kind, h: html }); if (s.log.length > 300) s.log.shift(); }
+  // en multijoueur, une ligne écrite pendant l'action d'un joueur porte son id (w) : elle n'apparaît que dans son journal
+  function addLog(s, kind, html) {
+    var l = { d: s.day, t: s.time, k: kind, h: html };
+    if (s.players && s._who) l.w = s._who;
+    s.log.push(l); if (s.log.length > (s.players ? 600 : 300)) s.log.shift();
+  }
   function curZone(s) { return zone(s, s.me.x, s.me.y); }
 
   // ------------------------------------------------------------------ contrôle de zone
@@ -1087,30 +1115,41 @@
   }
 
   // ------------------------------------------------------------------ la nuit (Cron.horde + HordeAttack.resolve)
-  function killMe(s, cause) { s.me.alive = false; s.me.cause = cause; s.over = true; s.score = s.day; }
+  // en multijoueur, la partie ne s'arrête que quand tous les joueurs sont morts
+  function killMe(s, cause) {
+    s.me.alive = false; s.me.cause = cause; s.me.busy = null;
+    if (s.players) { s.me.score = s.day; s.me.diedDay = s.day; if (s.players.some(function (p) { return p.alive; })) return; }
+    s.over = true; s.score = s.day;
+  }
 
   A.endDay = function (s) {
     if (s.over) return no('La partie est terminée.');
     var day = s.day, news = [], attackLog = [];
-    if (s.me.out && fire('outsideNight', s, news)) {
-      // une extension (camping...) a sauvé le joueur resté dehors
-    } else if (s.me.out && !isCity(s, curZone(s))) {
-      killMe(s, 'Dévoré(e) dans l\'Outre-Monde : vous n\'êtes pas rentré(e) avant minuit.');
-    } else if (s.me.out) {
-      killMe(s, 'Resté(e) coincé(e) devant les portes de la ville à minuit : la horde vous a trouvé(e) avant les citoyens.');
-    }
-    if (!s.me.alive) s.me.watch = false;
-    // soif du joueur
-    if (s.me.alive) {
-      if (!s.me.drank) s.me.thirst++;
-      if (s.me.thirst >= 3) killMe(s, T('DT_Dehydrated', null, 'Déshydratation'));
-    }
+    // lignes personnelles de la Gazette : avec les autres en solo, à part pour chaque joueur en multijoueur (p.nightNews)
+    var mine = function (p) { return s.players ? p.nightNews : news; };
+    eachHuman(s, function (me) {
+      if (s.players) { me.nightNews = []; if (!me.alive) return; }
+      if (me.out && fire('outsideNight', s, mine(me))) {
+        // une extension (camping...) a sauvé le joueur resté dehors
+      } else if (me.out && !isCity(s, curZone(s))) {
+        killMe(s, 'Dévoré(e) dans l\'Outre-Monde : vous n\'êtes pas rentré(e) avant minuit.');
+      } else if (me.out) {
+        killMe(s, 'Resté(e) coincé(e) devant les portes de la ville à minuit : la horde vous a trouvé(e) avant les citoyens.');
+      }
+      if (!me.alive) me.watch = false;
+      // soif du joueur
+      if (me.alive) {
+        if (!me.drank) me.thirst++;
+        if (me.thirst >= 3) killMe(s, T('DT_Dehydrated', null, 'Déshydratation'));
+      }
+    });
     var outDeaths = simulateCitizens(s, news);
     fire('citizensDay', s, news);
     if (s.town.door === 'open' && s.town.forced) news.push('Les portes forcées après 23h40 sont restées <strong>grandes ouvertes</strong> : personne n\'a osé sortir les refermer.');
     else if (s.town.door === 'open') { s.town.door = 'closed'; news.push('Au crépuscule, les citoyens ont refermé les portes de la ville.'); }
     s.town.forced = false;
     fire('nightStart', s, news, attackLog);
+    eachHuman(s, function (me) { if (!s.players || me.alive) fire('nightStartMe', s, mine(me), attackLog); });
     // attaque
     var zombies = reduce('attackZombies', attackFor(s, day), s, day);
     s.day = day + 1;
@@ -1132,17 +1171,18 @@
     }
     // dégâts sur les chantiers et la banque (Pandémonium, js/modes.js) : avant les veilleurs, comme HordeAttack.resolve
     fire('cityAttack', s, attackLog, { zombies: zombies, def: def, door: s.town.door === 'open' });
-    var myAttack = null, myWatch = null;
+    var HU = humans(s), myAttacks = [], myWatches = [];
     // veilleurs (citoyens simulés + vous) : ils encaissent ce qui a passé les défenses
     if (s.town.built.roundPath) {
-      var watchers = inTown.filter(function (c) { return c === s.me ? s.me.watch : c.watch; });
+      var watchers = inTown.filter(function (c) { return c.watch; });
       if (!watchers.length) attackLog.push(T('CL_Attack_NoGuardians'));
       else {
         attackLog.push(watchers.length === 1 ? T('CL_Attack_HasGuardiansSingle') + ' ' + T('CL_Attack_GuardiansListSingle', { guardianName: '<strong>' + esc(watchers[0].name) + '</strong>' }) :
           T('CL_Attack_HasGuardians', { n: watchers.length }) + ' ' + T('CL_Attack_GuardiansList', { guardiansName: watchers.map(function (c) { return '<strong>' + esc(c.name) + '</strong>'; }).join(', ') }));
         var killedZ = 0;
         shuffle(s, watchers.slice()).forEach(function (c) {
-          var gi = c === s.me ? guardInfo(s) : reduce('guardInfo', { def: G.base + ((G.jobs[c.job] || {}).def || 0) + (c.gear || 0), surv: (G.jobs[c.job] || {}).surv || 0, death: Math.max(0, 5 - ((G.jobs[c.job] || {}).surv || 0) + 5 * (c.guards || 0)), impact: Math.max(0, 10 - ((G.jobs[c.job] || {}).surv || 0) + 5 * (c.guards || 0)) }, s, c);
+          var hum = isHuman(s, c);
+          var gi = hum ? withMe(s, c, function () { return guardInfo(s); }) : reduce('guardInfo', { def: G.base + ((G.jobs[c.job] || {}).def || 0) + (c.gear || 0), surv: (G.jobs[c.job] || {}).surv || 0, death: Math.max(0, 5 - ((G.jobs[c.job] || {}).surv || 0) + 5 * (c.guards || 0)), impact: Math.max(0, 10 - ((G.jobs[c.job] || {}).surv || 0) + 5 * (c.guards || 0)) }, s, c);
           var z = gi.def, ch = rnd(s, 100), gdead = false;
           if (remaining <= 0) z = 0;
           if (ch < gi.death) {
@@ -1150,12 +1190,12 @@
             attackLog.push(z >= 2 ? T('CL_Attack_Death', { name: '<strong>' + esc(c.name) + '</strong>', zombies: z }) : T('CL_Attack_Death_Fail', { name: '<strong>' + esc(c.name) + '</strong>' }));
             deads.push(c);
           } else if (ch < gi.death + gi.impact) {
-            if (rnd(s, 2) === 0) { attackLog.push(T('CL_Attack_WoundedGuardian', { name: '<strong>' + esc(c.name) + '</strong>' })); if (c === s.me) s.me.wounded = true; }
-            else { attackLog.push(T('CL_Attack_TerrorizedGuardian', { name: '<strong>' + esc(c.name) + '</strong>' })); if (c === s.me) s.me.terror = true; }
+            if (rnd(s, 2) === 0) { attackLog.push(T('CL_Attack_WoundedGuardian', { name: '<strong>' + esc(c.name) + '</strong>' })); if (hum) c.wounded = true; }
+            else { attackLog.push(T('CL_Attack_TerrorizedGuardian', { name: '<strong>' + esc(c.name) + '</strong>' })); if (hum) c.terror = true; }
           }
           var k = Math.max(0, Math.floor(Math.min(remaining, z)));
           remaining -= k; killedZ += k;
-          if (c === s.me) myWatch = { def: gi.def, killed: k, dead: gdead, wear: wearGuardWeapons(s, gi.def, gdead) };
+          if (hum) myWatches[HU.indexOf(c)] = withMe(s, c, function () { return { def: gi.def, killed: k, dead: gdead, wear: wearGuardWeapons(s, gi.def, gdead) }; });
           else if (!gdead && rnd(s, 3) === 0) c.gear = Math.max(0, (c.gear || 0) - 5);
           if (!gdead) c.guards = (c.guards || 0) + 1;
         });
@@ -1175,16 +1215,17 @@
       victims.forEach(function (c) {
         var z = rep.pop() || 0;
         if (immune > 0) { discarded += z; z = 0; immune--; }
-        var hd = c === s.me ? myHomeDef(s) : homeDef(c);
-        if (c === s.me) {
-          myAttack = { z: z, def: hd, used: [] };
-          if (z > hd) { var hw = homeWeapons(s, z, hd); myAttack.used = hw.used; myAttack.killed = hw.killed; myAttack.z0 = z; z = hw.z; myAttack.z = z; }
+        var hum = isHuman(s, c);
+        var hd = hum ? withMe(s, c, function () { return myHomeDef(s); }) : homeDef(c);
+        if (hum) {
+          var ma = myAttacks[HU.indexOf(c)] = { z: z, def: hd, used: [] };
+          if (z > hd) { var hw = withMe(s, c, function () { return homeWeapons(s, z, hd); }); ma.used = hw.used; ma.killed = hw.killed; ma.z0 = z; z = hw.z; ma.z = z; }
         }
         if (z > 0 && z > hd) {
           deads.push(c);
           attackLog.push(T('CL_Attack_Death', { name: '<strong>' + esc(c.name) + '</strong>', zombies: z }));
-        } else if (z > 0 && c === s.me && rnd(s, 100) < reduce('terrorChance', 60, s)) {
-          s.me.terror = true;
+        } else if (z > 0 && hum && withMe(s, c, function () { return rnd(s, 100) < reduce('terrorChance', 60, s); })) {
+          c.terror = true;
         }
       });
       if (discarded > 1) attackLog.push(T('CL_Attack_ZombiesDiscarded', { n: discarded }));
@@ -1192,8 +1233,9 @@
     if (!deads.length) attackLog.push(inTown.length ? T('CL_Attack_NoDeath') : T('CL_Attack_Devastation'));
     else attackLog.push(deads.length === 1 ? T('CL_Attack_SingleDeath') : T('CL_Attack_Deaths', { n: deads.length }));
     deads.forEach(function (c) {
-      if (c === s.me && myWatch && myWatch.dead) killMe(s, 'Mort(e) en veillant sur les remparts, après avoir retenu ' + zz(myWatch.killed) + '.');
-      else if (c === s.me) killMe(s, 'Dévoré(e) par ' + zz(myAttack.z) + ' pendant l\'attaque (défense de votre maison : ' + myAttack.def + (myAttack.killed ? ', ' + zz(myAttack.killed) + ' abattus avec vos armes' : '') + ').');
+      var mw = myWatches[HU.indexOf(c)], ma = myAttacks[HU.indexOf(c)];
+      if (isHuman(s, c) && mw && mw.dead) withMe(s, c, function () { killMe(s, 'Mort(e) en veillant sur les remparts, après avoir retenu ' + zz(mw.killed) + '.'); });
+      else if (isHuman(s, c)) withMe(s, c, function () { killMe(s, 'Dévoré(e) par ' + zz(ma.z) + ' pendant l\'attaque (défense de votre maison : ' + ma.def + (ma.killed ? ', ' + zz(ma.killed) + ' abattus avec vos armes' : '') + ').'); });
       else { c.alive = false; c.cause = 'Dévoré(e) pendant l\'attaque'; c.day = day; }
     });
     // nouvelle journée
@@ -1202,19 +1244,32 @@
     s.town.tempDef = 0; s.town.plansToday = 0;
     fire('afterAttack', s, news, { zombies: zombies, def: def, deads: deads });
     s.citizens.forEach(function (c) { if (c.alive && c.home < 3 && rnd(s, 100) < 30) c.home++; });
-    var me = s.me;
-    me.pa = maxPA(s); me.drank = false; me.ate = false; me.wellTaken = 0; me.explored = {}; me.drunk = false;
-    me.techPA = me.job === 'tech' ? 3 : 0; me.steps = 0; me.grace = null; me.fled = false; me.busy = null;
-    if (me.watch && me.alive) me.guards = (me.guards || 0) + 1;
-    me.watch = false;
+    eachHuman(s, function (me) {
+      var myAttack = myAttacks[HU.indexOf(me)];
+      me.pa = maxPA(s); me.drank = false; me.ate = false; me.wellTaken = 0; me.explored = {}; me.drunk = false;
+      me.techPA = me.job === 'tech' ? 3 : 0; me.steps = 0; me.grace = null; me.fled = false; me.busy = null;
+      if (me.watch && me.alive) me.guards = (me.guards || 0) + 1;
+      me.watch = false;
+      if (me.terror && rnd(s, 2) === 0 && !myAttack) me.terror = false;
+      if (myAttack && myAttack.z === 0) me.terror = false;
+    });
     s.citizens.forEach(function (c) { c.watch = false; });
-    if (me.terror && rnd(s, 2) === 0 && !myAttack) me.terror = false;
-    if (myAttack && myAttack.z === 0) me.terror = false;
     s.time = DAY_START;
+    eachHuman(s, function (me) { if (!s.players || me.alive) fire('newDayMe', s, mine(me)); });
     fire('newDay', s, news);
     var survivors = s.citizens.filter(function (c) { return c.alive; }).length;
+    if (s.players) survivors += s.players.filter(function (p) { return p.alive; }).length;
     var lines = attackLog.slice();
-    news.push('Il reste <strong>' + survivors + '</strong> citoyen' + (survivors > 1 ? 's' : '') + ' en vie' + (me.alive ? ' en plus de vous' : '') + '. Le puits contient <strong>' + s.town.water + '</strong> rations.');
+    news.push('Il reste <strong>' + survivors + '</strong> citoyen' + (survivors > 1 ? 's' : '') + ' en vie' + (!s.players && s.me.alive ? ' en plus de vous' : '') + '. Le puits contient <strong>' + s.town.water + '</strong> rations.');
+    HU.forEach(function (me) { personalNews(me, mine(me), myWatches[HU.indexOf(me)], myAttacks[HU.indexOf(me)]); });
+    if (!s.players && s.me.alive && !survivors) news.push(T('CL_Attack_IAmLegend'));
+    if (s.players && survivors === 1) s.players.forEach(function (p) { if (p.alive) p.nightNews.push(T('CL_Attack_IAmLegend')); });
+    s.news.push({ day: s.day, zombies: zombies, def: def.total, deads: deads.map(function (c) { return c.name; }), attack: lines, lines: news, quote: pick(s, D.quotes) });
+    if (s.news.length > 40) s.news.shift();
+    addLog(s, 'night', 'Attaque de la nuit : ' + zz(zombies) + ' contre ' + def.total + ' de défense, ' + deads.length + ' mort' + (deads.length > 1 ? 's' : '') + '.');
+    return Object.assign(ok(s.over ? 'Vous êtes mort(e).' : 'Le jour se lève sur ' + esc(s.townName) + '...'), { night: true });
+  };
+  function personalNews(me, news, myWatch, myAttack) {
     if (myWatch && me.alive) news.unshift('Sur les remparts, vous avez retenu <strong>' + zz(myWatch.killed) + '</strong> (défense de veilleur ' + myWatch.def + ').' +
       (myWatch.wear.length ? ' Vos armes : ' + myWatch.wear.join(', ') + '.' : ''));
     if (myAttack && myAttack.used && myAttack.used.length && me.alive) news.unshift('Des zombies ont forcé votre porte : vous vous êtes défendu(e) avec vos armes (' + myAttack.used.join(' ; ') + ').');
@@ -1223,30 +1278,34 @@
         '<strong>' + zz(myAttack.z) + '</strong> ont attaqué votre maison cette nuit (défense ' + myAttack.def + '). Vous avez tenu bon !');
       else news.unshift('Aucun zombie n\'est venu frapper à votre porte cette nuit.');
     }
-    if (me.alive && !survivors) news.push(T('CL_Attack_IAmLegend'));
-    s.news.push({ day: s.day, zombies: zombies, def: def.total, deads: deads.map(function (c) { return c.name; }), attack: lines, lines: news, quote: pick(s, D.quotes) });
-    if (s.news.length > 40) s.news.shift();
-    addLog(s, 'night', 'Attaque de la nuit : ' + zz(zombies) + ' contre ' + def.total + ' de défense, ' + deads.length + ' mort' + (deads.length > 1 ? 's' : '') + '.');
-    return Object.assign(ok(s.over ? 'Vous êtes mort(e).' : 'Le jour se lève sur ' + esc(s.townName) + '...'), { night: true });
-  };
+  }
 
   // le temps passe (temps réel) : minutes de jeu écoulées depuis le dernier appel. Termine l'action en cours à son heure,
   // puis déclenche minuit : « minuit, c'est minuit » (choix de Kevin), l'attaque part sans attendre personne.
   // res.refresh signale à l'interface qu'il faut tout redessiner (action terminée, heure ronde, zone perdue...).
   A.tick = function (s, minutes) {
     if (!realtime(s)) return no('Cette partie n\'est pas en temps réel.');
-    if (reduce('clockFrozen', false, s)) return ok('');
-    var res = ok(''), lost = zoneLost(s), hour = Math.floor(s.time / 60);
+    // en multijoueur, l'horloge est commune : elle ne s'arrête pas pour un joueur (ruine, fenêtre ouverte...)
+    if (!s.players && reduce('clockFrozen', false, s)) return ok('');
+    var res = ok(''), lost = zoneLost(s), hour = Math.floor(s.time / 60), me0 = s.me;
     if (s.time >= DAY_END) return midnight(s, res);
     var target = Math.min(DAY_END, s.time + Math.max(0, minutes | 0));
-    var b = s.me.busy;
-    if (b && b.until <= target) {
-      s.time = Math.max(s.time, b.until); s.me.busy = null;
-      s._resume = b;
-      try { res = A[b.a].apply(null, [s].concat(b.args)); } finally { s._resume = null; }
-      fire('afterAction', s, b.a, b.args, res);
-      res.done = b.a; res.refresh = true;
-      if (res.night) return res;
+    // les actions en attente se terminent dans l'ordre de leur heure de fin (chaque joueur a la sienne)
+    for (var guard = 0; guard < 100; guard++) {
+      var p = null;
+      humans(s).forEach(function (h) { if (h.alive && h.busy && h.busy.until <= target && (!p || h.busy.until < p.busy.until)) p = h; });
+      if (!p) break;
+      var b = p.busy;
+      s.time = Math.max(s.time, b.until);
+      var r = withMe(s, p, function () {
+        p.busy = null; s._resume = b;
+        var rr;
+        try { rr = A[b.a].apply(null, [s].concat(b.args)); } finally { s._resume = null; }
+        fire('afterAction', s, b.a, b.args, rr);
+        return rr;
+      });
+      if (p === me0) { res = r; res.done = b.a; res.refresh = true; }
+      if (r.night) { if (p !== me0) { res.refresh = true; res.night = true; } return res; }
     }
     s.time = Math.max(s.time, target);
     if (Math.floor(s.time / 60) !== hour || zoneLost(s) !== lost) res.refresh = true;
@@ -1270,6 +1329,7 @@
 
   function act(s, name) {
     if (s.over && name !== 'endDay') return no('La partie est terminée.');
+    if (s.players && !s.me.alive && name !== 'tick' && name !== 'endDay') return no('Vous êtes mort(e) : vous suivez la partie en spectateur.');
     var f = A[name];
     if (!f) return no('Action inconnue.');
     var b = s.me.busy, stopped = null;
@@ -1306,6 +1366,7 @@
       advance: advance, iname: iname, zz: zz, killMe: killMe, zoneLevel: zoneLevel, isBuilding: isBuilding, guardInfo: guardInfo,
       doorLocked: doorLocked, homeDeadline: homeDeadline, MOVE_TIME: MOVE_TIME, graceActive: graceActive, killZombies: killZombies, curZone: curZone, zone: zone, isCity: isCity,
       hasType: hasType, repOf: repOf, T: T, maxPA: maxPA, homeDef: homeDef, seeded: seeded, esc: esc,
+      humans: humans, isHuman: isHuman, withMe: withMe, eachHuman: eachHuman,
       bestBuilding: bestBuilding, startBuilding: startBuilding, finishBuilding: finishBuilding, WATER_BUILD: WATER_BUILD } 
   };
 })(typeof window !== 'undefined' ? window : globalThis);

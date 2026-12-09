@@ -236,7 +236,7 @@
         attackLog.push(T('CL_ReactorDestroyed', { b: bname('reactor') }));
         delete s.town.built.reactor; delete s.town.dmg.reactor;
         s.citizens.forEach(function (c) { if (c.alive) { c.alive = false; c.cause = 'Irradié(e) par l\'explosion du Réacteur'; c.day = s.day; } });
-        if (s.me.alive) _.killMe(s, 'Irradié(e) par l\'explosion du Réacteur soviétique : il fallait le réparer...');
+        _.eachHuman(s, function (me) { if (me.alive) _.killMe(s, 'Irradié(e) par l\'explosion du Réacteur soviétique : il fallait le réparer...'); });
       }
     }
   });
@@ -246,15 +246,15 @@
   });
   H.on('afterAttack', function (s, news, info) {
     st(s);
-    (info.deads || []).forEach(function (c) { if (c !== s.me) c.diedInTown = true; });
+    (info.deads || []).forEach(function (c) { if (!_.isHuman(s, c)) c.diedInTown = true; });
     dailyUpgrades(s, news);
     production(s, news);
     regen(s, news);
     fireworks(s, news);
     s.town.upVotes = {};
   });
-  H.on('newDay', function (s) {
-    st(s);
+  H.on('newDay', function (s) { st(s); });
+  H.on('newDayMe', function (s) {
     s.me.daily = {}; s.me.upVoted = null;
   });
 
