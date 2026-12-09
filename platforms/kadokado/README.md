@@ -96,3 +96,43 @@ du loader d'origine), réinjecté tel quel pour les anciens jeux.
 Ruffle 0.7.1 en local (`vendor/ruffle`). En navigateur headless, utiliser le moteur
 `wgpu-webgl` : les moteurs `canvas` et `webgl` de Ruffle ne gèrent pas `BitmapData.draw`,
 utilisé par plusieurs jeux (Alphabounce…).
+
+## Jeux Flash 9 (AS3) : `loader9.swf`
+
+Quatre jeux KadoKado ont été compilés en Flash 9 (Haxe 2, AVM2) : Fragocytoz, Diver,
+Happy Pty Tank et Tortuga Qix. Leur loader d'origine (`KadoKado/Games/api/loader9.swf`)
+reste bloqué hors ligne sur « Cliquer pour commencer ». `loader9.swf` le remplace
+(source `as3/src/Loader9.hx`, Haxe 3.4.7 : `cd as3 && haxe build.hxml`).
+
+```json
+"entry": {
+  "type": "ruffle",
+  "swf": "platforms/kadokado/loader9.swf",
+  "base": "games/<id>/",
+  "flashvars": { "swf": "game.swf", "gid": "<id>", "fps": "30" },
+  "width": 300, "height": 320, "scale": 2, "bgcolor": "#ffffff"
+}
+```
+
+Ces jeux n'ont pas de point d'entrée : le loader charge `game.swf` dans son propre
+`ApplicationDomain`, règle `mt.Timer` comme l'original, passe l'objet API à
+`KKApi.setApi`, appelle `Manager.init()` puis `Manager.main()` à chaque image.
+Le hachage d'obfuscation Flash 9 est commun aux quatre jeux et ses noms contiennent
+des caractères de contrôle (relevés avec `tools/abcdump.py` et la table de chaînes ABC) :
+
+| clair | obfusqué | clair | obfusqué |
+|---|---|---|---|
+| KKApi | `\x0eBK_\x03` | Manager | `]\x15g\x10\x03` |
+| setApi | `Zeo;` | init / main | `QhvU` / `\x1a9&K` |
+| mt.Timer | `\|g\x01.6Zyr\x03` | available | `\x18PH)\x01` |
+| isLocal | `/p\x06\x0e` | saveScore | `Te\x036\x03` |
+| setScore | `7wed\x02` | addScore | ` z\x1bG\x02` |
+| getScore | `` `d\x1fx `` | gameOver | `0+X\x10\x02` |
+| const | `\|}C\x1f\x01` | aconst | `]\x1ed&\x03` |
+| cadd | `/1Yt` | cmult | `\x1fm@2\x01` |
+| val | `L{_\x01` | flagCheater | `!]8u\x03` |
+| registerButton | `RHMl` | getPeriod | `V%'t` |
+
+Le bandeau du bas, l'écran « Partie terminée », le record local (SharedObject
+`kotiontwin-kadokado9`) et les appels `ktSubmitScore` / `KotionTwinKK` reprennent le loader AVM1.
+« Rejouer » décharge et recharge le SWF pour repartir d'un état neuf.
