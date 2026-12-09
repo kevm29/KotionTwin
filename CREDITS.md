@@ -36,6 +36,18 @@ objets) n'est pas dans l'archive : les icônes des objets, chantiers, ruines, é
 [Eternaltwin](https://eternaltwin.org), dont les ressources graphiques sont publiées sous licence
 [CC BY-NC-SA 4.0](https://creativecommons.org/licenses/by-nc-sa/4.0/deed.fr). Merci à toute l'équipe de MyHordes.
 
+## La Brute (version solo)
+
+La Brute (`games/mx-la-brute/`) reprend le moteur de combat, les données et les textes de l'archive Motion Twin
+(`Muxxu/LaBrute/src/com`), et recompile le client de combat, la fiche de la brute et le tableau de tournoi
+d'origine (`Muxxu/LaBrute/fla`). La brute elle-même n'existe dans l'archive qu'en fichiers `.fla` : ses SWF
+d'origine (`mini_perso.swf`, `perso.swf`) viennent des dépôts
+[labrute-pixi-fighter](https://github.com/Zenoo/labrute-pixi-fighter) et
+[labrute-pixi-static-portrait](https://github.com/Zenoo/labrute-pixi-static-portrait) du projet
+[LaBrute](https://github.com/Zenoo/labrute) d'[Eternaltwin](https://eternaltwin.org) (ressources sous licence
+[CC BY-NC-SA 4.0](https://creativecommons.org/licenses/by-nc-sa/4.0/deed.fr)). Aucun code du remake n'est repris.
+Merci à toute l'équipe de LaBrute.
+
 ## Outils tiers
 
 - [Ruffle](https://ruffle.rs) : émulateur Flash, licences MIT / Apache 2.0, chargé depuis jsDelivr (non inclus dans le dépôt).
