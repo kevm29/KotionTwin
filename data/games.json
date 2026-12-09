@@ -4215,8 +4215,8 @@
    "source": "Muxxu/LaBrute",
    "tech": "Haxe 2 → Flash 8 (AVM1)",
    "plan": "portage",
-   "status": "a-restaurer",
-   "notes": "Combats calculés côté serveur : porter la simulation, réutiliser gfx.swf.",
+   "status": "jouable",
+   "notes": "Version solo. Le moteur de combat d'origine (Arena.hx, Gladiator.hx) est porté en JavaScript et vérifié combat par combat contre le client Flash d'origine, recompilé avec Haxe 2.07 (comme la fiche de la brute). La brute (mini_perso.swf, perso.swf) vient du projet LaBrute d'Eternaltwin. Le site d'origine (élèves, tournois, classement) n'est pas dans l'archive : création, arène, niveaux et talents sont refaits ; les adversaires sont des brutes tirées au sort. Détails : src/mx-la-brute/README.md.",
    "stats": {
     "swf": 3,
     "hx": 37,
@@ -4224,9 +4224,15 @@
     "images": 136,
     "sons": 0
    },
-   "entry": null,
-   "thumb": null,
-   "description": ""
+   "entry": {
+    "type": "html",
+    "url": "games/mx-la-brute/index.html",
+    "width": 900,
+    "height": 900
+   },
+   "thumb": "games/mx-la-brute/thumb.jpg",
+   "description": "Crée ta brute, envoie-la cogner dans l'arène et choisis ce qu'elle apprend à chaque niveau : armes, compétences, animaux. Les combats se jouent tout seuls, avec les animations d'origine. Score : le niveau de ta brute.",
+   "controls": "À la souris ou au doigt : boutons et choix de l'écran."
   },
   {
    "id": "mx-kingdom",

@@ -1,0 +1,375 @@
+/* La Brute (solo) — interface KotionTwin.
+ * Le moteur d'origine (js/moteur.js) décide de tout : stats, choix de niveau, issue des combats.
+ * Les SWF d'origine (Ruffle) affichent la brute (perso.swf), sa fiche (inventory.swf) et le combat (client.swf).
+ * Sauvegarde dans le localStorage (clé kotiontwin:labrute). */
+(function () {
+'use strict';
+var LB = window.LaBrute, T = window.LaBruteTextes;
+var SAVE = 'kotiontwin:labrute';
+var RUFFLE = ['../../vendor/ruffle/ruffle.js', 'https://cdn.jsdelivr.net/npm/@ruffle-rs/ruffle@0.7.1/ruffle.js'];
+var FIGHTS_PER_DAY = 6, OPPONENTS = 6, DAY_MS = 24 * 3600 * 1000;
+var NAMES = ['Grobill', 'Tatane', 'Mandale', 'Baffeur', 'Kogne', 'Torgnole', 'Bourrin', 'Taloche', 'Marave', 'Gnon',
+	'Rouste', 'Pataquès', 'Castagne', 'Ratatouille', 'Bastonneur', 'Cogneur', 'Mornifle', 'Beigne', 'Raclée', 'Trempe',
+	'Dérouillée', 'Pêchu', 'Costaud', 'Balèze', 'Molosse', 'Gros-Bras', 'Tartine', 'Pugilat', 'Brutus', 'Calotte',
+	'Mâchoire', 'Gourdin', 'Taquet', 'Bourre-Pif', 'Châtaigne', 'Tarte', 'Flanquée', 'Écrabouille', 'Pif-Paf', 'Tabasse'];
+
+var $ = function (id) { return document.getElementById(id); };
+function esc(s) { return String(s).replace(/[&<>"']/g, function (c) { return '&#' + c.charCodeAt(0) + ';'; }); }
+function cap(s) { return s.charAt(0).toUpperCase() + s.slice(1); }
+function today() { var d = new Date(); return d.getFullYear() + '-' + (d.getMonth() + 1) + '-' + d.getDate(); }
+function toast(msg) { var t = $('toast'); t.textContent = msg; t.className = 'on'; clearTimeout(toast.k); toast.k = setTimeout(function () { t.className = ''; }, 2600); }
+function rnd(n) { return Math.floor(Math.random() * n); }
+
+// ------------------------------------------------------------------ sauvegarde
+var st = load();
+function load() {
+	try { var s = JSON.parse(localStorage.getItem(SAVE) || 'null'); if (s && s.v === 1) return s; } catch (e) { /* rien */ }
+	return { v: 1, brutes: [], cur: -1 };
+}
+function save() { try { localStorage.setItem(SAVE, JSON.stringify(st)); } catch (e) { /* stockage plein */ } }
+function cur() { return st.brutes[st.cur] || null; }
+
+// ------------------------------------------------------------------ Ruffle et SWF d'origine
+var ruffleP = null;
+function loadScript(src) {
+	return new Promise(function (ok, ko) {
+		var sc = document.createElement('script');
+		sc.src = src; sc.onload = ok; sc.onerror = function () { sc.remove(); ko(new Error(src)); };
+		document.head.appendChild(sc);
+	});
+}
+function ensureRuffle() {
+	if (window.RufflePlayer && window.RufflePlayer.newest) return Promise.resolve();
+	if (!ruffleP) {
+		ruffleP = loadScript(RUFFLE[0]).catch(function () { return loadScript(RUFFLE[1]); });
+		ruffleP.catch(function () { ruffleP = null; });
+	}
+	return ruffleP;
+}
+function params(o) { return Object.keys(o).map(function (k) { return k + '=' + encodeURIComponent(o[k]); }).join('&'); }
+// Place un SWF d'origine dans el. Les SWF de La Brute lisent leurs palettes avec BitmapData.draw : moteur wgpu-webgl.
+function swf(el, url, w, h, vars) {
+	el.innerHTML = '';
+	// taille d'origine au plus, réduite proportionnellement sur les petits écrans
+	el.style.width = '100%'; el.style.maxWidth = w + 'px'; el.style.aspectRatio = w + ' / ' + h;
+	return ensureRuffle().then(function () {
+		if (!el.isConnected) return;
+		var p = window.RufflePlayer.newest().createPlayer();
+		p.style.width = '100%'; p.style.height = '100%';
+		el.appendChild(p);
+		return p.ruffle().load({
+			url: url, parameters: params(vars), allowScriptAccess: true, autoplay: 'on', unmuteOverlay: 'hidden',
+			splashScreen: false, contextMenu: 'off', preferredRenderer: 'wgpu-webgl', logLevel: 'error',
+			letterbox: 'off', wmode: 'transparent', backgroundColor: null
+		});
+	}).catch(function () { el.innerHTML = '<p class="small">Ruffle (lecteur Flash) ne s\'est pas chargé.</p>'; });
+}
+// Apparence : 16 nombres (0 = silhouette et palette, 1-10 = parties du corps, 11-15 = couleurs), lus modulo par les SWF
+function skinStr(skin) { return skin.join(';'); }
+function skinChk(skin) { var t = 1; for (var i = 0; i < skin.length; i++) t = ((t * 11) ^ skin[i]) % 0x1FFFFF; return String(t); }
+function portrait(el, skin, opt) {
+	opt = opt || {};
+	// sans flip=1, perso.swf dessine la brute hors de sa scène de 49 px de large : on la retourne toujours
+	var v = { data: skinStr(skin), chk: skinChk(skin), flip: '1' };
+	if (opt.head) v.head = '1';
+	return swf(el, 'swf/perso.swf', opt.w || 200, opt.h || 280, v);
+}
+function randomSkin(r, keep) {
+	var s = [];
+	for (var i = 0; i < 16; i++) s.push(r ? r.random(100) : rnd(100));
+	if (keep) s[0] = keep[0];
+	return s;
+}
+
+// ------------------------------------------------------------------ règles autour du moteur
+function gl(b) { return LB.Gladiator.create(b.id, b.lvl, b.bits, b.name); }
+function xpNeeded(lvl) { return Math.floor(1.2 * lvl + 3); }
+function talent(g) { for (var i = 0; i < g.bonus.length; i++) if (g.bonus[i].charAt(0) === 'T') return g.bonus[i].slice(2); return null; }
+function maxFights(b) { return FIGHTS_PER_DAY + (talent(gl(b)) === 'HYPERACTIVE' ? 1 : 0); }
+function newDay(b) {
+	if (b.day !== today()) { b.day = today(); b.used = 0; b.opp = null; }
+}
+function fightsLeft(b) { newDay(b); return Math.max(0, maxFights(b) - b.used); }
+function talentActive(b, t) { return b.talents && b.talents[t] && b.talents[t] > Date.now(); }
+
+function bonusName(id) {
+	var k = id.charAt(0), n = id.slice(2);
+	if (k === 'P') return T.PERMANENTS[LB.PERMANENTS.indexOf(n)];
+	if (k === 'S') return T.SUPERS[LB.SUPERS_N.indexOf(n)];
+	if (k === 'T') return T.TALENTS[LB.TALENTS.indexOf(n)];
+	if (k === 'W') return cap(T.WEAPONS[LB.WEAPONS_N.indexOf(n)]);
+	if (k === 'F') return { DOG_0: 'Chien', DOG_1: 'Chien', DOG_2: 'Chien', PANTHER: 'Panthère', BEAR: 'Ours' }[n];
+	return id;
+}
+function bonusDesc(id) {
+	var k = id.charAt(0), n = id.slice(2), i = -1;
+	if (k === 'P') i = LB.PERMANENTS.indexOf(n);
+	if (k === 'S') i = LB.PERMANENTS.length + LB.SUPERS_N.indexOf(n);
+	if (k === 'T') i = LB.PERMANENTS.length + LB.SUPERS_N.length + LB.TALENTS.indexOf(n);
+	if (i >= 0) return { txt: T.DESCRIPTIONS[i], tech: T.DESCADVANCED[i] };
+	if (k === 'W') {
+		var w = LB.WEAPONS[LB.WEAPONS_N.indexOf(n)];
+		return { txt: 'Une nouvelle arme pour ta brute.', tech: 'Dégâts ' + w.deg + (w.type === 0 ? ', arme de lancer' : '') };
+	}
+	if (k === 'F') return { txt: 'Un fidèle compagnon qui se bat à tes côtés.', tech: n === 'BEAR' ? 'Endurance -8' : n === 'PANTHER' ? 'Endurance -6' : 'Endurance -2' };
+	return { txt: '', tech: '' };
+}
+function choiceHtml(c) {
+	if (c.bonus) {
+		var d = bonusDesc(c.bonus);
+		return '<b>' + esc(bonusName(c.bonus)) + '</b><span>' + esc(d.txt) + '</span><em>' + esc(d.tech) + '</em>';
+	}
+	if (c.c1 == null) return '<b>' + esc(T.CARACS[c.c0]) + ' +3</b><span>Ta brute devient plus ' + ['forte', 'agile', 'rapide', 'endurante'][c.c0] + '.</span>';
+	return '<b>' + esc(T.CARACS[c.c0]) + ' +2, ' + esc(T.CARACS[c.c1]) + ' +1</b><span>Un peu de tout, ça ne fait pas de mal.</span>';
+}
+
+function makeOpponents(b) {
+	var r = new LB.Rand(0); r.initSeed((b.id ^ Date.now()) & 0x3FFFFFFF);
+	var list = [];
+	for (var i = 0; i < OPPONENTS; i++) {
+		var lvl = Math.max(1, b.lvl + r.random(4) - 2);
+		var id = 1 + r.random(999999999);
+		var name; do { name = NAMES[r.random(NAMES.length)]; } while (list.some(function (o) { return o.name === name; }));
+		list.push({ id: id, name: name, lvl: lvl, skin: randomSkin(r), bits: null });
+	}
+	return list;
+}
+
+// ------------------------------------------------------------------ écrans
+var screen = $('screen');
+function nav() {
+	var b = cur();
+	var h = '';
+	st.brutes.forEach(function (x, i) {
+		h += '<button class="tab' + (i === st.cur ? ' on' : '') + '" data-go="cell" data-i="' + i + '">' + esc(x.name) + ' <small>niv. ' + x.lvl + '</small></button>';
+	});
+	h += '<button class="tab new" data-go="create">+ Nouvelle brute</button>';
+	$('nav').innerHTML = b || st.brutes.length ? h : '';
+}
+
+function show(name, arg) {
+	window.scrollTo(0, 0);
+	nav();
+	({ create: create, cell: cell, arena: arena, fight: fight, levelup: levelup, history: history })[name](arg);
+}
+
+// --- création
+function create() {
+	var skin = randomSkin();
+	screen.innerHTML =
+		'<section class="panel create"><h1>Crée ta brute</h1>' +
+		'<div class="create-row"><div class="frame"><div id="pv" class="swf"></div></div>' +
+		'<div class="create-form"><label>Nom de ta brute<input id="nm" maxlength="16" autocomplete="off" placeholder="Choisis un nom"></label>' +
+		'<div class="btns"><button class="btn" id="look">Changer l\'apparence</button><button class="btn" id="col">Changer les couleurs</button>' +
+		'<button class="btn" id="sex">Homme / femme</button></div>' +
+		'<p class="small">Le nom ne compte pas : tout le destin de ta brute (caractéristiques, armes, compétences, animaux) est tiré au sort à sa naissance, comme dans le jeu d\'origine.</p>' +
+		'<button class="btn big" id="go">Créer ma brute</button></div></div></section>';
+	function redraw() { portrait($('pv'), skin); }
+	redraw();
+	$('look').onclick = function () { for (var i = 1; i <= 10; i++) skin[i] = rnd(100); redraw(); };
+	$('col').onclick = function () { for (var i = 11; i <= 15; i++) skin[i] = rnd(100); redraw(); };
+	$('sex').onclick = function () { skin[0] = skin[0] + 1; redraw(); };
+	$('go').onclick = function () {
+		var name = $('nm').value.trim();
+		if (!name) { toast('Il faut un nom à ta brute.'); $('nm').focus(); return; }
+		if (st.brutes.some(function (x) { return x.name.toLowerCase() === name.toLowerCase(); })) { toast('Tu as déjà une brute de ce nom.'); return; }
+		var b = { id: 1 + rnd(999999999), name: name, skin: skin, lvl: 1, xp: 0, bits: [0], win: 0, lose: 0, day: today(), used: 0, log: [], talents: {}, born: Date.now() };
+		st.brutes.push(b); st.cur = st.brutes.length - 1; save();
+		show('cell');
+	};
+}
+
+// --- cellule
+function statLine(img, label, v) { return '<li><img src="img/' + img + '" alt=""> ' + label + ' <b>' + v + '</b></li>'; }
+function cell() {
+	var b = cur(); if (!b) return show('create');
+	var g = gl(b), left = fightsLeft(b), need = xpNeeded(b.lvl);
+	var t = talent(g), tl = '';
+	if (t && ['COOK', 'SPY', 'SABOTEUR'].indexOf(t) >= 0) {
+		var ti = LB.TALENTS.indexOf(t);
+		tl = '<div class="talent"><b>' + esc(T.TALENTS[ti]) + '</b> : ' + esc(T.DESCADVANCED[37 + ti]) + '<br>' +
+			(talentActive(b, t) ? '<span class="ok">Actif jusqu\'à ' + new Date(b.talents[t]).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' }) + '.</span>' :
+				'<button class="btn small" id="tal"' + (left ? '' : ' disabled') + '>Utiliser (coûte 1 combat)</button>') + '</div>';
+	}
+	screen.innerHTML =
+		'<section class="cell">' +
+		'<div class="panel side"><h1>' + esc(b.name) + '</h1>' +
+		'<div class="lvl">Niveau <b>' + b.lvl + '</b></div>' +
+		'<div class="xp"><div class="xpbar"><i style="width:' + Math.min(100, Math.round(100 * b.xp / need)) + '%"></i></div><small>' + b.xp + ' / ' + need + ' points d\'expérience</small></div>' +
+		'<div class="frame"><div id="pv" class="swf"></div></div>' +
+		'<ul class="stats">' + statLine('ivie.gif', 'Points de vie', g.getLife()) + statLine('iforc.gif', 'Force', g.force) +
+		statLine('iagi.gif', 'Agilité', g.agility) + statLine('irapi.gif', 'Rapidité', g.speed) + '</ul>' +
+		'<p class="small"><img src="img/victory.png" alt=""> ' + b.win + ' victoire' + (b.win > 1 ? 's' : '') + ', ' + b.lose + ' défaite' + (b.lose > 1 ? 's' : '') + '</p>' +
+		'</div>' +
+		'<div class="panel main">' +
+		'<div class="fights"><b>' + left + '</b> combat' + (left > 1 ? 's' : '') + ' restant' + (left > 1 ? 's' : '') + ' aujourd\'hui' +
+		(left ? '' : '<br><small>Ta brute se repose. Reviens demain pour de nouveaux combats !</small>') + '</div>' +
+		'<button class="btn big" id="fightBtn"' + (left ? '' : ' disabled') + '>Aller à l\'arène</button>' + tl +
+		'<div class="btns"><button class="btn" id="histBtn">Historique des combats</button><button class="btn danger" id="delBtn">Libérer cette brute</button></div>' +
+		'<div class="inv"><div id="inv" class="swf"></div></div>' +
+		'</div></section>';
+	portrait($('pv'), b.skin);
+	swf($('inv'), 'swf/inventory.swf', 310, 600, { data: HxSerial.serialize({ _l: 'fr', _a: false, _s: b.id, _name: b.name, _level: b.lvl, _bits: { __bytes: b.bits } }) });
+	$('fightBtn').onclick = function () { show('arena'); };
+	$('histBtn').onclick = function () { show('history'); };
+	$('delBtn').onclick = function () {
+		if (!confirm('Libérer ' + b.name + ' ? La brute et tout son historique seront effacés.')) return;
+		st.brutes.splice(st.cur, 1); st.cur = st.brutes.length ? 0 : -1; save();
+		show(st.cur < 0 ? 'create' : 'cell');
+	};
+	if ($('tal')) $('tal').onclick = function () {
+		b.used++; b.talents = b.talents || {}; b.talents[t] = Date.now() + DAY_MS; save(); cell();
+		toast(T.TALENTS[LB.TALENTS.indexOf(t)] + ' activé pour 24 heures.');
+	};
+}
+
+// --- arène
+function arena() {
+	var b = cur(); if (!b) return show('create');
+	if (!fightsLeft(b)) return show('cell');
+	if (!b.opp) { b.opp = makeOpponents(b); save(); }
+	var spy = talentActive(b, 'SPY');
+	var h = '<section class="panel arena"><h1>L\'arène</h1><p>Choisis ton adversaire. Il te reste <b>' + fightsLeft(b) + '</b> combat' + (fightsLeft(b) > 1 ? 's' : '') + ' aujourd\'hui.</p><div class="opps">';
+	b.opp.forEach(function (o, i) {
+		var info = '';
+		if (spy) {
+			var og = LB.Gladiator.create(o.id, o.lvl, null, o.name);
+			info = '<small>' + og.getLife() + ' PV, F ' + og.force + ', A ' + og.agility + ', R ' + og.speed + '<br>' +
+				og.bonus.filter(function (x) { return x.charAt(0) !== 'T'; }).map(bonusName).join(', ') + '</small>';
+		}
+		h += '<button class="opp" data-i="' + i + '"><div class="swf" id="op' + i + '"></div><b>' + esc(o.name) + '</b><span>Niveau ' + o.lvl + '</span>' + info + '</button>';
+	});
+	h += '</div><button class="btn" id="back">Retour à la cellule</button></section>';
+	screen.innerHTML = h;
+	b.opp.forEach(function (o, i) { portrait($('op' + i), o.skin, { w: 120, h: 168 }); });
+	screen.querySelectorAll('.opp').forEach(function (el) { el.onclick = function () { startFight(b.opp[Number(el.dataset.i)]); }; });
+	$('back').onclick = function () { show('cell'); };
+}
+
+function teamProps(b) {
+	var poi = talentActive(b, 'COOK'), sab = talentActive(b, 'SABOTEUR');
+	return poi || sab ? { _poi: poi, _sab: sab, _st: null } : null;
+}
+function fightData(f) {
+	return {
+		_seed: f.seed,
+		_glads: [
+			{ _s: f.me.id, _t: 0, _gfx: skinStr(f.me.skin), _lvl: f.me.lvl, _bits: { __bytes: f.me.bits }, _n: f.me.name },
+			{ _s: f.adv.id, _t: 1, _gfx: skinStr(f.adv.skin), _lvl: f.adv.lvl, _bits: f.adv.bits ? { __bytes: f.adv.bits } : null, _n: f.adv.name }
+		],
+		_mini: 'swf/mini_perso.swf', _end: 'javascript:ktBruteFin()', _arena: f.arena, _p0: null, _p1: f.p1
+	};
+}
+function compute(f) {
+	var a = new LB.Arena(f.seed);
+	a.addGladiator(f.me.id, 0, skinStr(f.me.skin), f.me.lvl, f.me.bits, f.me.name);
+	a.addGladiator(f.adv.id, 1, skinStr(f.adv.skin), f.adv.lvl, f.adv.bits, f.adv.name);
+	if (f.p1) a.setTeamProperty(1, f.p1);
+	a.noHistory();
+	a.fight();
+	return a.teamWin === 0;
+}
+
+function startFight(o) {
+	var b = cur();
+	if (!fightsLeft(b)) return show('cell');
+	var f = {
+		seed: 1 + rnd(999999999), arena: rnd(2), p1: teamProps(b), date: Date.now(),
+		me: { id: b.id, name: b.name, skin: b.skin.slice(), lvl: b.lvl, bits: b.bits.slice() },
+		adv: { id: o.id, name: o.name, skin: o.skin, lvl: o.lvl, bits: o.bits }
+	};
+	f.win = compute(f);
+	// le résultat est acquis dès le début du combat (recharger la page ne permet pas de le rejouer)
+	f.xp = f.win ? 2 : 1;
+	b.used++; b.xp += f.xp;
+	if (f.win) b.win++; else b.lose++;
+	b.opp.splice(b.opp.indexOf(o), 1);
+	if (!b.opp.length) b.opp = null;
+	b.log.unshift(f); if (b.log.length > 50) b.log.length = 50;
+	save();
+	show('fight', { f: f, live: true });
+}
+
+// --- combat
+function fight(arg) {
+	var f = arg.f, b = cur();
+	screen.innerHTML =
+		'<section class="panel fight"><h1>' + esc(f.me.name) + ' <small>niv. ' + f.me.lvl + '</small> contre ' + esc(f.adv.name) + ' <small>niv. ' + f.adv.lvl + '</small></h1>' +
+		'<div class="framefight"><div id="arenaSwf" class="swf"></div></div>' +
+		'<div id="result" class="result" hidden></div>' +
+		'<div class="btns"><button class="btn" id="skip">Voir le résultat</button></div></section>';
+	var done = false;
+	function end() {
+		if (done) return; done = true;
+		$('skip').remove();
+		var r = $('result'); r.hidden = false;
+		var up = arg.live && b.xp >= xpNeeded(b.lvl);
+		r.innerHTML = '<img src="img/' + (f.win ? 'log_win.gif' : 'log_lose.gif') + '" alt=""><div><b>' + (f.win ? 'Victoire !' : 'Défaite...') + '</b>' +
+			(arg.live ? '<span>+' + f.xp + ' point' + (f.xp > 1 ? 's' : '') + ' d\'expérience</span>' : '') + '</div>' +
+			'<div class="btns">' + (up ? '<button class="btn big" id="lvl">Niveau supérieur !</button>' :
+				'<button class="btn" id="again"' + (fightsLeft(b) ? '' : ' disabled') + '>Combattre encore</button><button class="btn" id="home">Retour à la cellule</button>') + '</div>';
+		if (up) $('lvl').onclick = function () { show('levelup'); };
+		else {
+			$('again').onclick = function () { show('arena'); };
+			$('home').onclick = function () { show('cell'); };
+		}
+	}
+	window.ktBruteFin = function () { setTimeout(end, 1200); };
+	$('skip').onclick = end;
+	swf($('arenaSwf'), 'swf/client.swf', 500, 300, { data: HxSerial.serialize(fightData(f)), lang: 'fr' });
+}
+
+// --- passage de niveau
+function setBit(bits, idx, v) {
+	while (bits.length <= (idx >> 3)) bits.push(0);
+	if (v) bits[idx >> 3] |= 1 << (idx & 7); else bits[idx >> 3] &= ~(1 << (idx & 7));
+}
+function levelup() {
+	var b = cur();
+	if (!b || b.xp < xpNeeded(b.lvl)) return show('cell');
+	var ch = LB.Gladiator.preview(b.id, b.lvl, b.bits);
+	screen.innerHTML = '<section class="panel levelup"><h1>' + esc(b.name) + ' passe au niveau ' + (b.lvl + 1) + ' !</h1>' +
+		'<p>Choisis ce que ta brute apprend :</p><div class="choices">' +
+		'<button class="choice" data-c="0">' + choiceHtml(ch[0]) + '</button><button class="choice" data-c="1">' + choiceHtml(ch[1]) + '</button></div></section>';
+	screen.querySelectorAll('.choice').forEach(function (el) {
+		el.onclick = function () {
+			b.xp -= xpNeeded(b.lvl);
+			setBit(b.bits, b.lvl, el.dataset.c === '1');
+			b.lvl++;
+			b.opp = null;
+			save();
+			try { parent.postMessage({ type: 'kotiontwin:score', score: b.lvl, extra: { brute: b.name } }, '*'); } catch (e) { /* hors du site */ }
+			if (b.xp >= xpNeeded(b.lvl)) show('levelup'); else show('cell');
+		};
+	});
+}
+
+// --- historique
+function history() {
+	var b = cur(); if (!b) return show('create');
+	var h = '<section class="panel history"><h1>Historique de ' + esc(b.name) + '</h1>';
+	if (!b.log.length) h += '<p>Aucun combat pour l\'instant.</p>';
+	else h += '<ul class="log">' + b.log.map(function (f, i) {
+		return '<li class="' + (f.win ? 'w' : 'l') + '"><span>' + (f.win ? 'Victoire' : 'Défaite') + ' contre <b>' + esc(f.adv.name) + '</b> (niv. ' + f.adv.lvl + ')</span>' +
+			'<small>' + new Date(f.date).toLocaleString('fr-FR', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }) + '</small>' +
+			'<button class="btn small" data-i="' + i + '">Revoir</button></li>';
+	}).join('') + '</ul>';
+	h += '<button class="btn" id="back">Retour à la cellule</button></section>';
+	screen.innerHTML = h;
+	screen.querySelectorAll('.log button').forEach(function (el) { el.onclick = function () { show('fight', { f: b.log[Number(el.dataset.i)], live: false }); }; });
+	$('back').onclick = function () { show('cell'); };
+}
+
+// ------------------------------------------------------------------ démarrage
+$('nav').addEventListener('click', function (e) {
+	var t = e.target.closest('[data-go]'); if (!t) return;
+	if (t.dataset.i != null) { st.cur = Number(t.dataset.i); save(); }
+	show(t.dataset.go);
+});
+ensureRuffle();
+var b0 = cur();
+if (!b0) show('create');
+else if (b0.xp >= xpNeeded(b0.lvl)) show('levelup');
+else show('cell');
+window.LaBruteUI = { state: function () { return st; }, show: show };
+})();

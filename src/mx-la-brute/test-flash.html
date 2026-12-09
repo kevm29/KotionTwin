@@ -15,8 +15,9 @@ function fmt(v){
 function jsTrace(d){
   var a = new LaBrute.Arena(d._seed);
   d._glads.forEach(function(g){ a.addGladiator(g._s,g._t,g._gfx,g._lvl,g._bits?g._bits.__bytes:null,g._n); });
+  if(d._p1) a.setTeamProperty(1,{_poi:d._p1._poi,_sab:d._p1._sab,_st:null});
   a.fight();
-  return {h:a.history.map(function(h){ return h[0]+'('+h.slice(1).map(function(x,i){ return (h[0]==='AddFighter'&&i===4)?'b':fmt(x); }).join(',')+')'; }).join(';'), win:String(a.teamWin)};
+  return {h:a.history.map(function(h){ return h[0]+'('+h.slice(1).map(function(x,i){ return (h[0]==='AddFighter'&&i===4&&x)?'b':fmt(x); }).join(',')+')'; }).join(';'), win:String(a.teamWin)};
 }
 var R = new LaBrute.Rand(Number(new URLSearchParams(location.search).get('graine')||7));
 var N = Number(new URLSearchParams(location.search).get('n')||10);
@@ -31,8 +32,9 @@ function next(i){
   var l0 = 1+R.random(i<N/2?15:70), l1 = Math.max(1,l0+R.random(5)-2);
   var d = {_seed:R.random(1000000000), _glads:[
      {_s:R.random(100000000),_t:0,_gfx:skin(R),_lvl:l0,_bits:{__bytes:bitsFor(R,l0)},_n:'Gauche'},
-     {_s:R.random(100000000),_t:1,_gfx:skin(R),_lvl:l1,_bits:{__bytes:bitsFor(R,l1)},_n:'Droite'}],
-     _mini:'../../games/mx-la-brute/swf/mini_perso.swf', _end:'javascript:void(0)', _arena:0, _p0:null, _p1:null};
+     {_s:R.random(100000000),_t:1,_gfx:skin(R),_lvl:l1,_bits:(i%3==0)?null:{__bytes:bitsFor(R,l1)},_n:'Droite'}],
+     _mini:'../../games/mx-la-brute/swf/mini_perso.swf', _end:'javascript:void(0)', _arena:0, _p0:null,
+     _p1:(i%4==1)?{_poi:true,_sab:false,_st:null}:(i%4==2)?{_poi:false,_sab:true,_st:null}:(i%4==3)?{_poi:true,_sab:true,_st:null}:null};
   cur = {i:i, d:d, js:jsTrace(d)};
   if(player) player.remove();
   player = window.RufflePlayer.newest().createPlayer(); player.style.width='500px'; player.style.height='300px';

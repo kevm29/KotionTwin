@@ -373,6 +373,7 @@ A.init = function () {
 	this.glads = []; this.cadavers = []; this.history = []; this.teams = [];
 	for (var i = 0; i < 2; i++) this.teams.push({ prop: { _poi: null, _sab: null, _st: null }, stats: [0, 0, 0, 0, 0, 0, 0, 0, 0] });
 };
+A.noHistory = function () { this.history = null; };
 A.hist = function (h) { if (this.history) this.history.push(h); };
 
 A.addGladiator = function (id, team, skin, level, levels, name, inter) {
