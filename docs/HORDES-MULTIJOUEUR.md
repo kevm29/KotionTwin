@@ -70,7 +70,11 @@ Rien d'autre à faire : le jeu utilise l'URL et la clé publique déjà présent
 3. Le créateur clique sur **Lancer la partie**. Les places restées libres sont tenues par des citoyens simulés.
 4. Près de l'heure, le créateur a les boutons **⏸** (pause pour tout le monde), **×1**, **×2** et **×4**.
 5. Minuit sonne à la même heure pour tous : l'attaque part sans attendre personne.
-6. Revenir avec le même lien (ou rouvrir le code avec le même pseudo, sur un autre appareil) reprend son personnage.
+6. **Joueur absent** : une page de jeu ouverte envoie un signe de vie toutes les 30 secondes. Sans nouvelles d'un joueur
+   pendant 2 minutes (page fermée, téléphone en veille), une IA joue son personnage avec les vraies règles : elle le ramène
+   en ville, prend et boit sa ration, met ses PA dans les remparts ou les chantiers. Tout le monde le voit (🤖 IA).
+   Quand le joueur revient, il reprend son personnage au lever du jour suivant.
+7. Revenir avec le même lien (ou rouvrir le code avec le même pseudo, sur un autre appareil) reprend son personnage.
 
 ## Essayer sans Supabase
 
@@ -82,7 +86,6 @@ privée (une par joueur). `node src/hordes/test-multi.js` vérifie que le journa
 
 - Pas de compte : un joueur est reconnu par un identifiant gardé dans son navigateur, ou par son pseudo.
   Entre amis, c'est suffisant ; un petit malin qui lit le journal pourrait jouer à la place d'un autre.
-- Un joueur absent ne fait rien (il meurt s'il est resté dehors à minuit). Le remplacement par une IA viendra ensuite.
 - Pas encore d'interactions directes entre joueurs (vol dans le coffre d'un autre, plaintes, votes entre joueurs).
 - Chaque navigateur rejoue toute la partie à l'ouverture : quelques secondes au plus pour une longue partie.
 - Les parties ne sont jamais effacées : pour faire le ménage, Table Editor › `hordes_parties` (le journal suit).

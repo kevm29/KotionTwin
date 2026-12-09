@@ -93,9 +93,9 @@ t('minuit c\'est minuit : l\'attaque part toute seule, jour 2', () => {
   
   assert(s.news.length >= 2);
   s.players.forEach(p => assert(Array.isArray(p.nightNews), 'Gazette personnelle de ' + p.name));
-  // Pote est resté dehors à minuit : mort, mais la partie continue pour les autres
+  // Pote, sorti puis silencieux, a été ramené en ville par l'IA avant minuit
   const pote = M.player(s, 'ami-00003');
-  assert(!pote.alive && /Outre-Monde|portes/.test(pote.cause), pote.cause);
+  assert(pote.alive && !pote.out && pote.ai, 'Pote sauvé par l\'IA : ' + pote.cause);
   assert(M.player(s, 'ami-00002').alive && !s.over, 'Ami, resté en ville, est vivant');
   assert.strictEqual(s.day, 2);
   assert.strictEqual(M.player(s, 'ami-00002').wellTaken, 1, 'Ami a repris sa ration au jour 2');
@@ -122,4 +122,38 @@ t('copie : s.me reste un des joueurs', () => {
   c.me.pa = 0;
   assert.notStrictEqual(M.player(s, 'ami-00003').pa, 0);
 });
+t('joueur absent : une IA le ramène en ville ; de retour, il reprend la main au lever du jour', () => {
+  let seq = 0; const L = [];
+  const add = (joueur, nom, args, ms) => L.push({ seq: ++seq, joueur, nom, args, ms });
+  add('hote-0001', 'join', [{ pseudo: 'Kevin', job: 'basic' }], T0);
+  add('ami-00002', 'join', [{ pseudo: 'Ami', job: 'basic' }], T0);
+  const S = T0 + 1000, at = min => S + Math.round(min * MIN);
+  add('hote-0001', 'start', [], S);
+  add('hote-0001', 'act', ['door'], at(2));
+  add('ami-00002', 'act', ['goOut'], at(3));
+  add('ami-00002', 'act', ['move', 1, 0], at(4));
+  add('ami-00002', 'act', ['move', 1, 0], at(20));
+  // Kevin reste là (signe de vie toutes les 30 s), Ami disparaît
+  for (let ms = at(30); ms < at(1000); ms += 30000) add('hote-0001', 'act', ['noop'], ms);
+  const g = M.lobby(PARTIE); let res = [];
+  L.forEach(e => res.push(M.apply(g, e)));
+  M.advanceTo(g.state, 1000);
+  const s = g.state, ami = M.player(s, 'ami-00002'), kev = M.player(s, 'hote-0001');
+  assert(ami.ai && !kev.ai, 'Ami passe à l\'IA, pas Kevin');
+  assert(ami.alive && !ami.out, 'l\'IA a ramené Ami en ville');
+  assert(ami.drank, 'l\'IA a fait boire Ami');
+  assert(ami.pa < 3, 'l\'IA a dépensé les PA d\'Ami (' + ami.pa + ')');
+  assert(s.log.some(l => /ne répond plus/.test(l.h) && !l.w), 'tout le monde est prévenu');
+  // Ami revient au jour 1 : ses actions sont refusées jusqu'au lever du jour
+  const back = { seq: ++seq, joueur: 'ami-00002', nom: 'act', args: ['noop'], ms: at(1001) };
+  M.apply(g, back);
+  assert(ami.back && ami.ai);
+  const r = M.apply(g, { seq: ++seq, joueur: 'ami-00002', nom: 'act', args: ['takeWater'], ms: at(1002) });
+  assert(!r.res.ok && /IA/.test(r.res.msg));
+  M.advanceTo(s, 1030); // après minuit
+  assert.strictEqual(s.day, 2);
+  assert(!ami.ai && ami.alive, 'Ami reprend son personnage au jour 2');
+  assert(M.apply(g, { seq: ++seq, joueur: 'ami-00002', nom: 'act', args: ['takeWater'], ms: msAtAbs(s, 1035) }).res.ok);
+});
+function msAtAbs(s, A) { return s.net.ref + (A - s.net.base) * MIN / s.net.speed; }
 console.log(n + ' vérifications réussies');

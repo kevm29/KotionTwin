@@ -126,7 +126,10 @@
       var known = (store().parties || {})[code];
       G = { code: code, partie: p, g: M.lobby(p), myId: known ? known.id : myBrowserId(), view: null, pending: [], live: false, lastNightDay: 0, errors: 0 };
       setUrl(code);
-      return syncClock().then(function () { return poll(true); }).then(function () { G.live = true; schedule(); refresh(true); });
+      return syncClock().then(function () { return poll(true); }).then(function () {
+        G.live = true; schedule(); refresh(true);
+        if (G.g.state && M.player(G.g.state, G.myId)) send('act', ['noop']).catch(function () { /* rien */ });
+      });
     }).catch(function (e) { lobbyMsg('Impossible de joindre la partie : ' + esc(e.message), true); });
   }
   function leave() {
@@ -200,15 +203,26 @@
     if (v.over) return;
     var E = nowAbs(v);
     if (E <= M.absOf(v)) return;
-    var hour = Math.floor(v.time / 60), busy = !!v.me.busy, day = v.day, alive = v.me.alive;
+    var hour = Math.floor(v.time / 60), busy = !!v.me.busy, day = v.day, alive = v.me.alive, mates = matesSig(v);
     captureFor = v;
     M.advanceTo(v, E);
     captureFor = null;
     if (v.day !== day) { G.lastNightDay = v.day; APP.render(); APP.afterNight(APP.showGazette); return; }
     if (alive && !v.me.alive) { APP.render(); APP.showGazette(); return; }
-    var changed = Math.floor(v.time / 60) !== hour || busy !== !!v.me.busy;
+    var changed = Math.floor(v.time / 60) !== hour || busy !== !!v.me.busy || matesSig(v) !== mates;
     if ((changed || G.dirty) && !APP.busy()) { G.dirty = false; APP.render(); } else APP.clockLight();
   }, 250);
+  // ce que l'écran montre des autres joueurs (position, IA, en route...) : redessiner quand ça change
+  function matesSig(s) { return s.players.map(function (p) { return [p.x, p.y, p.out, p.alive, p.ai, p.busy && p.busy.a].join(','); }).join(';'); }
+  // signe de vie toutes les 30 s (page visible) : sans nouvelles pendant 2 minutes, une IA joue votre personnage
+  setInterval(function () {
+    if (!G || !G.live || !G.g.state || G.g.state.over || document.hidden) return;
+    if (!M.player(G.g.state, G.myId) || Date.now() - lastSend < 30000) return;
+    send('act', ['noop']).catch(function () { /* nouvel essai dans 5 s */ lastSend = 0; });
+  }, 5000);
+  document.addEventListener('visibilitychange', function () {
+    if (!document.hidden && G && G.live && G.g.state && M.player(G.g.state, G.myId)) send('act', ['noop']).catch(function () { /* rien */ });
+  });
   // message de votre action en attente (fouille...) quand elle se termine sur votre écran
   var captureFor = null;
   H.on('afterAction', function (s, name, args, res) {
@@ -216,8 +230,10 @@
   });
 
   // action d'un joueur : vérifiée sur une copie, jouée tout de suite à l'écran, envoyée au serveur
+  var lastSend = 0;
   function send(nom, args) {
     var t1 = Date.now();
+    lastSend = t1;
     return rpc('hordes_jouer', { p_code: G.code, p_joueur: G.myId, p_nom: nom, p_args: args }).then(function (r) {
       if (r && r.ms) sample(+r.ms, t1, Date.now());
       poll(false);
@@ -228,6 +244,7 @@
     if (!G || !G.view) return { ok: false };
     var v = G.view;
     if (!M.player(v, G.myId)) { APP.toast('Vous regardez la partie sans y jouer.', true); return { ok: false }; }
+    if (v.me.ai) { APP.toast('Une IA joue votre personnage pendant votre absence : vous le reprendrez au lever du jour.', true); return { ok: false }; }
     if (!v.net.speed) { APP.toast('La partie est en pause : attendez que ' + esc(hostName(v)) + ' la relance.', true); return { ok: false }; }
     if (args[0] === 'endDay' || args[0] === 'tick') { APP.toast('Minuit sonne à l\'heure pour tout le monde.', true); return { ok: false }; }
     var test = M.clone(v, G.myId);
@@ -274,14 +291,15 @@
     return '<div class="box players"><h2>Joueurs (' + s.players.filter(function (p) { return p.alive; }).length + '/' + s.players.length + ' en vie)</h2><ul>' +
       s.players.map(function (p) {
         return '<li class="' + (p.alive ? '' : 'dead') + (p === s.me ? ' me' : '') + '"><img class="ic" src="img/job/' + esc(p.job) + '.gif" alt=""> <strong>' + esc(p.name) + '</strong>' +
-          (p.id === s.net.host ? ' <span class="small" title="Créateur de la partie">👑</span>' : '') + (p === s.me ? ' <span class="small">(vous)</span>' : '') +
+          (p.id === s.net.host ? ' <span class="small" title="Créateur de la partie">👑</span>' : '') + (p === s.me ? ' <span class="small">(vous)</span>' : '') + (p.alive && p.ai ? ' <span class="small" title="Absent : une IA joue son personnage">🤖 IA</span>' : '') +
           '<br><span class="small">' + where(s, p) + (p.alive && p.busy && p !== s.me ? ' · ' + ({ search: 'fouille la zone', move: 'en marche' }[p.busy.a] || 'occupé(e)') : '') + '</span></li>';
       }).join('') + '</ul><p class="small">Partie <strong>' + esc(s.net.code) + '</strong> · <button class="linkish" data-multi-invite>Inviter</button></p></div>';
   });
   H.onUI('pills', function (s) {
     if (!s.net) return '';
     return '<span class="pill" title="Partie en ligne ' + esc(s.net.code) + '">🌐 ' + s.players.filter(function (p) { return p.alive; }).length + ' joueur(s)</span>' +
-      (s.spectator ? '<span class="pill warn">Spectateur</span>' : '');
+      (s.spectator ? '<span class="pill warn">Spectateur</span>' : '') +
+      (!s.spectator && s.me.alive && s.me.ai ? '<span class="pill warn" title="Vous avez été absent(e) plus de 2 minutes">🤖 Une IA joue pour vous jusqu\'au lever du jour</span>' : '');
   });
 
   // ------------------------------------------------------------------ écran d'accueil, salle d'attente
