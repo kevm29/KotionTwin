@@ -21,6 +21,12 @@ La brute n'existe dans l'archive qu'en `.fla`. Ses SWF d'origine viennent des d�
 d'Eternaltwin : `swf/mini_perso.swf` (brute animée du combat, `labrute-pixi-fighter/src/swf`) et
 `swf/perso.swf` (portrait, `labrute-pixi-static-portrait/src/swf`). Voir `CREDITS.md`.
 
+Ces deux SWF lisent leurs palettes de couleurs avec `BitmapData.draw`, que Ruffle ne gère qu'avec le rendu
+wgpu (WebGPU ou WebGL2) : ailleurs la brute disparaissait (constaté sur le site le 09/12/2026).
+`tools/labrute_palette.py` leur ajoute un petit script qui remplace `BitmapData` par une imitation lisant
+`palettes.json` (palettes relevées dans les SWF d'origine). Les SWF du dépôt sont déjà retouchés ; pour repartir
+des originaux : `python3 tools/labrute_palette.py src/mx-la-brute/palettes.json <original>.swf games/mx-la-brute/swf/<nom>.swf`.
+
 ## Ce qui est refait (le site d'origine n'est pas dans l'archive)
 
 - Création (nom, apparence en 16 nombres lus modulo par `perso.swf` et `mini_perso.swf`), cellule, arène, historique.

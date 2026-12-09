@@ -47,7 +47,8 @@ function ensureRuffle() {
 	return ruffleP;
 }
 function params(o) { return Object.keys(o).map(function (k) { return k + '=' + encodeURIComponent(o[k]); }).join('&'); }
-// Place un SWF d'origine dans el. Les SWF de La Brute lisent leurs palettes avec BitmapData.draw : moteur wgpu-webgl.
+// Place un SWF d'origine dans el. perso.swf et mini_perso.swf sont retouchés (tools/labrute_palette.py) pour
+// se passer de BitmapData.draw : tous les rendus de Ruffle conviennent (WebGPU, WebGL, Canvas).
 function swf(el, url, w, h, vars) {
 	el.innerHTML = '';
 	// taille d'origine au plus, réduite proportionnellement sur les petits écrans
@@ -59,7 +60,7 @@ function swf(el, url, w, h, vars) {
 		el.appendChild(p);
 		return p.ruffle().load({
 			url: url, parameters: params(vars), allowScriptAccess: true, autoplay: 'on', unmuteOverlay: 'hidden',
-			splashScreen: false, contextMenu: 'off', preferredRenderer: 'wgpu-webgl', logLevel: 'error',
+			splashScreen: false, contextMenu: 'off', logLevel: 'error',
 			letterbox: 'off', wmode: 'transparent', backgroundColor: null
 		});
 	}).catch(function () { el.innerHTML = '<p class="small">Ruffle (lecteur Flash) ne s\'est pas chargé.</p>'; });
