@@ -40,3 +40,12 @@ patch('client/src/Boot.hx', 'haxe.Log.setColor(0xFFFF00);',
       'haxe.Log.setColor(0xFFFF00);\n\t\thaxe.Log.trace = function(v:Dynamic,?i:haxe.PosInfos) { flash.external.ExternalInterface.call("console.log", "[Intrusion] " + (if(i!=null) i.fileName+":"+i.lineNumber+" " else "") + Std.string(v)); };')
 patch('client/src/Manager.hx', "		term.update();\n	}",
       '		try { term.update(); } catch(e:Dynamic) { trace("exception "+Std.string(e)+" "+haxe.Stack.toString(haxe.Stack.exceptionStack())); }\n	}')
+
+# 5. Fin de partie et erreur fatale : appel direct de la page au lieu de getURL("javascript:…"),
+#    qui fait sortir le navigateur du plein écran.
+patch('client/src/UserTerminal.hx', "\t\t\t\tflash.Lib.getURL(url);\n\t\t\tcase SEND_NOT_OK",
+      '\t\t\t\tflash.external.ExternalInterface.call("ktIntrusionDebrief"); // KotionTwin\n\t\t\tcase SEND_NOT_OK')
+patch('client/src/UserTerminal.hx', "\t\t\t\t#else\n\t\t\t\t\tflash.Lib.getURL(url);",
+      '\t\t\t\t#else\n\t\t\t\t\tflash.external.ExternalInterface.call("ktIntrusionQuit"); // KotionTwin')
+patch('client/src/Manager.hx', "flash.Lib.getURL(Manager.PARAMS._errorUrl);",
+      'flash.external.ExternalInterface.call("ktIntrusionQuit"); // KotionTwin')
