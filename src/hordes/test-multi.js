@@ -4,7 +4,7 @@ global.window = global;
 const G = '../../games/hordes/';
 ['data.js', 'data-ville.js', 'js/engine.js', 'js/ville.js', 'js/modes.js', 'js/social.js', 'js/perso-textes.js', 'js/perso.js',
   'desert-data.js', 'js/desert.js', 'js/registre.js', 'js/chantiers.js', 'js/fiche.js', 'js/petiteville.js', 'js/ia.js', 'js/horloge.js',
-  'js/multi-moteur.js'].forEach(f => require(G + f));
+  'js/multi-moteur.js', 'js/multi-social.js'].forEach(f => require(G + f));
 const H = window.Hordes, M = H.multi, assert = require('assert');
 let n = 0;
 function t(name, f) { f(); n++; console.log('ok', name); }
@@ -154,6 +154,36 @@ t('joueur absent : une IA le ramène en ville ; de retour, il reprend la main au
   assert.strictEqual(s.day, 2);
   assert(!ami.ai && ami.alive, 'Ami reprend son personnage au jour 2');
   assert(M.apply(g, { seq: ++seq, joueur: 'ami-00002', nom: 'act', args: ['takeWater'], ms: msAtAbs(s, 1035) }).res.ok);
+});
+t('entre joueurs : don, vol chez un absent, plaintes et bannissement, discussion', () => {
+  const s = H.newGame({ seed: 3, jour: 5, habitants: 3, mode: 'rne', joueurs: [{ id: 'aaaa1111', pseudo: 'A' }, { id: 'bbbb2222', pseudo: 'B' }, { id: 'cccc3333', pseudo: 'C' }] });
+  s.net = { host: 'aaaa1111', ref: 0, base: 0, speed: 1, seen: {} };
+  const [a, b, c] = s.players, as = (p, ...x) => H._.withMe(s, p, () => H.act(s, ...x));
+  // don en ville
+  const k = a.bag[0].k;
+  assert(as(a, 'pvGive', 'bbbb2222', 0).ok);
+  assert(b.bag.some(i => i.k === k) && !a.bag.some(i => i.k === k));
+  // vol : impossible quand B est chez lui, possible quand il est dehors, un seul par jour
+  b.chest.push({ k: 'wood' }, { k: 'metal' });
+  assert(!as(a, 'pvSteal', 'bbbb2222', 0).ok, 'B est en ville');
+  b.out = true;
+  const r = as(a, 'pvSteal', 'bbbb2222', 0);
+  assert(r.ok && a.bag.some(i => i.k === 'wood'), r.msg);
+  assert(!as(a, 'pvSteal', 'bbbb2222', 0).ok, 'un vol par jour');
+  assert(b.log === undefined && (s.log.some(l => /volant/.test(l.h) && !l.w) || s.log.some(l => l.w === 'bbbb2222' && /volé/.test(l.h))), 'vol repéré (public) ou signalé à la victime');
+  b.out = false;
+  // plaintes : il faut la majorité des autres joueurs vivants (2 sur 2)
+  assert(as(a, 'pvComplain', 'cccc3333').ok && !c.banned);
+  assert(!as(a, 'pvComplain', 'cccc3333').ok, 'une seule plainte par joueur');
+  assert(as(b, 'pvComplain', 'cccc3333').ok && c.banned, 'banni à la majorité');
+  const r2 = as(c, 'withdraw', Object.keys(s.town.bank)[0]);
+  assert(!r2.ok && /banni/.test(r2.msg), 'un banni ne prend plus à la banque');
+  assert(!as(c, 'takeWater').ok);
+  // discussion : même mort
+  assert(as(a, 'pvSay', '  Salut   la ville  ').ok);
+  c.alive = false;
+  assert(as(c, 'pvSay', 'Je hante la banque').ok);
+  assert.deepStrictEqual(s.chat.map(m => m.n + ':' + m.m), ['A:Salut la ville', 'C:Je hante la banque']);
 });
 function msAtAbs(s, A) { return s.net.ref + (A - s.net.base) * MIN / s.net.speed; }
 console.log(n + ' vérifications réussies');

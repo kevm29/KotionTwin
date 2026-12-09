@@ -244,8 +244,9 @@
     if (!G || !G.view) return { ok: false };
     var v = G.view;
     if (!M.player(v, G.myId)) { APP.toast('Vous regardez la partie sans y jouer.', true); return { ok: false }; }
-    if (v.me.ai) { APP.toast('Une IA joue votre personnage pendant votre absence : vous le reprendrez au lever du jour.', true); return { ok: false }; }
-    if (!v.net.speed) { APP.toast('La partie est en pause : attendez que ' + esc(hostName(v)) + ' la relance.', true); return { ok: false }; }
+    var free = M.FREE && M.FREE[args[0]];
+    if (v.me.ai && !free) { APP.toast('Une IA joue votre personnage pendant votre absence : vous le reprendrez au lever du jour.', true); return { ok: false }; }
+    if (!v.net.speed && !free) { APP.toast('La partie est en pause : attendez que ' + esc(hostName(v)) + ' la relance.', true); return { ok: false }; }
     if (args[0] === 'endDay' || args[0] === 'tick') { APP.toast('Minuit sonne à l\'heure pour tout le monde.', true); return { ok: false }; }
     var test = M.clone(v, G.myId);
     var r = H.act.apply(null, [test].concat(args));

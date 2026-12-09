@@ -159,6 +159,7 @@
     if (e.nom !== 'act') return null;
     var p = player(s, e.joueur), name = String(args[0] || '');
     if (!p || FORBIDDEN[name] || !H.A[name] || name === 'noop') return null;
+    if (H.multi.FREE && H.multi.FREE[name]) return { who: p.id, name: name, res: H._.withMe(s, p, function () { return H.act.apply(null, [s, name].concat(args.slice(1))); }) };
     if (p.ai) return { who: p.id, name: name, res: H._.no('Une IA joue votre personnage jusqu\'au lever du jour : vous le reprendrez demain matin.') };
     if (!s.net.speed) return { who: p.id, name: name, res: H._.no('La partie est en pause.') };
     var res = H._.withMe(s, p, function () { return H.act.apply(null, [s, name].concat(args.slice(1))); });

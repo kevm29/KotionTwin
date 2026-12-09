@@ -230,3 +230,11 @@ p.warn { color: #a3240f; }
 .lobby .code { font-size: 18px; letter-spacing: 2px; }
 .seats { list-style: none; padding: 0; }
 .seats li { padding: 3px 0; }
+/* discussion et interactions entre joueurs */
+.chatlog { list-style: none; margin: 0 0 6px; padding: 0; max-height: 220px; overflow-y: auto; font-size: 13px; }
+.chatlog li { padding: 2px 0; }
+.chatlog li.me strong { color: #3fa8ff; }
+.chatlog time { color: #8a6a4a; font-size: 11px; }
+.chatform { display: flex; gap: 6px; }
+.chatform input { flex: 1; min-width: 0; font: inherit; padding: 3px 6px; }
+.pv h3 { margin: 8px 0 4px; font-size: 13px; }
