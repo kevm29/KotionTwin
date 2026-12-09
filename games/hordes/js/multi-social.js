@@ -147,6 +147,7 @@
       (mine ? 'Retirer ma plainte' : 'Porter plainte') + '</button></div>';
     return h + '</div>';
   }
+  H.multi.playerBox = playerBox; // fiche d'un joueur, aussi dans l'onglet Citoyens (js/social.js)
   H.onUI('tabs', function (s) {
     if (!s.players || s.spectator) return null;
     return { id: 'joueurs', label: 'Joueurs', render: function () {
