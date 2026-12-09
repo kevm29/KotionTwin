@@ -25,6 +25,9 @@ Jeu : `games/mx-intrusion/` (entrée `mx-intrusion` de `data/games.json`).
 - `GNetwork.dispatchMoney` : `Data.spread` boucle sans fin quand aucun système n'a de PACK (missions d'entraînement).
 - `Live.hx` : les aperçus YouTube / Yahoo n'existent plus, le fichier affiche directement « erreur externe ».
 - Traces et exceptions envoyées vers la console du navigateur.
+- Fin de partie et erreur fatale : appel direct `ktIntrusionDebrief` / `ktIntrusionQuit` (ExternalInterface) au lieu de
+  `getURL("javascript:…")`, qui faisait sortir du plein écran. La page n'utilise pas non plus `confirm()` ni `prompt()`
+  (même effet) : confirmations en deux clics.
 
 Le client appelle la page par `haxe.remoting.ExternalConnection` (`hackerConnect`, `JsMain.print`, `printTip`, …) :
 `js/ui.js` définit `haxe.remoting.ExternalConnection.doCall` et affiche documents, mails et conseils dans le panneau de droite.

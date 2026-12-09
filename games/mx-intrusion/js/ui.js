@@ -18,6 +18,15 @@ var MAX_DECK = 10, NB_DECKS = 3, MAX_FILES = 40;
 function $(id) { return document.getElementById(id); }
 function esc(s) { return String(s == null ? '' : s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
 function fmt(n) { return String(Math.round(n)).replace(/\B(?=(\d{3})+(?!\d))/g, ' '); }
+// Confirmation en deux clics : confirm() et prompt() font sortir le navigateur du plein écran.
+function twoClicks(btn, label, action) {
+	var first = btn.textContent;
+	btn.onclick = function () {
+		if (btn.getAttribute('data-arm')) { action(); return; }
+		btn.setAttribute('data-arm', '1'); btn.textContent = label;
+		setTimeout(function () { btn.removeAttribute('data-arm'); btn.textContent = first; }, 4000);
+	};
+}
 function toast(t) { var e = $('toast'); e.textContent = t; e.classList.add('on'); clearTimeout(toast.t); toast.t = setTimeout(function () { e.classList.remove('on'); }, 2600); }
 function pseudo() { try { return (JSON.parse(localStorage.getItem('kotiontwin:v1')) || {}).pseudo || 'Hacker'; } catch (e) { return 'Hacker'; } }
 function newSeed() { return Math.floor(Math.random() * 999999) * 1000; }
@@ -219,8 +228,12 @@ function viewDecks(el) {
 		};
 	});
 	$('rn').onclick = function () {
-		var n = prompt('Nom du deck', d.name);
-		if (n && n.trim()) { d.name = n.trim().slice(0, 24); save(); render(); }
+		var inp = document.createElement('input');
+		inp.value = d.name; inp.maxLength = 24; inp.className = 'btn sec'; inp.style.cursor = 'text';
+		this.replaceWith(inp); inp.focus(); inp.select();
+		var done = function () { var n = inp.value.trim(); if (n) d.name = n.slice(0, 24); save(); render(); };
+		inp.onblur = done;
+		inp.onkeydown = function (e) { if (e.key === 'Enter') inp.blur(); else if (e.key === 'Escape') { inp.value = ''; inp.blur(); } };
 	};
 	$('chip').onchange = function () { st.chip = this.value || null; save(); toast(st.chip ? 'Chipset ' + CHIP[st.chip].name + ' installé' : 'Aucun chipset'); };
 }
@@ -256,9 +269,7 @@ function viewProfile(el) {
 	h += '<h3>Recommencer</h3><button class="btn sec" id="reset">Effacer ma partie</button>';
 	el.innerHTML = h;
 	['sfx', 'ambiant', 'beat', 'low'].forEach(function (k) { $('o-' + k).onchange = function () { st.opts[k] = this.checked; save(); }; });
-	$('reset').onclick = function () {
-		if (confirm('Effacer définitivement votre hacker (argent, virus, niveau) ?')) { st = fresh(); save(); tab = 'contrats'; render(); }
-	};
+	twoClicks($('reset'), 'Confirmer : tout effacer (argent, virus, niveau)', function () { st = fresh(); save(); tab = 'contrats'; render(); });
 }
 
 // *** Mission : client Flash d'origine dans Ruffle
@@ -285,7 +296,7 @@ function startMission(i) {
 	cur = {
 		c: c, m: m, done: false,
 		init: {
-			_sfxVer: 1, _musicVer: 1, _startUrl: 'start', _endUrl: 'end', _errorUrl: 'javascript:ktIntrusionQuit()',
+			_sfxVer: 1, _musicVer: 1, _startUrl: 'start', _endUrl: 'end', _errorUrl: '',
 			_iconsUrl: 'dockIcons/', _iconsVer: 1, _sfxUrl: 'sfx/',
 			_seed: c.seed, _gl: c.gl, _m: HxSer.unserialize(m.ser), _decks: deckParams(),
 			_chip: st.chip, _c: false, _bios: 0,
@@ -299,9 +310,9 @@ function startMission(i) {
 		'<div class="panel" id="panel"></div></div><div class="toolbar"><button class="btn sec" id="tip">Autre conseil</button>' +
 		'<button class="btn sec" id="quit">Quitter (compte comme un échec)</button><span class="muted">Cliquez dans le terminal avant d\'utiliser le clavier.</span></div>';
 	panelAdd('Contrat : ' + m.corp, '<p>' + esc(m.short) + '</p><p class="muted">' + esc(m.details) + '</p>', true);
-	$('quit').onclick = function () {
-		if (cur && !cur.done && confirm('Quitter l\'intrusion ? Le contrat comptera un échec.')) finish({ _success: false, _kills: 0, _valuables: new HxSer.List(), _storage: new HxSer.List(), _goals: new HxSer.List() }, true);
-	};
+	twoClicks($('quit'), 'Confirmer l\'abandon (1 échec)', function () {
+		if (cur && !cur.done) finish({ _success: false, _kills: 0, _valuables: new HxSer.List(), _storage: new HxSer.List(), _goals: new HxSer.List() }, true);
+	});
 	$('tip').onclick = function () { remote('_Com._anotherTip'); };
 	ruffle().then(function () {
 		window.RufflePlayer.config = { autoplay: 'on', unmuteOverlay: 'hidden', splashScreen: false, contextMenu: 'rightClickOnly', allowScriptAccess: true, preferredRenderer: 'wgpu-webgl', logLevel: 'error' };
@@ -352,7 +363,7 @@ window.ktIntrusionLoad = function (url, s) {
 	if (url === 'end') {
 		var msg = HxSer.unserialize(s);
 		if (msg && msg.c === 'MISSION_RESULT') finish(msg.args[0], false);
-		return HxSer.serialize(new HxSer.Enum('_Message', 'SEND_OK', ['javascript:ktIntrusionDebrief()']));
+		return HxSer.serialize(new HxSer.Enum('_Message', 'SEND_OK', ['']));
 	}
 	return HxSer.serialize(null);
 };
