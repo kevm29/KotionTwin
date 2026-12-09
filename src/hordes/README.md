@@ -63,6 +63,15 @@ chargé dans `index.html` **entre** `engine.js` et `ui.js`. Le moteur et l'inter
 - `itemMenu(s, it, where, idx, acts)` ajoute des actions d'objet ; `keys(s, e, run)` et `click(bouton, dataset, s, run)` renvoient
   `true` s'ils ont géré l'évènement. Un bouton `data-act="nom" data-args='[…]'` appelle directement `Hordes.act`.
 
+## Tutoriel
+
+« Lancer le tutoriel » (écran de départ, `js/tutoriel.js`) crée une ville d'entraînement en Région non éloignée, 24 h = 5 min,
+avec un guide pas à pas pendant la première journée (puits, sac, banque, chantiers, maison, défense, portes, Outre-Monde,
+fouille en fond, répit, ruines sans oxygène, retour, dépôt, boire, minuit, jeu en ligne). Les étapes sont dans `STEPS` :
+`until(s)` valide une étape d'après l'état de la partie (on peut prendre de l'avance), sans `until` il y a un bouton « Suivant ».
+L'horloge ne tourne que pendant les étapes marquées `clock` (crochet `clockFrozen`). L'état du guide est dans `s.tuto`,
+la partie ne va jamais au classement (`s.scoreSent`) et la partie solo en cours est mise de côté puis rendue à la fin.
+
 ## Horloge en temps réel
 
 Réglage au lancement de la partie (`js/horloge.js`, écran de départ) : **24 h de jeu = 5 minutes réelles** par défaut, ou 2, 3, 10, 20, 30, 60 min,
