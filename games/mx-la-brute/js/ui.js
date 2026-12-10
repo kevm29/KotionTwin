@@ -225,7 +225,8 @@ function cell() {
 		'</div>' +
 		'<div class="panel main">' +
 		'<div class="fights"><b>' + left + '</b> combat' + (left > 1 ? 's' : '') + ' restant' + (left > 1 ? 's' : '') + ' aujourd\'hui' +
-		(left ? '' : '<br><small>Ta brute se repose. Reviens demain pour de nouveaux combats !</small>') + '</div>' +
+		(left ? '' : '<br><small>Ta brute se repose. Reviens demain, ou passe directement au jour suivant.</small>' +
+			'<br><button class="btn" id="nextDay">Passer au jour suivant</button>') + '</div>' +
 		'<button class="btn big" id="fightBtn"' + (left ? '' : ' disabled') + '>Aller à l\'arène</button>' + tl +
 		'<div class="btns"><button class="btn" id="histBtn">Historique des combats</button><button class="btn danger" id="delBtn">Libérer cette brute</button></div>' +
 		'<div class="inv"><div id="inv" class="swf"></div></div>' +
@@ -234,6 +235,8 @@ function cell() {
 	swf($('inv'), 'swf/inventory.swf', 310, 600, { data: HxSerial.serialize({ _l: 'fr', _a: false, _s: b.id, _name: b.name, _level: b.lvl, _bits: { __bytes: b.bits } }) });
 	$('fightBtn').onclick = function () { show('arena'); };
 	$('histBtn').onclick = function () { show('history'); };
+	// ajout solo (demande de Kevin) : nouveau jour tout de suite, combats et adversaires renouvelés
+	if ($('nextDay')) $('nextDay').onclick = function () { b.day = null; newDay(b); save(); cell(); };
 	$('delBtn').onclick = function () {
 		if (!confirm('Libérer ' + b.name + ' ? La brute et tout son historique seront effacés.')) return;
 		st.brutes.splice(st.cur, 1); st.cur = st.brutes.length ? 0 : -1; save();
