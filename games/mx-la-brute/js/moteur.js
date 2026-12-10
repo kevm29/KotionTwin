@@ -232,6 +232,13 @@ G.setLevels = function (n, levels) {
 		this.history.push({ choices: l, bit: bit });
 		this.lvl++;
 	}
+	// compétences offertes (ajout KotionTwin, même retouche que client.swf et inventory.swf) : indices dans
+	// BONUS_WEIGHTS, ajoutés après les niveaux, sauf si déjà acquis
+	var gifts = Gladiator.GIFTS[this.id];
+	if (gifts && this.fol == null) for (var gi = 0; gi < gifts.length; gi++) {
+		var gb = BONUS_WEIGHTS[gifts[gi]][0];
+		if (this.bonus.indexOf(gb) < 0) this.addBonus(gb);
+	}
 	this.applyMulti();
 };
 
@@ -335,6 +342,7 @@ G.have = function (b) { return this.bonus.indexOf(b) >= 0; };
 function toInt(x) { return x < 0 ? Math.ceil(x) : Math.floor(x); }
 
 // Choix proposés pour passer du niveau n au niveau n+1 (sans modifier la brute)
+Gladiator.GIFTS = {};
 Gladiator.preview = function (seedId, n, levels) {
 	var g = new Gladiator(seedId);
 	g.multiForce = g.multiAgility = g.multiSpeed = g.multiLifeMax = 1.0;

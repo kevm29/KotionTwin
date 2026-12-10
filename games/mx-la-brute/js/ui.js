@@ -8,7 +8,7 @@ var LB = window.LaBrute, T = window.LaBruteTextes;
 var SAVE = 'kotiontwin:labrute';
 var RUFFLE = ['../../vendor/ruffle/ruffle.js', 'https://cdn.jsdelivr.net/npm/@ruffle-rs/ruffle@0.7.1/ruffle.js'];
 // version des SWF : à changer quand un SWF est modifié, pour que les navigateurs ne gardent pas l'ancien en cache
-var SWF_V = '3';
+var SWF_V = '4';
 var FIGHTS_PER_DAY = 6, OPPONENTS = 6, DAY_MS = 24 * 3600 * 1000;
 var NAMES = ['Grobill', 'Tatane', 'Mandale', 'Baffeur', 'Kogne', 'Torgnole', 'Bourrin', 'Taloche', 'Marave', 'Gnon',
 	'Rouste', 'Pataquès', 'Castagne', 'Ratatouille', 'Bastonneur', 'Cogneur', 'Mornifle', 'Beigne', 'Raclée', 'Trempe',
@@ -31,6 +31,13 @@ if (st.brutes.length && !(st.gifts || []).includes(GIFT)) {
 	giftMsg = 'Cadeau : un niveau offert à ' + (st.brutes.length > 1 ? 'chacune de tes brutes' : 'ta brute') + ' ! Choisis ce qu\'elle apprend.';
 }
 st.gifts = (st.gifts || []).concat((st.gifts || []).includes(GIFT) ? [] : [GIFT]);
+// Cadeau n° 2 (10/12/2026, demande de Kevin) : une compétence au choix pour chaque brute déjà créée
+var GIFT2 = 'competence-offerte-1';
+if (st.brutes.length && !st.gifts.includes(GIFT2)) {
+	st.brutes.forEach(function (b) { b.giftPending = (b.giftPending || 0) + 1; });
+	giftMsg = 'Cadeau : une compétence offerte à ' + (st.brutes.length > 1 ? 'chacune de tes brutes' : 'ta brute') + ' !';
+}
+if (!st.gifts.includes(GIFT2)) st.gifts.push(GIFT2);
 function load() {
 	try { var s = JSON.parse(localStorage.getItem(SAVE) || 'null'); if (s && s.v === 1) return s; } catch (e) { /* rien */ }
 	return { v: 1, brutes: [], cur: -1 };
@@ -114,6 +121,25 @@ function gl(b) { return LB.Gladiator.create(b.id, b.lvl, b.bits, b.name); }
 function xpNeeded(lvl) { return Math.floor(1.2 * lvl + 3); }
 // passage de niveau en attente : assez d'expérience, ou niveau offert (cadeau)
 function levelPending(b) { return (b.freeLvl || 0) > 0 || b.xp >= xpNeeded(b.lvl); }
+function giftPending(b) { return (b.giftPending || 0) > 0; }
+// Compétences offertes : indices dans BONUS_WEIGHTS, ajoutés par le moteur après les niveaux (Gladiator.GIFTS,
+// même retouche dans client.swf et inventory.swf). Un combat garde les cadeaux qu'avait la brute ce jour-là (f.me.gift).
+function syncGifts() { LB.Gladiator.GIFTS = {}; st.brutes.forEach(function (b) { if (b.gift && b.gift.length) LB.Gladiator.GIFTS[b.id] = b.gift.slice(); }); }
+function giftChoices(b) {
+	var g = gl(b), pool = [];
+	g.bonusWeight.forEach(function (o) {
+		var i = LB.BONUS_WEIGHTS.findIndex(function (x) { return x[0] === o.id; });
+		if (o.w > 0 && o.id.charAt(0) !== 'T' && g.bonus.indexOf(o.id) < 0 && i >= 0) pool.push({ i: i, w: o.w });
+	});
+	var r = new LB.Rand(0); r.initSeed((b.id + 7919 * ((b.gift || []).length + 1)) & 0x3FFFFFFF);
+	var out = [];
+	while (out.length < 3 && pool.length) {
+		var tot = pool.reduce(function (a, o) { return a + o.w; }, 0), k = r.random(tot), j = 0;
+		while (k >= pool[j].w) { k -= pool[j].w; j++; }
+		out.push(pool[j].i); pool.splice(j, 1);
+	}
+	return out;
+}
 function talent(g) { for (var i = 0; i < g.bonus.length; i++) if (g.bonus[i].charAt(0) === 'T') return g.bonus[i].slice(2); return null; }
 function maxFights(b) { return FIGHTS_PER_DAY + (talent(gl(b)) === 'HYPERACTIVE' ? 1 : 0); }
 function newDay(b) {
@@ -179,7 +205,7 @@ function nav() {
 	var b = cur();
 	var h = '';
 	st.brutes.forEach(function (x, i) {
-		h += '<button class="tab' + (i === st.cur ? ' on' : '') + '" data-go="cell" data-i="' + i + '">' + esc(x.name) + ' <small>niv. ' + x.lvl + '</small>' + (levelPending(x) ? ' <span class="up" title="Passage de niveau à faire">★</span>' : '') + '</button>';
+		h += '<button class="tab' + (i === st.cur ? ' on' : '') + '" data-go="cell" data-i="' + i + '">' + esc(x.name) + ' <small>niv. ' + x.lvl + '</small>' + (levelPending(x) || giftPending(x) ? ' <span class="up" title="Choix à faire">★</span>' : '') + '</button>';
 	});
 	h += '<button class="tab new" data-go="create">+ Nouvelle brute</button>';
 	$('nav').innerHTML = b || st.brutes.length ? h : '';
@@ -189,8 +215,9 @@ function show(name, arg) {
 	window.scrollTo(0, 0);
 	// un passage de niveau en attente reste à faire : il repasse avant la cellule et l'arène (ex. après un changement d'onglet)
 	if ((name === 'cell' || name === 'arena') && cur() && levelPending(cur())) name = 'levelup';
+	if ((name === 'cell' || name === 'arena') && cur() && giftPending(cur())) name = 'gift';
 	nav();
-	({ create: create, cell: cell, arena: arena, fight: fight, levelup: levelup, history: history })[name](arg);
+	({ create: create, cell: cell, arena: arena, fight: fight, levelup: levelup, gift: gift, history: history })[name](arg);
 }
 
 // --- création
@@ -255,7 +282,7 @@ function cell() {
 		'<div class="inv"><div id="inv" class="swf"></div></div>' +
 		'</div></section>';
 	portrait($('pv'), b.skin, { armor: g.armorLevel });
-	swf($('inv'), 'swf/inventory.swf', 310, 600, { data: HxSerial.serialize({ _l: 'fr', _a: false, _s: b.id, _name: b.name, _level: b.lvl, _bits: { __bytes: b.bits } }) });
+	swf($('inv'), 'swf/inventory.swf', 310, 600, { data: HxSerial.serialize({ _l: 'fr', _a: false, _s: b.id, _name: b.name, _level: b.lvl, _bits: { __bytes: b.bits }, _gift: b.gift && b.gift.length ? b.gift : null }) });
 	$('fightBtn').onclick = function () { show('arena'); };
 	$('histBtn').onclick = function () { show('history'); };
 	// ajout solo (demande de Kevin) : nouveau jour tout de suite, combats et adversaires renouvelés
@@ -302,7 +329,7 @@ function fightData(f) {
 	return {
 		_seed: f.seed,
 		_glads: [
-			{ _s: f.me.id, _t: 0, _gfx: skinStr(fixSkin(f.me.skin)), _lvl: f.me.lvl, _bits: { __bytes: f.me.bits }, _n: f.me.name },
+			{ _s: f.me.id, _t: 0, _gfx: skinStr(fixSkin(f.me.skin)), _lvl: f.me.lvl, _bits: { __bytes: f.me.bits }, _n: f.me.name, _gift: f.me.gift && f.me.gift.length ? f.me.gift : null },
 			{ _s: f.adv.id, _t: 1, _gfx: skinStr(fixSkin(f.adv.skin)), _lvl: f.adv.lvl, _bits: f.adv.bits ? { __bytes: f.adv.bits } : null, _n: f.adv.name }
 		],
 		_mini: 'swf/mini_perso.swf?v=' + SWF_V, _end: 'javascript:ktBruteFin()', _arena: f.arena, _p0: null, _p1: f.p1
@@ -323,7 +350,7 @@ function startFight(o) {
 	if (!fightsLeft(b)) return show('cell');
 	var f = {
 		seed: 1 + rnd(999999999), arena: rnd(2), p1: teamProps(b), date: Date.now(),
-		me: { id: b.id, name: b.name, skin: b.skin.slice(), lvl: b.lvl, bits: b.bits.slice() },
+		me: { id: b.id, name: b.name, skin: b.skin.slice(), lvl: b.lvl, bits: b.bits.slice(), gift: (b.gift || []).slice() },
 		adv: { id: o.id, name: o.name, skin: o.skin, lvl: o.lvl, bits: o.bits }
 	};
 	f.win = compute(f);
@@ -379,7 +406,11 @@ function levelup() {
 	screen.innerHTML = '<section class="panel levelup"><h1>' + esc(b.name) + ' passe au niveau ' + (b.lvl + 1) + ' !</h1>' +
 		(b.freeLvl > 0 ? '<p class="gift">🎁 Niveau offert en cadeau : aucun point d\'expérience n\'est dépensé.</p>' : '') +
 		'<p>Choisis ce que ta brute apprend :</p><div class="choices">' +
-		'<button class="choice" data-c="0">' + choiceHtml(ch[0]) + '</button><button class="choice" data-c="1">' + choiceHtml(ch[1]) + '</button></div></section>';
+		[0, 1].map(function (k) {
+			// une compétence déjà offerte en cadeau ne peut pas être reprise ici (le cadeau serait perdu)
+			var dup = ch[k].bonus && (b.gift || []).some(function (i) { return LB.BONUS_WEIGHTS[i][0] === ch[k].bonus; });
+			return '<button class="choice" data-c="' + k + '"' + (dup ? ' disabled' : '') + '>' + choiceHtml(ch[k]) + (dup ? '<em>Déjà obtenue en cadeau : prends l\'autre choix.</em>' : '') + '</button>';
+		}).join('') + '</div></section>';
 	screen.querySelectorAll('.choice').forEach(function (el) {
 		el.onclick = function () {
 			if (b.freeLvl > 0) b.freeLvl--; else b.xp -= xpNeeded(b.lvl);
@@ -391,6 +422,26 @@ function levelup() {
 			show(levelPending(b) ? 'levelup' : 'cell');
 		};
 	});
+}
+
+// --- compétence offerte
+function gift() {
+	var b = cur();
+	if (!b || !giftPending(b)) return show('cell');
+	var ch = giftChoices(b);
+	screen.innerHTML = '<section class="panel levelup"><h1>🎁 Une compétence offerte à ' + esc(b.name) + ' !</h1>' +
+		'<p>Pour se faire pardonner les choix de niveau qui disparaissaient, choisis une compétence. Elle s\'ajoute à tout ce que ta brute a déjà, sans rien changer à ses niveaux.</p>' +
+		'<div class="choices">' + ch.map(function (i) { return '<button class="choice" data-g="' + i + '">' + choiceHtml({ bonus: LB.BONUS_WEIGHTS[i][0] }) + '</button>'; }).join('') + '</div></section>';
+	screen.querySelectorAll('.choice').forEach(function (el) {
+		el.onclick = function () {
+			b.gift = (b.gift || []).concat([Number(el.dataset.g)]);
+			b.giftPending--; b.opp = null;
+			syncGifts(); save();
+			toast(bonusName(LB.BONUS_WEIGHTS[Number(el.dataset.g)][0]) + ' : compétence acquise !');
+			show('cell');
+		};
+	});
+	if (!ch.length) { b.giftPending = 0; save(); show('cell'); }
 }
 
 // --- historique
@@ -416,9 +467,11 @@ $('nav').addEventListener('click', function (e) {
 	show(t.dataset.go);
 });
 ensureRuffle();
+syncGifts();
 var b0 = cur();
 if (!b0) show('create');
 else if (levelPending(b0)) show('levelup');
+else if (giftPending(b0)) show('gift');
 if (giftMsg) { save(); toast(giftMsg); }
 else show('cell');
 window.LaBruteUI = { state: function () { return st; }, show: show };

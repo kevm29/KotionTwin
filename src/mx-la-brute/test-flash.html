@@ -1,6 +1,7 @@
 <!doctype html><html><meta charset="utf-8"><body style="margin:0;background:#FCE3BC">
 <!-- Compare les combats du moteur JS avec ceux calculés par le client Flash d'origine.
-     Ouvrir via un serveur local à la racine du dépôt, avec vendor/ruffle installé : src/mx-la-brute/test-flash.html?n=20 -->
+     Ouvrir via un serveur local à la racine du dépôt, avec vendor/ruffle installé : src/mx-la-brute/test-flash.html?n=20
+     &cadeau=1 : chaque brute reçoit aussi deux compétences offertes (champ _gift). -->
 <script src="../../vendor/ruffle/node_modules/@ruffle-rs/ruffle/ruffle.js"></script>
 <script src="../../games/mx-la-brute/js/moteur.js"></script>
 <script src="../../games/mx-la-brute/js/serial.js"></script>
@@ -13,6 +14,8 @@ function fmt(v){
   return String(v);
 }
 function jsTrace(d){
+  LaBrute.Gladiator.GIFTS = {};
+  d._glads.forEach(function(g){ if(g._gift) LaBrute.Gladiator.GIFTS[g._s] = g._gift; });
   var a = new LaBrute.Arena(d._seed);
   d._glads.forEach(function(g){ a.addGladiator(g._s,g._t,g._gfx,g._lvl,g._bits?g._bits.__bytes:null,g._n); });
   if(d._p1) a.setTeamProperty(1,{_poi:d._p1._poi,_sab:d._p1._sab,_st:null});
@@ -20,6 +23,7 @@ function jsTrace(d){
   return {h:a.history.map(function(h){ return h[0]+'('+h.slice(1).map(function(x,i){ return (h[0]==='AddFighter'&&i===4&&x)?'b':fmt(x); }).join(',')+')'; }).join(';'), win:String(a.teamWin)};
 }
 var R = new LaBrute.Rand(Number(new URLSearchParams(location.search).get('graine')||7));
+var CADEAU = new URLSearchParams(location.search).get('cadeau')==='1';
 var N = Number(new URLSearchParams(location.search).get('n')||10);
 var res = window.resultats = {ok:0, ko:[], fini:false};
 var cur = null, player = null;
@@ -35,6 +39,7 @@ function next(i){
      {_s:R.random(100000000),_t:1,_gfx:skin(R),_lvl:l1,_bits:(i%3==0)?null:{__bytes:bitsFor(R,l1)},_n:'Droite'}],
      _mini:'../../games/mx-la-brute/swf/mini_perso.swf', _end:'javascript:void(0)', _arena:0, _p0:null,
      _p1:(i%4==1)?{_poi:true,_sab:false,_st:null}:(i%4==2)?{_poi:false,_sab:true,_st:null}:(i%4==3)?{_poi:true,_sab:true,_st:null}:null};
+  if(CADEAU) d._glads.forEach(function(g){ g._gift = [R.random(LaBrute.BONUS_WEIGHTS.length), R.random(LaBrute.BONUS_WEIGHTS.length)]; });
   cur = {i:i, d:d, js:jsTrace(d)};
   if(player) player.remove();
   player = window.RufflePlayer.newest().createPlayer(); player.style.width='500px'; player.style.height='300px';
