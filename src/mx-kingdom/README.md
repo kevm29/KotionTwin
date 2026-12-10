@@ -1,0 +1,67 @@
+# Kingdom (Muxxu) — restauration KotionTwin
+
+Jeu de gestion et de conquête de Motion Twin (Muxxu, 2009). Sur Muxxu, tout le jeu tournait sur le
+serveur (neko + base de données) et le site affichait trois petits SWF. Ici, la page
+`games/mx-kingdom/index.html` recrée le site et remplace le serveur par un moteur JavaScript ; les
+seigneurs rivaux sont joués par l'ordinateur (choix de Kevin, 10/12/2026).
+
+## Sources
+
+- Archive WebGamesArchives `Muxxu/Kingdom` : règles du serveur (`src/Rules.hx`, `src/db/*.hx`),
+  générateur de carte (`src/data/MapGenerator.hx`, `Delaunay.hx`), sources Haxe des SWF
+  (`gfx/puzzle`, `gfx/mapview`, `gfx/battle`), images du site (`www/img` → `games/mx-kingdom/img`).
+  Pas de SWF compilés, pas de gabarits, pas de fichiers XML de données.
+- SWF d'origine (`swf/puzzle.swf` AVM1, `mapview.swf`, `battle.swf`, `minimap.swf` AVM2), feuilles de
+  style et pages d'aide sauvegardées : dépôt Eternaltwin
+  [kingdom-extra](https://gitlab.com/eternaltwin/kingdom/kingdom-extra), dossier `DataMTKingdom/Glaurung`
+  (CC BY-NC-SA 4.0). Les coûts et durées de construction viennent de la page d'aide « coût construction
+  bâtiments ».
+- Vérifications ponctuelles (vies des unités, seuils de gloire des titres, catapulte/baliste) dans le remake
+  [EternalKingdom](https://gitlab.com/eternaltwin/kingdom/kingdom) (AGPL) : seulement des valeurs, pas de code.
+
+## Fichiers (`games/mx-kingdom/js`)
+
+- `mapgen.js` : `MapGenerator` + `Delaunay` portés, et la sérialisation `mt.BitCodec` (6 bits par
+  caractère, CRC sur 4 caractères) attendue par `mapview.swf` (flashvar `data`).
+- `data.js` : ressources, métiers, unités (ordre de `EUnit`), titres, bâtiments (coûts par niveau),
+  noms de villes et de seigneurs.
+- `engine.js` : `Rules.hx` porté (grille 8×8, production, fin de tour : commerce, nourriture, solde,
+  désertion, famine, âge et santé ; généraux, déplacements, batailles par duels, conquêtes, vassaux,
+  révoltes, taxes, récolte, ressources rares) + `newWorld` et `advance` (rattrapage minute par minute,
+  plafonné à 10 jours d'absence).
+- `ai.js` : seigneurs de l'ordinateur. Ils jouent leurs tours avec les mêmes règles (l'alignement est
+  choisi selon leurs besoins au lieu d'une vraie grille), construisent selon un plan, recrutent des
+  généraux et attaquent les lieux les plus faibles. La difficulté règle la part de tours joués
+  (45 / 70 / 95 %) et le répit laissé au joueur au début (24 / 12 / 8 heures).
+- `ui.js` : pages Gestion, Carte, Capitale, Bataille, Aide, Panthéon, avec le HTML et les CSS du site
+  d'origine.
+- `hxser.js` : sérialiseur Haxe (copie de celui de Fever, plus les `List`).
+
+## Protocole des SWF
+
+- Codec mt en mode « FAKE » : flashvar `k=K`, données `K` + `haxe.Serializer` en clair.
+- `puzzle.swf` : `data` = `{_s, _t, _url, _act, _reload}` ; chaque échange envoie un `LoadVars` POST
+  (`__d`) que Ruffle fait passer par `window.fetch` sous forme d'objet `Request` (lire `input.text()`).
+  Réponse `{_fill, _res, _url}`. En fin d'animation, le SWF évalue `_reload` (`ktKingdom.reload()`) et
+  reste verrouillé : la page le recharge à chaque tour. `_x = -1` : plus d'échange possible, la page
+  renvoie une grille neuve.
+- `mapview.swf` : flashvars `data` (carte BitCodec), `cities` (`id#nom:…`), `infos` (`MapData`).
+  Survol : `haxe.Http` vers `_infUrl` (bulles HTML) puis `js.King.showPanel/hidePanel` ; clic :
+  `js.App.reload("content", _selectUrl + "c=" / "g=")`. Le mode déplacement s'active par
+  `externalRemotingCall("cnx", "api._enableMove", [gid, true])` ; le clic de destination navigue vers
+  `#move/<gid>/p=…;c=…`. Si l'appel échoue, la page prend le clic suivant comme destination.
+- `battle.swf` : `data` = `{_campUrl, _lifes, _camps, _pairs}` ; la page le recharge chaque minute.
+
+## Sauvegarde et score
+
+`localStorage["kotiontwin:kingdom"]` : l'état complet du monde (JSON, ~100 Ko). Le monde avance en
+temps réel, page fermée comprise. Score envoyé au site : base selon le titre + territoires, réputation
+et puissance maximales (`engine.score`).
+
+## Tests
+
+Headless (Chromium + Ruffle wgpu-webgl, `--use-angle=swiftshader`) : création d'un monde, tours joués
+dans la grille, carte (sélection, envoi d'un général), bataille contre une garnison barbare, abdication
+et reprise d'une cité. En headless, Ruffle affiche un avertissement « hardware acceleration » par-dessus
+chaque SWF : le retirer du shadow DOM (`#hardware-acceleration-modal`) avant de cliquer. Simulation
+Node : 8 jours de monde avec 4 seigneurs IA en ~150 ms.
