@@ -30,6 +30,8 @@ label { font-weight: bold; }
 /* création */
 .create-row { display: flex; gap: 18px; flex-wrap: wrap; align-items: flex-start; }
 .create-form { flex: 1 1 300px; }
+/* largeur explicite : sinon Firefox résout le 100 % du portrait contre un cadre sans largeur, et le portrait fait 0 px */
+.create-row > .frame { flex: 0 1 228px; width: 228px; max-width: 100%; }
 
 /* cellule */
 .cell { display: flex; gap: 10px; flex-wrap: wrap; align-items: flex-start; }
