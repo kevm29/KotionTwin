@@ -79,8 +79,17 @@ function swf(el, url, w, h, vars) {
 // Apparence : 16 nombres (0 = silhouette et palette, 1-10 = parties du corps, 11-15 = couleurs), lus modulo par les SWF
 function skinStr(skin) { return skin.join(';'); }
 function skinChk(skin) { var t = 1; for (var i = 0; i < skin.length; i++) t = ((t * 11) ^ skin[i]) % 0x1FFFFF; return String(t); }
+// Le client de combat remplace la case 1 (armure) par le niveau d'armure de la brute (Fighter.hx) :
+// le portrait fait de même, sinon la brute n'a pas la même tenue en combat.
+function withArmor(skin, armor) { var s = fixSkin(skin); s[1] = armor || 0; return s; }
+// Case 0 = sexe. Le portrait prend la silhouette n° (case 0 modulo 3), la 3e étant vide (brute invisible) ;
+// le combat prend (case 0 modulo 2). On ramène la case 0 à 0 (homme) ou 1 (femme) pour que les deux s'accordent,
+// en gardant le sexe que montrait le portrait des brutes déjà créées.
+function fixSkin(skin) { var s = skin.slice(), g = s[0] % 3; s[0] = g === 2 ? s[0] % 2 : g; return s; }
+function oppArmor(o) { return LB.Gladiator.create(o.id, o.lvl, o.bits || null, o.name).armorLevel; }
 function portrait(el, skin, opt) {
 	opt = opt || {};
+	skin = opt.armor != null ? withArmor(skin, opt.armor) : fixSkin(skin);
 	// sans flip=1, perso.swf dessine la brute hors de sa scène de 49 px de large : on la retourne toujours
 	var v = { data: skinStr(skin), chk: skinChk(skin), flip: '1' };
 	if (opt.head) v.head = '1';
@@ -89,7 +98,7 @@ function portrait(el, skin, opt) {
 function randomSkin(r, keep) {
 	var s = [];
 	for (var i = 0; i < 16; i++) s.push(r ? r.random(100) : rnd(100));
-	if (keep) s[0] = keep[0];
+	s[0] = keep ? keep[0] : s[0] % 2;
 	return s;
 }
 
@@ -176,11 +185,12 @@ function create() {
 		'<button class="btn" id="sex">Homme / femme</button></div>' +
 		'<p class="small">Le nom ne compte pas : tout le destin de ta brute (caractéristiques, armes, compétences, animaux) est tiré au sort à sa naissance, comme dans le jeu d\'origine.</p>' +
 		'<button class="btn big" id="go">Créer ma brute</button></div></div></section>';
-	function redraw() { portrait($('pv'), skin); }
+	function redraw() { portrait($('pv'), skin, { armor: 0 }); }
 	redraw();
-	$('look').onclick = function () { for (var i = 1; i <= 10; i++) skin[i] = rnd(100); redraw(); };
+	skin[1] = 0;
+	$('look').onclick = function () { for (var i = 2; i <= 10; i++) skin[i] = rnd(100); redraw(); };
 	$('col').onclick = function () { for (var i = 11; i <= 15; i++) skin[i] = rnd(100); redraw(); };
-	$('sex').onclick = function () { skin[0] = skin[0] + 1; redraw(); };
+	$('sex').onclick = function () { skin = fixSkin(skin); skin[0] = 1 - skin[0]; redraw(); };
 	$('go').onclick = function () {
 		var name = $('nm').value.trim();
 		if (!name) { toast('Il faut un nom à ta brute.'); $('nm').focus(); return; }
@@ -220,7 +230,7 @@ function cell() {
 		'<div class="btns"><button class="btn" id="histBtn">Historique des combats</button><button class="btn danger" id="delBtn">Libérer cette brute</button></div>' +
 		'<div class="inv"><div id="inv" class="swf"></div></div>' +
 		'</div></section>';
-	portrait($('pv'), b.skin);
+	portrait($('pv'), b.skin, { armor: g.armorLevel });
 	swf($('inv'), 'swf/inventory.swf', 310, 600, { data: HxSerial.serialize({ _l: 'fr', _a: false, _s: b.id, _name: b.name, _level: b.lvl, _bits: { __bytes: b.bits } }) });
 	$('fightBtn').onclick = function () { show('arena'); };
 	$('histBtn').onclick = function () { show('history'); };
@@ -253,7 +263,7 @@ function arena() {
 	});
 	h += '</div><button class="btn" id="back">Retour à la cellule</button></section>';
 	screen.innerHTML = h;
-	b.opp.forEach(function (o, i) { portrait($('op' + i), o.skin, { w: 120, h: 168 }); });
+	b.opp.forEach(function (o, i) { portrait($('op' + i), o.skin, { w: 120, h: 168, armor: oppArmor(o) }); });
 	screen.querySelectorAll('.opp').forEach(function (el) { el.onclick = function () { startFight(b.opp[Number(el.dataset.i)]); }; });
 	$('back').onclick = function () { show('cell'); };
 }
@@ -266,8 +276,8 @@ function fightData(f) {
 	return {
 		_seed: f.seed,
 		_glads: [
-			{ _s: f.me.id, _t: 0, _gfx: skinStr(f.me.skin), _lvl: f.me.lvl, _bits: { __bytes: f.me.bits }, _n: f.me.name },
-			{ _s: f.adv.id, _t: 1, _gfx: skinStr(f.adv.skin), _lvl: f.adv.lvl, _bits: f.adv.bits ? { __bytes: f.adv.bits } : null, _n: f.adv.name }
+			{ _s: f.me.id, _t: 0, _gfx: skinStr(fixSkin(f.me.skin)), _lvl: f.me.lvl, _bits: { __bytes: f.me.bits }, _n: f.me.name },
+			{ _s: f.adv.id, _t: 1, _gfx: skinStr(fixSkin(f.adv.skin)), _lvl: f.adv.lvl, _bits: f.adv.bits ? { __bytes: f.adv.bits } : null, _n: f.adv.name }
 		],
 		_mini: 'swf/mini_perso.swf?v=' + SWF_V, _end: 'javascript:ktBruteFin()', _arena: f.arena, _p0: null, _p1: f.p1
 	};
