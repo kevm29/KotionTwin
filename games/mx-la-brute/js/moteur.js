@@ -224,7 +224,10 @@ G.setLevels = function (n, levels) {
 	this.multiForce = 1.0; this.multiAgility = 1.0; this.multiSpeed = 1.0; this.multiLifeMax = 1.0;
 	this.initCaracs();
 	this.history = [];
+	// 2e paire de choix (ajout KotionTwin, même retouche que client.swf et inventory.swf) : graine décalée avant le tirage
+	var alts = this.fol == null ? Gladiator.ALTS[this.id] : null;
 	while (this.lvl < n) {
+		if (alts && bitOf(alts, this.lvl)) this.seed.addSeed(9973 + this.lvl);
 		var l = this.nextLevel();
 		var bit = bitOf(levels, this.lvl);
 		if (bit > 0) this.seed.addSeed(this.seed.random(10007) + 131);
@@ -239,6 +242,9 @@ G.setLevels = function (n, levels) {
 		var gb = BONUS_WEIGHTS[gifts[gi]][0];
 		if (this.bonus.indexOf(gb) < 0) this.addBonus(gb);
 	}
+	// armes au placard : retirées de la brute (numéros d'armes, comme Type.enumIndex)
+	var offs = Gladiator.OFFS[this.id];
+	if (offs && this.fol == null) this.weapons = this.weapons.filter(function (w) { return offs.indexOf(w) < 0; });
 	this.applyMulti();
 };
 
@@ -343,18 +349,27 @@ function toInt(x) { return x < 0 ? Math.ceil(x) : Math.floor(x); }
 
 // Choix proposés pour passer du niveau n au niveau n+1 (sans modifier la brute)
 Gladiator.GIFTS = {};
+Gladiator.ALTS = {};
+Gladiator.OFFS = {};
 Gladiator.preview = function (seedId, n, levels) {
 	var g = new Gladiator(seedId);
 	g.multiForce = g.multiAgility = g.multiSpeed = g.multiLifeMax = 1.0;
 	g.initCaracs();
+	var alts = Gladiator.ALTS[seedId];
 	while (g.lvl < n) {
+		if (alts && bitOf(alts, g.lvl)) g.seed.addSeed(9973 + g.lvl);
 		var l = g.nextLevel();
 		var bit = bitOf(levels, g.lvl);
 		if (bit > 0) g.seed.addSeed(g.seed.random(10007) + 131);
 		g.applyChoice(l[bit]);
 		g.lvl++;
 	}
-	return g.nextLevel();
+	// 4 choix : la paire d'origine, puis la paire tirée avec la graine décalée (bit « alt » du niveau)
+	var s0 = g.seed.seed, a = g.nextLevel();
+	g.seed.seed = s0; g.seed.addSeed(9973 + g.lvl);
+	var b = g.nextLevel();
+	g.seed.seed = s0;
+	return [a[0], a[1], b[0], b[1]];
 };
 
 Gladiator.create = function (seedId, lvl, levels, name) {
