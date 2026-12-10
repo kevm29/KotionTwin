@@ -1,0 +1,123 @@
+<texts>
+	<t id="disconnect">Vous avez été déconnecté...</t>
+	<t id="loading_world">Chargement du Monde...</t>
+	<t id="cannot_act">Vous n'avez plus d'énergie. Elle se recharge toute seule avec le temps (une action toutes les 3 secondes).</t>
+	<t id="inv_full">Vous avez atteint le maximum de kubes de ce type que vous pouvez transporter.</t>
+	<t id="inv_empty">Vous n'avez plus d'exemplaire de ce kube dans votre inventaire.</t>
+	<t id="server_wait">Attente de réponse du serveur...</t>
+	<t id="cant_edit_zone">Vous ne pouvez pas modifier cette zone.</t>
+	<t id="cant_put_on_water">Vous ne pouvez pas poser un kube directement sur l'eau : il faut l'accrocher à un autre kube.</t>
+	<t id="cant_teleport">Aucun téléporteur libre n'est aligné avec celui-ci.</t>
+	<t id="fixed_block">Impossible de poser un kube au-dessus du béton.</t>
+	<t id="put_fixed_block">Le béton doit être posé contre un autre bloc de béton.</t>
+	<t id="take_fixed_block">Le béton ne peut pas être ramassé.</t>
+	<t id="infos">zone</t>
+	<t id="software_mode">Accélération matérielle indisponible : mode logiciel.</t>
+	<t id="hide_photo_on">Photos masquées.</t>
+	<t id="hide_photo_off">Photos affichées.</t>
+	<t id="photo_save_delay">Patientez avant de reprendre une photo.</t>
+	<t id="saving_photo">Enregistrement de la photo...</t>
+	<t id="taking_photo">Prise de la photo...</t>
+	<t id="zone_admin">Zone protégée.</t>
+	<t id="zone_empty">Zone libre.</t>
+	<t id="zone_user">Zone de ::u::.</t>
+	<t id="tuto_move">&lt;b&gt;Bienvenue dans Kube !&lt;/b&gt;&lt;br/&gt;Avancez avec les flèches &lt;b&gt;Haut&lt;/b&gt; et &lt;b&gt;Bas&lt;/b&gt; (ou Z/S, W/S).</t>
+	<t id="tuto_turn">Tournez sur vous-même avec les flèches &lt;b&gt;Gauche&lt;/b&gt; et &lt;b&gt;Droite&lt;/b&gt; (ou Q/D, A/D).</t>
+	<t id="tuto_jump">Avancez contre un kube pour grimper dessus : sautez ainsi plusieurs fois.</t>
+	<t id="tuto_take">Visez un kube avec la souris et &lt;b&gt;cliquez&lt;/b&gt; pour le ramasser. Ramassez-en quelques-uns.</t>
+	<t id="tuto_select">Vos kubes sont rangés dans l'inventaire à gauche. &lt;b&gt;Cliquez&lt;/b&gt; sur l'un d'eux pour le sélectionner.</t>
+	<t id="tuto_put">&lt;b&gt;Cliquez&lt;/b&gt; dans le décor pour poser le kube sélectionné. Posez-en quelques-uns.</t>
+	<t id="tuto_unselect">Cliquez sur la &lt;b&gt;pioche&lt;/b&gt; (ou Échap) pour revenir en mode ramassage.</t>
+	<t id="tuto_cost">Chaque kube pris ou posé coûte un peu d'&lt;b&gt;énergie&lt;/b&gt; (jauge à gauche). Elle se recharge avec le temps. La touche &lt;b&gt;U&lt;/b&gt; annule le dernier kube.</t>
+	<t id="tuto_look">Maintenez le &lt;b&gt;clic&lt;/b&gt; et déplacez la souris pour regarder en haut, en bas et autour de vous.</t>
+	<t id="tuto_water">Allez jusqu'à l'eau la plus proche.</t>
+	<t id="tuto_swim">Vous nagez ! Attention : au-delà d'une certaine distance, vous vous noyez (jauge bleue).</t>
+	<t id="tuto_water_out">Revenez sur la terre ferme.</t>
+	<t id="tuto_zone">Le monde est découpé en zones de 32×32 kubes : le numéro de la zone est affiché sous le jeu. Changez de zone.</t>
+	<t id="tuto_zone_p">Changez encore de zone.</t>
+	<t id="tuto_zone_pout">Très bien.</t>
+	<t id="tuto_kubes">Certains kubes sont rares : pierres précieuses, or, lumière... Trouvez 4 sortes de kubes différentes.</t>
+	<t id="tuto_dolmen">Cherchez un &lt;b&gt;dolmen&lt;/b&gt; (grosses pierres dressées) et cliquez dessus.</t>
+	<t id="tuto_explore">Le monde est infini : partez explorer à plus de 10 zones de votre point de départ !</t>
+	<t id="tuto_end">Fin du tutoriel. Bonne exploration !</t>
+	<t id="tuto_energy">Vous n'avez plus d'énergie : attendez qu'elle se recharge.</t>
+	<t id="kube_names">
+Béton
+Eau
+Terre Brune
+Bois Bouleau
+Feuilles Bouleau
+Terre d'Automne
+Bois d'Automne
+Feuilles d'Automne
+Terre Sombre
+Bois Sombre
+Feuilles Sombres
+Herbes Sombres
+Terre Bleue
+Coeur de Nuage
+Nuage
+Bois Clair
+Feuilles Roses
+Racines
+Bois Géant
+Feuilles Géantes
+Terre-Neige
+Bois de Sapin
+Feuilles-Neige
+Jungle
+Lianes Sombres
+Lianes Claires
+Lianes Pourries
+Mur
+Roc
+Pilier
+Prairie
+Herbes Claires
+Herbes
+Marais
+Bois Marais
+Feuilles Marais
+Boue
+Roche Froide
+Roche Volcanique
+Cendres
+Grès
+Totem Antique
+Pâturages
+Fleur Blanche
+Fleur Rose
+Stonehenge
+Savane
+Arbuste Sec
+Zèbre
+Eléphant
+Sable
+Cactus
+Gland
+Lave
+Sombre
+Dolmen
+Meka
+Métal
+Acier
+Koala
+Invisible
+Améthyste
+Emeraude
+Rubis
+Saphir
+Brouillard
+Ombre
+Lumière
+Or
+Forum
+Téléport
+Ressort
+Coffre
+Rubix
+MotionTwin
+Caisse
+Kube de Noël
+	</t>
+</texts>

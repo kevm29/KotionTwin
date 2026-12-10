@@ -4239,10 +4239,10 @@
    "collection": "muxxu",
    "year": 2010,
    "source": "Muxxu/Kube",
-   "tech": "Haxe → Flash 10/11 (AS3)",
-   "plan": "recompilation",
-   "status": "a-restaurer",
-   "notes": "Monde voxel : client à recompiler, génération de monde locale.",
+   "tech": "Haxe 2 → Flash 9 (AS3), porté en HTML5/WebGL",
+   "plan": "portage",
+   "status": "jouable",
+   "notes": "Version solo. Le client Flash recompilé tournait à 2 images/s dans Ruffle (rendu logiciel) : le jeu est donc porté en HTML5/WebGL2. Le monde est créé par le générateur d'origine (Generator.hx, World.hx) compilé en JavaScript avec Haxe 2.07 ; textures, interface, physique et règles viennent du client d'origine. Le serveur Muxxu n'est pas dans l'archive : inventaire, énergie, coffres, dolmens et sauvegarde (localStorage) sont refaits ; pas de multijoueur, de photos ni de forum. Détails : src/mx-kube/README.md.",
    "stats": {
     "swf": 2,
     "hx": 29,
@@ -4250,9 +4250,15 @@
     "images": 357,
     "sons": 0
    },
-   "entry": null,
-   "thumb": null,
-   "description": ""
+   "entry": {
+    "type": "html",
+    "url": "games/mx-kube/index.html",
+    "width": 1280,
+    "height": 480
+   },
+   "thumb": "games/mx-kube/thumb.jpg",
+   "description": "Un monde infini d'îles en kubes à explorer : ramasse les kubes, empile-les pour bâtir et grimper, découvre coffres et dolmens. Chaque action coûte de l'énergie, qui se recharge avec le temps.",
+   "controls": "Flèches ou ZQSD pour avancer et tourner, Espace pour sauter, Maj pour marcher. Clic : ramasser le kube visé ou poser le kube choisi dans l'inventaire. Clic maintenu + souris : regarder autour. U : annuler. Entrée : plein écran."
   },
   {
    "id": "mx-intrusion",
