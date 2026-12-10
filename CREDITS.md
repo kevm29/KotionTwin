@@ -48,6 +48,19 @@ d'origine (`mini_perso.swf`, `perso.swf`) viennent des dépôts
 [CC BY-NC-SA 4.0](https://creativecommons.org/licenses/by-nc-sa/4.0/deed.fr)). Aucun code du remake n'est repris.
 Merci à toute l'équipe de LaBrute.
 
+## Kingdom (version solo)
+
+Kingdom (`games/mx-kingdom/`) reprend les règles de l'archive Motion Twin (`Muxxu/Kingdom/src` : production,
+commerce, généraux, batailles, vassaux) et le générateur de carte (`src/data/MapGenerator.hx`), portés en JavaScript,
+ainsi que les images du site (`Muxxu/Kingdom/www/img`). L'archive ne contient pas les SWF compilés : `puzzle.swf`,
+`mapview.swf`, `battle.swf` et `minimap.swf` d'origine, les feuilles de style et les pages d'aide (coûts des
+bâtiments) viennent des sauvegardes du site rassemblées par Glaurung dans le dépôt
+[kingdom-extra](https://gitlab.com/eternaltwin/kingdom/kingdom-extra) d'[Eternaltwin](https://eternaltwin.org)
+(licence [CC BY-NC-SA 4.0](https://creativecommons.org/licenses/by-nc-sa/4.0/deed.fr)). Quelques valeurs absentes
+de l'archive (vies des unités, seuils des titres, coûts des machines de guerre) ont été vérifiées dans le remake
+[EternalKingdom](https://gitlab.com/eternaltwin/kingdom/kingdom) ; aucun code du remake n'est repris.
+Les seigneurs rivaux joués par l'ordinateur sont une création KotionTwin (sur Muxxu, tous les seigneurs étaient des joueurs).
+
 ## Outils tiers
 
 - [Ruffle](https://ruffle.rs) : émulateur Flash, licences MIT / Apache 2.0, chargé depuis jsDelivr (non inclus dans le dépôt).

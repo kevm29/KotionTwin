@@ -1,0 +1,97 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=920">
+<title>Kingdom (Muxxu)</title>
+<link rel="stylesheet" href="css/design.css">
+<link rel="stylesheet" href="css/style.css">
+<style>
+  body { margin: 0; font: 12px Verdana, Arial, sans-serif; }
+  ul { list-style: none; margin: 0; padding: 0; }
+  a { color: #5e6b14; }
+  .mxtophead { background-position: 0 -1px; }
+  .mxbordermaincontent, .mxtopmaincontent, .mxbottommaincontent { width: 900px; margin-left: auto; margin-right: auto; }
+  .mxtopmaincontent { margin-top: 0; }
+  .mxhead { height: 168px; position: relative; }
+  .mxmainmenu ul { margin: 0; padding: 0; }
+  #ktbar { width: 900px; margin: 0 auto; text-align: right; font-size: 11px; color: #6b5429; padding: 3px 0; min-height: 14px; }
+  #notice { position: fixed; top: 10px; left: 50%; transform: translateX(-50%); z-index: 60; width: 560px; }
+  .kt-msg { background: #fdf3d4; border: 2px solid #b88a3a; border-radius: 6px; padding: 8px 12px; margin-bottom: 6px; box-shadow: 0 2px 6px rgba(0,0,0,.35); }
+  .kt-msg.err { border-color: #b33; background: #fde4dc; }
+  .kt-msg img { vertical-align: middle; }
+  .kt-page { padding: 10px 20px; }
+  .kt-h1 { font-size: 16pt; color: #5a3d12; margin: 6px 0 12px; font-family: Georgia, serif; }
+  .kt-h2 { font-size: 12pt; color: #5a3d12; margin: 12px 0 4px; }
+  .kt-hint { font-size: 11px; color: #7a6544; font-style: italic; }
+  .kt-form label { display: block; margin: 8px 0; }
+  .kt-form label input, .kt-form label select { margin-left: 8px; }
+  .kt-form select { max-width: 460px; }
+  .kt-btn { display: inline-block; background: #7a5a22; color: #fff !important; border: 1px solid #4b3410; border-radius: 4px; padding: 5px 12px; text-decoration: none; cursor: pointer; font-weight: bold; font-size: 12px; }
+  .kt-btn:hover { background: #926c2b; }
+  .kt-btn.small { padding: 1px 6px; font-size: 11px; font-weight: normal; }
+  .kt-table { width: 100%; border-collapse: collapse; margin: 6px 0; }
+  .kt-table th { background: #d9bf86; text-align: left; padding: 4px; }
+  .kt-table td { padding: 4px; border-bottom: 1px solid #e3cf9e; }
+  .kt-table tr.kt-me td { background: #f8e9b8; font-weight: bold; }
+  .kt-table img { vertical-align: middle; }
+  .kt-sheet { width: 100%; }
+  .kt-sheet td { vertical-align: top; width: 50%; }
+  .kt-sheet ul.infos li { margin: 4px 0; }
+  .kt-sheet img, .infos img { vertical-align: middle; }
+  .kt-bilan { background: #f6e6bd; border: 1px solid #d0b276; border-radius: 6px; padding: 6px 12px; }
+  .kt-bilan h3 { margin: 2px 0 6px; }
+  .kt-bilan p { margin: 3px 0; }
+  .kt-bilan img { vertical-align: middle; }
+  .kt-tabbody { background: #fbf1d6; border: 1px solid #d0b276; padding: 8px; min-height: 120px; }
+  ul.tabs { overflow: hidden; margin-top: 14px; }
+  ul.tabs li { float: left; }
+  ul.tabs li div { cursor: pointer; }
+  ul.actions li div { cursor: pointer; }
+  ul.actions li div.disable { cursor: default; opacity: .5; }
+  .kt-balance { text-align: center; font-size: 11px; margin: 2px 0 6px; cursor: help; }
+  .kt-balance img, .kt-building img { vertical-align: middle; }
+  .kt-transfer { background: #f6e6bd; border: 1px solid #d0b276; padding: 6px; margin: 6px 0; }
+  .kt-transfer input { width: 48px; }
+  .kt-up li { margin: 6px 0; }
+  .kt-up img { vertical-align: middle; width: 28px; }
+  .kt-up input { width: 44px; }
+  ul.buildings li.block_buildings { cursor: pointer; }
+  ul.buildings li.block_buildings.disable { cursor: default; }
+  ul.items li { position: relative; }
+  ul.items li a.addpeople { cursor: pointer; }
+  .log .teml { max-height: 420px; overflow-y: auto; }
+  .kt-new p { line-height: 1.5; }
+  .map_frame { position: relative; }
+  .map_frame .swf { margin-left: 25px; margin-top: 28px; }
+  .map_frame h1 { z-index: 2; }
+  #maptip .tipbg h1 { font-size: 11pt; }
+  .kt-death { text-align: center; }
+  .kt-death .kt-form label { display: inline-block; }
+</style>
+</head>
+<body>
+<div id="notice"></div>
+<div class="mxtophead" id="mxtop">
+  <div class="mxhead">
+    <a href="#capitale" class="logo"><img src="img/pixel.gif" alt=""></a>
+    <div class="mxmainmenu"><ul>
+      <li><a href="#gestion" data-page="gestion"><img src="img/menu/home.gif" alt="">Gestion</a></li>
+      <li><a href="#carte" data-page="carte"><img src="img/menu/map.gif" alt="">Carte</a></li>
+      <li><a href="#capitale" data-page="capitale"><img src="img/menu/capital.gif" alt="">Capitale</a></li>
+      <li><a href="#aide" data-page="aide"><img src="img/menu/help.gif" alt="">Aide</a></li>
+      <li><a href="#pantheon" data-page="pantheon"><img src="img/menu/forum.gif" alt="">Panthéon</a></li>
+    </ul></div>
+  </div>
+</div>
+<div id="ktbar"></div>
+<div class="mxtopmaincontent"><div class="mxbottommaincontent"><div class="mxbordermaincontent">
+  <div class="mxcontent" id="mxcontent"></div>
+</div></div></div>
+<p style="text-align:center;font-size:10px;color:#8a7448"><a href="#options">Options de la partie</a> — Kingdom © Motion Twin 2009, restauration KotionTwin.</p>
+<script type="module">
+import { start } from './js/ui.js';
+start();
+</script>
+</body>
+</html>

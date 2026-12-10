@@ -4322,8 +4322,8 @@
    "source": "Muxxu/Kingdom",
    "tech": "Haxe → Flash 9 (AS3)",
    "plan": "portage",
-   "status": "a-restaurer",
-   "notes": "Jeu de gestion multijoueur : clients carte/bataille à recompiler, serveur à simuler.",
+   "status": "jouable",
+   "notes": "Version solo : le serveur Muxxu (règles de Muxxu/Kingdom/src, générateur de carte) est porté en JavaScript et les seigneurs rivaux sont joués par l'ordinateur. La page recrée le site (Gestion, Carte, Capitale, Bataille) autour des SWF d'origine puzzle.swf, mapview.swf et battle.swf, absents de l'archive et repris des sauvegardes Eternaltwin (kingdom-extra, CC BY-NC-SA). Le monde avance en temps réel (vitesse ×1, ×3 ou ×10), même page fermée ; partie enregistrée dans le navigateur. Score = titre, territoires, réputation et puissance maximales.",
    "stats": {
     "swf": 3,
     "hx": 30,
@@ -4331,9 +4331,15 @@
     "images": 487,
     "sons": 0
    },
-   "entry": null,
-   "thumb": null,
-   "description": ""
+   "entry": {
+    "type": "html",
+    "url": "games/mx-kingdom/index.html",
+    "width": 960,
+    "height": 900
+   },
+   "thumb": "games/mx-kingdom/thumb.jpg",
+   "description": "Petit chevalier à la tête d'une cité, fais-la prospérer grâce à la grille de production, lève des armées, confie-les à tes généraux et conquiers les terres voisines face aux seigneurs rivaux et aux barbares, jusqu'au titre d'Empereur. Score : titre et gloire de ton royaume.",
+   "controls": "À la souris : échange deux cases voisines de la grille pour aligner 3 symboles ; sur la carte, clique sur les lieux et les généraux puis choisis une action."
   },
   {
    "id": "mx-croquemotel",
