@@ -1,0 +1,12 @@
+-swf out/kube.swf
+-swf-header 812:320:40:FFFFFF
+-swf-version 10
+-main Kube
+-cp hx
+-cp src
+-cp /tmp/arch/wga/libs-haxe2
+--flash-strict
+-D no-swf-compress
+-resource hx/client.xml@texts
+-D ktdebug
+-D tora

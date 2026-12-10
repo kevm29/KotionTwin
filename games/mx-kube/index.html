@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Kube (solo) — KotionTwin</title>
+<link rel="stylesheet" href="kube.css">
+</head>
+<body>
+<div id="app">
+  <div id="kube" tabindex="0"><div id="kin">
+    <canvas id="view"></canvas>
+    <canvas id="ui"></canvas>
+  </div></div>
+  <div id="side">
+    <div id="tuto" class="box" hidden></div>
+    <div id="infos" class="box"></div>
+    <div class="box small">
+      <b>Commandes</b> : flèches ou ZQSD pour avancer et tourner ; avancer contre un kube pour grimper, Espace pour sauter.
+      Clic : ramasser le kube visé, ou poser le kube choisi dans l'inventaire. Clic maintenu + souris : regarder autour.
+      Maj : marcher. U : annuler le dernier kube. Échap : revenir à la main. Entrée : plein écran. F : images/s.
+    </div>
+    <div class="box small" id="stats"></div>
+    <div class="tools"><button id="new" type="button">Nouveau monde</button></div>
+  </div>
+  <p class="credits">
+    Kube © Motion Twin (Muxxu, 2010), sources ouvertes sous licence CC BY-NC-SA 4.0. Le monde est créé par le générateur
+    d'origine (Generator.hx et World.hx, compilés en JavaScript) ; textures, interface et règles du client Flash de l'archive.
+    Le serveur Muxxu n'est pas dans l'archive : inventaire, énergie, coffres et sauvegarde sont gérés dans ce navigateur.
+    Version solo non officielle pour KotionTwin.
+  </p>
+</div>
+<script src="js/gen.js"></script>
+<script src="js/kube.js"></script>
+<script>
+(function () {
+  var btn = document.getElementById('new'), armed = null;
+  btn.addEventListener('click', function () {
+    if (!armed) {
+      btn.textContent = 'Effacer ce monde ?'; btn.classList.add('confirm');
+      armed = setTimeout(function () { armed = null; btn.textContent = 'Nouveau monde'; btn.classList.remove('confirm'); }, 4000);
+      return;
+    }
+    clearTimeout(armed); armed = null; btn.textContent = 'Nouveau monde'; btn.classList.remove('confirm');
+    window.KubeGame.newWorld();
+  });
+})();
+</script>
+</body>
+</html>
