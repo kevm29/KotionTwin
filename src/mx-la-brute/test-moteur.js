@@ -24,7 +24,11 @@ for (let i = 0; i < 200; i++) {
   const id = 1 + r.random(1e9), n = 1 + r.random(60), bits = [r.random(256), r.random(256), r.random(256), r.random(256), r.random(256), r.random(256), r.random(256), r.random(256)];
   const ch = LB.Gladiator.preview(id, n, bits);
   const g = new LB.Gladiator(id); g.setLevels(n + 1, bits);
-  const h = g.history[n]; if (JSON.stringify(h.choices) !== JSON.stringify(ch)) throw new Error('preview ' + id + ' ' + n);
+  const h = g.history[n]; if (JSON.stringify(h.choices) !== JSON.stringify(ch.slice(0, 2))) throw new Error('preview ' + id + ' ' + n);
+  // 2e paire (4 choix) : avec le bit « alt » du niveau n, setLevels tire bien la paire ch[2], ch[3]
+  const alt = []; alt[n >> 3] = 1 << (n & 7); LB.Gladiator.ALTS[id] = alt;
+  const g2 = new LB.Gladiator(id); g2.setLevels(n + 1, bits); delete LB.Gladiator.ALTS[id];
+  if (JSON.stringify(g2.history[n].choices) !== JSON.stringify(ch.slice(2))) throw new Error('preview alt ' + id + ' ' + n);
 }
 console.log(N + ' combats, ' + (tours / N).toFixed(1) + ' actions en moyenne (max ' + max + ')');
 console.log('victoires de A selon l\'écart de niveau :', Object.keys(ecarts).sort((x, y) => x - y).map(k => k + ' : ' + Math.round(100 * ecarts[k][0] / (ecarts[k][0] + ecarts[k][1])) + ' %').join(', '));
