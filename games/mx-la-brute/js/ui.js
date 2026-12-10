@@ -8,7 +8,7 @@ var LB = window.LaBrute, T = window.LaBruteTextes;
 var SAVE = 'kotiontwin:labrute';
 var RUFFLE = ['../../vendor/ruffle/ruffle.js', 'https://cdn.jsdelivr.net/npm/@ruffle-rs/ruffle@0.7.1/ruffle.js'];
 // version des SWF : à changer quand un SWF est modifié, pour que les navigateurs ne gardent pas l'ancien en cache
-var SWF_V = '4';
+var SWF_V = '5';
 var FIGHTS_PER_DAY = 6, OPPONENTS = 6, DAY_MS = 24 * 3600 * 1000;
 var NAMES = ['Grobill', 'Tatane', 'Mandale', 'Baffeur', 'Kogne', 'Torgnole', 'Bourrin', 'Taloche', 'Marave', 'Gnon',
 	'Rouste', 'Pataquès', 'Castagne', 'Ratatouille', 'Bastonneur', 'Cogneur', 'Mornifle', 'Beigne', 'Raclée', 'Trempe',
@@ -124,7 +124,16 @@ function levelPending(b) { return (b.freeLvl || 0) > 0 || b.xp >= xpNeeded(b.lvl
 function giftPending(b) { return (b.giftPending || 0) > 0; }
 // Compétences offertes : indices dans BONUS_WEIGHTS, ajoutés par le moteur après les niveaux (Gladiator.GIFTS,
 // même retouche dans client.swf et inventory.swf). Un combat garde les cadeaux qu'avait la brute ce jour-là (f.me.gift).
-function syncGifts() { LB.Gladiator.GIFTS = {}; st.brutes.forEach(function (b) { if (b.gift && b.gift.length) LB.Gladiator.GIFTS[b.id] = b.gift.slice(); }); }
+// Même principe pour les choix pris dans la 2e paire d'un niveau (b.alt, 1 bit par niveau) et les armes au placard (b.off).
+function syncGifts() {
+	LB.Gladiator.GIFTS = {}; LB.Gladiator.ALTS = {}; LB.Gladiator.OFFS = {};
+	st.brutes.forEach(function (b) {
+		if (b.gift && b.gift.length) LB.Gladiator.GIFTS[b.id] = b.gift.slice();
+		if (b.alt && b.alt.length) LB.Gladiator.ALTS[b.id] = b.alt.slice();
+		if (b.off && b.off.length) LB.Gladiator.OFFS[b.id] = b.off.slice();
+	});
+}
+function opt(a) { return a && a.length ? a : null; }
 function giftChoices(b) {
 	var g = gl(b), pool = [];
 	g.bonusWeight.forEach(function (o) {
@@ -248,6 +257,32 @@ function create() {
 }
 
 // --- cellule
+// --- armes : détail (moteur d'origine, Data.hx) et placard
+function armeNom(id) { return cap(T.WEAPONS[id]); }
+function armeAide(b) {
+	var n = (b.off || []).length;
+	return '<small>Passe la souris sur une arme pour voir son détail. Clique dessus pour la ranger au placard : grisée, elle ne sert plus en combat jusqu\'à ce que tu cliques à nouveau.' +
+		(n ? ' <b>' + n + ' arme' + (n > 1 ? 's' : '') + ' au placard.</b>' : '') + '</small>';
+}
+function armeHtml(id, b) {
+	var w = LB.WEAPONS[id], off = (b.off || []).indexOf(id) >= 0;
+	function sg(v, suf) { return (v > 0 ? '+' : '') + v + (suf || ''); }
+	var vit = w.tempo <= 60 ? 'très rapide' : w.tempo <= 100 ? 'rapide' : w.tempo <= 130 ? 'normale' : w.tempo <= 170 ? 'lente' : 'très lente';
+	var l = ['<b>' + esc(armeNom(id)) + '</b>' + (off ? ' <span class="off">au placard</span>' : '') + ' · ' + (w.type === 0 ? 'arme de jet' : 'arme de corps à corps'),
+		'Dégâts <b>' + w.deg + '</b> · Vitesse ' + vit + ' (' + w.tempo + ', mains nues 120)'];
+	var x = [];
+	if (w.combo) x.push('Combo ' + sg(w.combo, ' %'));
+	if (w.rap) x.push('Précision ' + sg(w.rap, ' %'));
+	if (w.dod) x.push('Esquive ' + sg(w.dod, ' %'));
+	if (w.par) x.push('Parade ' + sg(w.par, ' %'));
+	if (w.rip) x.push('Riposte ' + sg(w.rip, ' %'));
+	if (w.dis) x.push('Désarmement ' + sg(w.dis, ' %'));
+	if (w.per) x.push('Perce la parade ' + sg(w.per, ' %'));
+	if (w.zone) x.push('Allonge ' + w.zone);
+	if (x.length) l.push(x.join(' · '));
+	l.push('<small>' + (off ? 'Clique pour la ressortir du placard.' : 'Clique pour la ranger au placard.') + '</small>');
+	return l.join('<br>');
+}
 // survol (ou appui sur mobile) : explication de la caractéristique
 function statLine(img, label, v, tip) {
 	return '<li class="tip" tabindex="0" data-tip="' + esc(tip) + '" title="' + esc(tip) + '">' + (img ? '<img src="img/' + img + '" alt="">' : '<i class="noimg"></i>') + ' ' + label + ' <b>' + v + '</b></li>';
@@ -279,12 +314,23 @@ function cell() {
 			'<br><button class="btn" id="nextDay">Passer au jour suivant</button>') + '</div>' +
 		'<button class="btn big" id="fightBtn"' + (left ? '' : ' disabled') + '>Aller à l\'arène</button>' + tl +
 		'<div class="btns"><button class="btn" id="histBtn">Historique des combats</button><button class="btn danger" id="delBtn">Libérer cette brute</button></div>' +
+		'<div id="armeInfo" class="armeinfo">' + armeAide(b) + '</div>' +
 		'<div class="inv"><div id="inv" class="swf"></div></div>' +
 		'</div></section>';
 	portrait($('pv'), b.skin, { armor: g.armorLevel });
-	swf($('inv'), 'swf/inventory.swf', 310, 600, { data: HxSerial.serialize({ _l: 'fr', _a: false, _s: b.id, _name: b.name, _level: b.lvl, _bits: { __bytes: b.bits }, _gift: b.gift && b.gift.length ? b.gift : null }) });
+	swf($('inv'), 'swf/inventory.swf', 310, 600, { data: HxSerial.serialize({ _l: 'fr', _a: false, _s: b.id, _name: b.name, _level: b.lvl, _bits: { __bytes: b.bits }, _gift: opt(b.gift), _alt: opt(b.alt), _off: opt(b.off) }) });
 	$('fightBtn').onclick = function () { show('arena'); };
 	$('histBtn').onclick = function () { show('history'); };
+	// fiche (inventory.swf retouché) : survol d'une arme = détail, clic = placard (grisée, plus utilisée en combat)
+	window.ktArmeSurvol = function (id) { var el = $('armeInfo'); if (el) el.innerHTML = id < 0 ? armeAide(b) : armeHtml(id, b); };
+	window.ktArme = function (id) {
+		b.off = b.off || [];
+		var k = b.off.indexOf(id);
+		if (k >= 0) b.off.splice(k, 1); else b.off.push(id);
+		syncGifts(); save();
+		toast(armeNom(id) + (k >= 0 ? ' ressort du placard.' : ' rangée au placard : elle ne servira plus en combat.'));
+		cell();
+	};
 	// ajout solo (demande de Kevin) : nouveau jour tout de suite, combats et adversaires renouvelés
 	if ($('nextDay')) $('nextDay').onclick = function () { b.day = null; newDay(b); save(); cell(); };
 	$('delBtn').onclick = function () {
@@ -329,7 +375,7 @@ function fightData(f) {
 	return {
 		_seed: f.seed,
 		_glads: [
-			{ _s: f.me.id, _t: 0, _gfx: skinStr(fixSkin(f.me.skin)), _lvl: f.me.lvl, _bits: { __bytes: f.me.bits }, _n: f.me.name, _gift: f.me.gift && f.me.gift.length ? f.me.gift : null },
+			{ _s: f.me.id, _t: 0, _gfx: skinStr(fixSkin(f.me.skin)), _lvl: f.me.lvl, _bits: { __bytes: f.me.bits }, _n: f.me.name, _gift: opt(f.me.gift), _alt: opt(f.me.alt), _off: opt(f.me.off) },
 			{ _s: f.adv.id, _t: 1, _gfx: skinStr(fixSkin(f.adv.skin)), _lvl: f.adv.lvl, _bits: f.adv.bits ? { __bytes: f.adv.bits } : null, _n: f.adv.name }
 		],
 		_mini: 'swf/mini_perso.swf?v=' + SWF_V, _end: 'javascript:ktBruteFin()', _arena: f.arena, _p0: null, _p1: f.p1
@@ -350,7 +396,7 @@ function startFight(o) {
 	if (!fightsLeft(b)) return show('cell');
 	var f = {
 		seed: 1 + rnd(999999999), arena: rnd(2), p1: teamProps(b), date: Date.now(),
-		me: { id: b.id, name: b.name, skin: b.skin.slice(), lvl: b.lvl, bits: b.bits.slice(), gift: (b.gift || []).slice() },
+		me: { id: b.id, name: b.name, skin: b.skin.slice(), lvl: b.lvl, bits: b.bits.slice(), gift: (b.gift || []).slice(), alt: (b.alt || []).slice(), off: (b.off || []).slice() },
 		adv: { id: o.id, name: o.name, skin: o.skin, lvl: o.lvl, bits: o.bits }
 	};
 	f.win = compute(f);
@@ -406,15 +452,21 @@ function levelup() {
 	screen.innerHTML = '<section class="panel levelup"><h1>' + esc(b.name) + ' passe au niveau ' + (b.lvl + 1) + ' !</h1>' +
 		(b.freeLvl > 0 ? '<p class="gift">🎁 Niveau offert en cadeau : aucun point d\'expérience n\'est dépensé.</p>' : '') +
 		'<p>Choisis ce que ta brute apprend :</p><div class="choices">' +
-		[0, 1].map(function (k) {
+		// 4 choix (ajout KotionTwin) : les 2 d'origine et 2 tirés avec la graine décalée ; un doublon n'est montré qu'une fois
+		[0, 1, 2, 3].map(function (k) {
+			for (var j = 0; j < k; j++) if (JSON.stringify(ch[j]) === JSON.stringify(ch[k])) return '';
 			// une compétence déjà offerte en cadeau ne peut pas être reprise ici (le cadeau serait perdu)
 			var dup = ch[k].bonus && (b.gift || []).some(function (i) { return LB.BONUS_WEIGHTS[i][0] === ch[k].bonus; });
-			return '<button class="choice" data-c="' + k + '"' + (dup ? ' disabled' : '') + '>' + choiceHtml(ch[k]) + (dup ? '<em>Déjà obtenue en cadeau : prends l\'autre choix.</em>' : '') + '</button>';
+			return '<button class="choice" data-c="' + k + '"' + (dup ? ' disabled' : '') + '>' + choiceHtml(ch[k]) + (dup ? '<em>Déjà obtenue en cadeau : prends un autre choix.</em>' : '') + '</button>';
 		}).join('') + '</div></section>';
 	screen.querySelectorAll('.choice').forEach(function (el) {
 		el.onclick = function () {
 			if (b.freeLvl > 0) b.freeLvl--; else b.xp -= xpNeeded(b.lvl);
-			setBit(b.bits, b.lvl, el.dataset.c === '1');
+			var c = Number(el.dataset.c);
+			b.alt = b.alt || [];
+			setBit(b.alt, b.lvl, c >= 2);
+			setBit(b.bits, b.lvl, c % 2 === 1);
+			syncGifts();
 			b.lvl++;
 			b.opp = null;
 			save();
