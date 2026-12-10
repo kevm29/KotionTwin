@@ -8,7 +8,7 @@ var LB = window.LaBrute, T = window.LaBruteTextes;
 var SAVE = 'kotiontwin:labrute';
 var RUFFLE = ['../../vendor/ruffle/ruffle.js', 'https://cdn.jsdelivr.net/npm/@ruffle-rs/ruffle@0.7.1/ruffle.js'];
 // version des SWF : à changer quand un SWF est modifié, pour que les navigateurs ne gardent pas l'ancien en cache
-var SWF_V = '5';
+var SWF_V = '6';
 var FIGHTS_PER_DAY = 6, OPPONENTS = 6, DAY_MS = 24 * 3600 * 1000;
 var NAMES = ['Grobill', 'Tatane', 'Mandale', 'Baffeur', 'Kogne', 'Torgnole', 'Bourrin', 'Taloche', 'Marave', 'Gnon',
 	'Rouste', 'Pataquès', 'Castagne', 'Ratatouille', 'Bastonneur', 'Cogneur', 'Mornifle', 'Beigne', 'Raclée', 'Trempe',
@@ -222,6 +222,7 @@ function nav() {
 
 function show(name, arg) {
 	window.scrollTo(0, 0);
+	if ($('armeTip')) $('armeTip').hidden = true;
 	// un passage de niveau en attente reste à faire : il repasse avant la cellule et l'arène (ex. après un changement d'onglet)
 	if ((name === 'cell' || name === 'arena') && cur() && levelPending(cur())) name = 'levelup';
 	if ((name === 'cell' || name === 'arena') && cur() && giftPending(cur())) name = 'gift';
@@ -259,10 +260,13 @@ function create() {
 // --- cellule
 // --- armes : détail (moteur d'origine, Data.hx) et placard
 function armeNom(id) { return cap(T.WEAPONS[id]); }
-function armeAide(b) {
-	var n = (b.off || []).length;
-	return '<small>Passe la souris sur une arme pour voir son détail. Clique dessus pour la ranger au placard : grisée, elle ne sert plus en combat jusqu\'à ce que tu cliques à nouveau.' +
-		(n ? ' <b>' + n + ' arme' + (n > 1 ? 's' : '') + ' au placard.</b>' : '') + '</small>';
+var tipPos = [0, 0];
+function placeTip() {
+	var t = $('armeTip'); if (!t || t.hidden) return;
+	var x = tipPos[0] + 14, y = tipPos[1] + 18, w = t.offsetWidth, h = t.offsetHeight;
+	if (x + w > window.innerWidth - 8) x = Math.max(8, tipPos[0] - w - 14);
+	if (y + h > window.innerHeight - 8) y = Math.max(8, tipPos[1] - h - 14);
+	t.style.left = x + 'px'; t.style.top = y + 'px';
 }
 function armeHtml(id, b) {
 	var w = LB.WEAPONS[id], off = (b.off || []).indexOf(id) >= 0;
@@ -280,7 +284,6 @@ function armeHtml(id, b) {
 	if (w.per) x.push('Perce la parade ' + sg(w.per, ' %'));
 	if (w.zone) x.push('Allonge ' + w.zone);
 	if (x.length) l.push(x.join(' · '));
-	l.push('<small>' + (off ? 'Clique pour la ressortir du placard.' : 'Clique pour la ranger au placard.') + '</small>');
 	return l.join('<br>');
 }
 // survol (ou appui sur mobile) : explication de la caractéristique
@@ -314,7 +317,6 @@ function cell() {
 			'<br><button class="btn" id="nextDay">Passer au jour suivant</button>') + '</div>' +
 		'<button class="btn big" id="fightBtn"' + (left ? '' : ' disabled') + '>Aller à l\'arène</button>' + tl +
 		'<div class="btns"><button class="btn" id="histBtn">Historique des combats</button><button class="btn danger" id="delBtn">Libérer cette brute</button></div>' +
-		'<div id="armeInfo" class="armeinfo">' + armeAide(b) + '</div>' +
 		'<div class="inv"><div id="inv" class="swf"></div></div>' +
 		'</div></section>';
 	portrait($('pv'), b.skin, { armor: g.armorLevel });
@@ -322,13 +324,21 @@ function cell() {
 	$('fightBtn').onclick = function () { show('arena'); };
 	$('histBtn').onclick = function () { show('history'); };
 	// fiche (inventory.swf retouché) : survol d'une arme = détail, clic = placard (grisée, plus utilisée en combat)
-	window.ktArmeSurvol = function (id) { var el = $('armeInfo'); if (el) el.innerHTML = id < 0 ? armeAide(b) : armeHtml(id, b); };
+	window.ktArmeSurvol = function (id) {
+		var t = $('armeTip');
+		if (id < 0) { t.hidden = true; return; }
+		t.innerHTML = armeHtml(id, b); t.hidden = false; placeTip();
+	};
+	// infobulle qui suit le curseur au-dessus de la fiche
+	$('inv').addEventListener('mousemove', function (e) { tipPos = [e.clientX, e.clientY]; placeTip(); });
+	$('inv').addEventListener('mouseleave', function () { $('armeTip').hidden = true; });
 	window.ktArme = function (id) {
 		b.off = b.off || [];
 		var k = b.off.indexOf(id);
 		if (k >= 0) b.off.splice(k, 1); else b.off.push(id);
 		syncGifts(); save();
 		toast(armeNom(id) + (k >= 0 ? ' ressort du placard.' : ' rangée au placard : elle ne servira plus en combat.'));
+		$('armeTip').hidden = true;
 		cell();
 	};
 	// ajout solo (demande de Kevin) : nouveau jour tout de suite, combats et adversaires renouvelés

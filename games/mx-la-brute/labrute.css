@@ -96,7 +96,9 @@ label { font-weight: bold; }
 .levelup .gift { background: #e9f7d0; border: 2px solid #7aa23a; border-radius: 8px; padding: 8px 12px; color: #2f5a0c; font-weight: bold; }
 .tab .up { color: #d4600a; }
 .choice[disabled] { opacity: .5; cursor: default; }
-/* détail des armes (survol de la fiche) et placard */
-.armeinfo { margin: 12px auto 6px; max-width: 310px; min-height: 64px; background: #fff8d0; border: 2px solid #c99b2c; border-radius: 8px; padding: 8px 10px; font-size: 13px; line-height: 1.4; }
-.armeinfo .off { background: #8b4a14; color: #fff; border-radius: 4px; padding: 0 5px; font-size: 11px; }
+/* infobulle des armes (survol de la fiche) */
+.armetip { position: fixed; z-index: 50; max-width: 280px; pointer-events: none; background: #4a1f05; color: #fff8d0; border-radius: 6px; padding: 7px 9px; font-size: 12px; line-height: 1.4; box-shadow: 0 3px 8px rgba(0,0,0,.35); }
+.armetip[hidden] { display: none; }
+.armetip b { color: #ffd36a; }
+.armetip .off { background: #c0392b; color: #fff; border-radius: 4px; padding: 0 5px; font-size: 11px; }
 .levelup .choice { flex-basis: 300px; }

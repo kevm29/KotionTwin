@@ -100,6 +100,7 @@ s = s.replace(old, "\t\tvar offs : Array<Int> = Reflect.field(data,\"_off\");\n"
 	"\t\t\tvar mc = weapons[id-1];\n"
 	"\t\t\tmc._visible = true;\n"
 	"\t\t\tif( offs != null ) for( o in offs ) if( o == id ) mc._alpha = 25;\n"
+	"\t\t\tktHit(mc);\n"
 	"\t\t\tmc.onRollOver = callback(ktCall,\"ktArmeSurvol\",id);\n"
 	"\t\t\tmc.onRollOut = callback(ktCall,\"ktArmeSurvol\",-1);\n"
 	"\t\t\tmc.onDragOut = mc.onRollOut;\n"
@@ -107,5 +108,15 @@ s = s.replace(old, "\t\tvar offs : Array<Int> = Reflect.field(data,\"_off\");\n"
 	"\t\t}\n", 1)
 old = "\tfunction initIcons(){\n"
 assert old in s
-s = s.replace(old, "\tfunction ktCall( f : String, id : Int ) { flash.external.ExternalInterface.call(f, id); }\n\n" + old, 1)
+s = s.replace(old, "\tfunction ktCall( f : String, id : Int ) { flash.external.ExternalInterface.call(f, id); }\n\n"
+	# zone de survol = rectangle de l'arme (sinon seuls ses pixels réagissent, ce qui est très fin pour les petites armes)
+	"\tfunction ktHit( mc : MC ) {\n"
+	"\t\tvar b = mc.getBounds(mc);\n"
+	"\t\tvar h = mc.createEmptyMovieClip(\"ktHit\", 9999);\n"
+	"\t\th.beginFill(0xFF0000, 100);\n"
+	"\t\th.moveTo(b.xMin, b.yMin); h.lineTo(b.xMax, b.yMin); h.lineTo(b.xMax, b.yMax); h.lineTo(b.xMin, b.yMax); h.lineTo(b.xMin, b.yMin);\n"
+	"\t\th.endFill();\n"
+	"\t\th._visible = false;\n"
+	"\t\tmc.hitArea = h;\n"
+	"\t}\n\n" + old, 1)
 ip.write_text(s, encoding='latin-1')
