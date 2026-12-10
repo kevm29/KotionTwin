@@ -7,6 +7,8 @@
 var LB = window.LaBrute, T = window.LaBruteTextes;
 var SAVE = 'kotiontwin:labrute';
 var RUFFLE = ['../../vendor/ruffle/ruffle.js', 'https://cdn.jsdelivr.net/npm/@ruffle-rs/ruffle@0.7.1/ruffle.js'];
+// version des SWF : à changer quand un SWF est modifié, pour que les navigateurs ne gardent pas l'ancien en cache
+var SWF_V = '2';
 var FIGHTS_PER_DAY = 6, OPPONENTS = 6, DAY_MS = 24 * 3600 * 1000;
 var NAMES = ['Grobill', 'Tatane', 'Mandale', 'Baffeur', 'Kogne', 'Torgnole', 'Bourrin', 'Taloche', 'Marave', 'Gnon',
 	'Rouste', 'Pataquès', 'Castagne', 'Ratatouille', 'Bastonneur', 'Cogneur', 'Mornifle', 'Beigne', 'Raclée', 'Trempe',
@@ -55,11 +57,13 @@ function swf(el, url, w, h, vars) {
 	el.style.width = '100%'; el.style.maxWidth = w + 'px'; el.style.aspectRatio = w + ' / ' + h;
 	return ensureRuffle().then(function () {
 		if (!el.isConnected) return;
-		var p = window.RufflePlayer.newest().createPlayer();
+		// le Ruffle chargé par la page, même si une extension Ruffle (autre version) est installée dans le navigateur
+		var R = window.RufflePlayer, src = (R.local && R.local()) || R.newest();
+		var p = src.createPlayer();
 		p.style.width = '100%'; p.style.height = '100%';
 		el.appendChild(p);
 		return p.ruffle().load({
-			url: url, parameters: params(vars), allowScriptAccess: true, autoplay: 'on', unmuteOverlay: 'hidden',
+			url: url + '?v=' + SWF_V, parameters: params(vars), allowScriptAccess: true, autoplay: 'on', unmuteOverlay: 'hidden',
 			splashScreen: false, contextMenu: 'off', logLevel: 'error',
 			letterbox: 'off', wmode: 'transparent', backgroundColor: null
 		});
@@ -258,7 +262,7 @@ function fightData(f) {
 			{ _s: f.me.id, _t: 0, _gfx: skinStr(f.me.skin), _lvl: f.me.lvl, _bits: { __bytes: f.me.bits }, _n: f.me.name },
 			{ _s: f.adv.id, _t: 1, _gfx: skinStr(f.adv.skin), _lvl: f.adv.lvl, _bits: f.adv.bits ? { __bytes: f.adv.bits } : null, _n: f.adv.name }
 		],
-		_mini: 'swf/mini_perso.swf', _end: 'javascript:ktBruteFin()', _arena: f.arena, _p0: null, _p1: f.p1
+		_mini: 'swf/mini_perso.swf?v=' + SWF_V, _end: 'javascript:ktBruteFin()', _arena: f.arena, _p0: null, _p1: f.p1
 	};
 }
 function compute(f) {
