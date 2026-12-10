@@ -86,3 +86,12 @@ label { font-weight: bold; }
 #toast { position: fixed; left: 50%; bottom: 20px; transform: translateX(-50%); background: #4a2a12; color: #fff; padding: 8px 14px; border-radius: 8px; opacity: 0; pointer-events: none; transition: opacity .2s; }
 #toast.on { opacity: 1; }
 @media (max-width: 600px) { .cell .side { flex: 1 1 100%; } h1 { font-size: 21px; } }
+
+/* infobulles des caractéristiques (survol, ou appui sur mobile) */
+.stats li.tip { position: relative; cursor: help; }
+.stats li.tip:focus { outline: none; background: #fff1b8; }
+.stats li.tip:hover::after, .stats li.tip:focus::after { content: attr(data-tip); position: absolute; left: 0; right: -40px; top: 100%; z-index: 5; background: #4a1f05; color: #fff8d0; font-size: 12px; line-height: 1.35; padding: 7px 9px; border-radius: 6px; box-shadow: 0 3px 8px rgba(0,0,0,.3); }
+.stats .noimg { display: inline-block; width: 16px; }
+.hint { margin-top: -4px; }
+.levelup .gift { background: #e9f7d0; border: 2px solid #7aa23a; border-radius: 8px; padding: 8px 12px; color: #2f5a0c; font-weight: bold; }
+.tab .up { color: #d4600a; }
