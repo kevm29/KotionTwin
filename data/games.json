@@ -4335,10 +4335,10 @@
    "collection": "muxxu",
    "year": 2011,
    "source": "Muxxu/Hotel",
-   "tech": "Haxe → Flash 10 (AS3)",
-   "plan": "portage",
-   "status": "a-restaurer",
-   "notes": "CroqueMotel : client à recompiler, logique de l'hôtel à simuler.",
+   "tech": "Haxe 2 → Flash 10 (AS3)",
+   "plan": "recompilation",
+   "status": "jouable",
+   "notes": "Version solo. Le client Flash d'origine est recompilé avec Haxe 2.07 (avec ses graphismes _gfx.swf) et la logique du serveur d'origine (com/Solver.hx : clients, nuits, taxes, missions, recherche…) est compilée en JavaScript et tourne dans le navigateur. Le site Muxxu n'est pas dans l'archive : missions, journal, supermarché, recherche, sponsors et popups (bilan de nuit, semaine, niveau) sont refaits ; les jetons Muxxu sont remplacés par des C€ (1 jeton = 15 C€). Un bouton permet d'avancer l'horloge de l'hôtel. Détails : src/mx-croquemotel/README.md.",
    "stats": {
     "swf": 1,
     "hx": 15,
@@ -4346,9 +4346,15 @@
     "images": 353,
     "sons": 0
    },
-   "entry": null,
-   "thumb": null,
-   "description": ""
+   "entry": {
+    "type": "html",
+    "url": "games/mx-croquemotel/index.html",
+    "width": 920,
+    "height": 900
+   },
+   "thumb": "games/mx-croquemotel/thumb.jpg",
+   "description": "Dirigez un hôtel pour monstres : installez chaque client là où ses voisins et les équipements lui plaisent (bruit, odeurs, chaleur, humidité…), envoyez vos employés-larbins nettoyer et choyer, agrandissez l'hôtel et payez la taxe du dimanche pour monter de niveau. Score : prestige.",
+   "controls": "À la souris : cliquez sur un client puis sur une chambre ; inventaire et construction au-dessus de l'hôtel ; molette ou flèches pour faire défiler."
   },
   {
    "id": "alphabounce",

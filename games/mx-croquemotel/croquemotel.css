@@ -1,0 +1,76 @@
+* { box-sizing: border-box; }
+html, body { margin: 0; color: #4b3a2e; font: 13px/1.45 Verdana, Tahoma, sans-serif; }
+body { background: #616f8f url(img/design/site_bg.png) repeat-x top left; }
+a { color: #8a2846; }
+#app { width: 900px; max-width: 100%; margin: 0 auto; }
+.head { position: relative; height: 172px; }
+.head .logo { display: block; width: 900px; height: 172px; }
+.hud { position: absolute; left: 0; right: 0; bottom: 16px; display: flex; justify-content: center; gap: 10px; font: bold 12px Verdana, sans-serif; }
+.hud span { display: flex; align-items: center; gap: 5px; background: rgba(255,250,240,.9); border: 1px solid #e0cdb0; padding: 2px 9px; border-radius: 10px; color: #5a2a1a; }
+.hud img { width: 16px; height: 16px; }
+.content { background: #f5ece0; border-left: 5px solid #47506d; border-right: 5px solid #5c647e; padding: 8px 0 16px; }
+.game { padding: 0 5px; }
+.questbox { min-height: 0; margin: 0 0 6px; }
+.quest { background: #fffaf0; border: 1px solid #dcc6a4; border-left: 6px solid #8a2846; border-radius: 4px; padding: 8px 12px; }
+.quest.anim { animation: flash 1.2s ease 2; }
+@keyframes flash { 50% { background: #ffe7a8; } }
+.qhead { font: bold 13px Verdana, sans-serif; color: #8a2846; text-transform: uppercase; letter-spacing: 1px; }
+.qcount { float: right; color: #6a5a4a; }
+.qdesc { margin: 4px 0; }
+.qgoals { margin: 4px 0; padding-left: 20px; }
+.qgoals li.done { color: #3d7a2a; text-decoration: line-through; }
+.qreward { font-size: 12px; color: #6a5a4a; }
+.gamerow { display: flex; gap: 6px; align-items: flex-start; }
+.stage { width: 650px; height: 520px; flex: none; background: #414270; position: relative; }
+.stage ruffle-player, .stage ruffle-object, .stage embed { width: 650px; height: 520px; display: block; }
+.side { flex: 1; min-width: 0; }
+.print { background: #fffaf0; border: 1px solid #dcc6a4; border-radius: 4px; padding: 8px; min-height: 520px; font-size: 12px; overflow: hidden; }
+.print img { vertical-align: middle; }
+.print .monsterName, .print .roomName { font: bold 14px Verdana, sans-serif; color: #8a2846; margin-bottom: 4px; }
+.print .vip, .print .vipJob { color: #b07000; font-weight: bold; }
+.print .danger { color: #b90000; font-weight: bold; }
+.print .rule { color: #5a6a8a; }
+.print p { margin: 5px 0; }
+.strong, strong .strong { color: #8a2846; }
+.good, strong.good { color: #2d7a1a; }
+.bad, strong.bad { color: #b90000; }
+.nav { display: flex; flex-wrap: wrap; gap: 4px; padding: 10px 5px 0; border-bottom: 2px solid #8a2846; margin: 8px 0 0; }
+.nav button { background: #e8dcc8; color: #5a2a1a; border: 1px solid #cdb48e; border-bottom: none; padding: 6px 12px; border-radius: 5px 5px 0 0; cursor: pointer; font: bold 12px Verdana, sans-serif; display: flex; align-items: center; gap: 6px; }
+.nav button img { width: 16px; height: 16px; }
+.nav button.on { background: #8a2846; color: #fff; border-color: #8a2846; }
+main { padding: 12px 10px; min-height: 240px; }
+h2 { font: bold 15px Verdana, sans-serif; color: #8a2846; margin: 4px 0 10px; border-bottom: 1px solid #dcc6a4; padding-bottom: 4px; }
+h3 { font-size: 13px; color: #5a2a1a; margin: 14px 0 6px; }
+.btn { background: #8a2846; color: #fff; border: 1px solid #6a1830; border-radius: 4px; padding: 6px 12px; font: bold 12px Verdana, sans-serif; cursor: pointer; }
+.btn:hover { background: #a83a5a; }
+.btn.sec { background: #e8dcc8; color: #5a2a1a; border-color: #cdb48e; }
+.btn:disabled { opacity: .45; cursor: default; }
+.muted { color: #8a7a6a; font-size: 12px; }
+.log { list-style: none; margin: 0; padding: 0; max-height: 420px; overflow: auto; background: #fffaf0; border: 1px solid #dcc6a4; border-radius: 4px; }
+.log li { padding: 3px 8px; border-bottom: 1px solid #f0e4d0; }
+.log li .fat { font-weight: bold; color: #8a2846; }
+.log em { font-style: normal; font-weight: bold; padding: 0 4px; border-radius: 3px; margin-right: 4px; font-size: 11px; }
+.log em.mor { background: #fff0b0; } .log em.aft { background: #ffe0b0; } .log em.nig { background: #c8d0f0; } .log em.mid { background: #303a70; color: #fff; }
+.log img, .pop img, .quest img, .print img.ic, .cards img.ic { width: 16px; height: 16px; vertical-align: -3px; }
+.cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 8px; }
+.card { display: flex; gap: 10px; background: #fffaf0; border: 1px solid #dcc6a4; border-radius: 4px; padding: 8px; }
+.card .pic { width: 32px; height: 32px; flex: none; image-rendering: pixelated; }
+.card .t { font-weight: bold; color: #5a2a1a; }
+.card .d { font-size: 12px; margin: 2px 0 6px; }
+.card.off { opacity: .55; }
+.price { font-weight: bold; color: #8a2846; margin-right: 8px; }
+.pips { letter-spacing: 2px; color: #8a2846; }
+.row { display: flex; gap: 14px; align-items: flex-start; flex-wrap: wrap; }
+.art { width: 140px; height: auto; flex: none; }
+.pop { position: fixed; inset: 0; background: rgba(30,30,60,.55); display: flex; align-items: center; justify-content: center; z-index: 10; }
+.pop[hidden] { display: none; }
+.popbox { background: #f5ece0; border: 3px solid #8a2846; border-radius: 6px; padding: 14px 18px; max-width: 460px; width: 92%; max-height: 85vh; overflow: auto; box-shadow: 0 8px 30px rgba(0,0,0,.4); }
+.popbox h2 { margin-top: 0; }
+.popbox .btn { display: block; margin: 12px auto 0; min-width: 100px; }
+table.night { border-collapse: collapse; width: 100%; }
+table.night td { padding: 3px 6px; border-bottom: 1px solid #e8dcc8; }
+input[type=text] { font: 13px Verdana, sans-serif; padding: 5px 8px; border: 1px solid #cdb48e; border-radius: 4px; width: 260px; }
+#toast { position: fixed; left: 50%; bottom: 24px; transform: translateX(-50%); background: #5a2a1a; color: #fff; padding: 8px 16px; border-radius: 5px; font-weight: bold; opacity: 0; transition: opacity .3s; pointer-events: none; max-width: 90%; z-index: 20; }
+#toast.on { opacity: 1; }
+.credits { background: url(img/design/content_footer.png) no-repeat top center; padding: 122px 20px 20px; color: #e8ecf4; font-size: 11px; text-align: center; }
+@media (max-width: 900px) { .gamerow { flex-wrap: wrap; } .print { min-height: 0; } .head .logo { width: 100%; height: auto; } .head { height: auto; } }
