@@ -24,6 +24,13 @@ function rnd(n) { return Math.floor(Math.random() * n); }
 
 // ------------------------------------------------------------------ sauvegarde
 var st = load();
+// Cadeau (10/12/2026) : un niveau offert à chaque brute déjà créée, pour les choix de niveau perdus en changeant d'onglet
+var GIFT = 'niveau-offert-1', giftMsg = '';
+if (st.brutes.length && !(st.gifts || []).includes(GIFT)) {
+	st.brutes.forEach(function (b) { b.freeLvl = (b.freeLvl || 0) + 1; });
+	giftMsg = 'Cadeau : un niveau offert à ' + (st.brutes.length > 1 ? 'chacune de tes brutes' : 'ta brute') + ' ! Choisis ce qu\'elle apprend.';
+}
+st.gifts = (st.gifts || []).concat((st.gifts || []).includes(GIFT) ? [] : [GIFT]);
 function load() {
 	try { var s = JSON.parse(localStorage.getItem(SAVE) || 'null'); if (s && s.v === 1) return s; } catch (e) { /* rien */ }
 	return { v: 1, brutes: [], cur: -1 };
@@ -105,6 +112,8 @@ function randomSkin(r, keep) {
 // ------------------------------------------------------------------ règles autour du moteur
 function gl(b) { return LB.Gladiator.create(b.id, b.lvl, b.bits, b.name); }
 function xpNeeded(lvl) { return Math.floor(1.2 * lvl + 3); }
+// passage de niveau en attente : assez d'expérience, ou niveau offert (cadeau)
+function levelPending(b) { return (b.freeLvl || 0) > 0 || b.xp >= xpNeeded(b.lvl); }
 function talent(g) { for (var i = 0; i < g.bonus.length; i++) if (g.bonus[i].charAt(0) === 'T') return g.bonus[i].slice(2); return null; }
 function maxFights(b) { return FIGHTS_PER_DAY + (talent(gl(b)) === 'HYPERACTIVE' ? 1 : 0); }
 function newDay(b) {
@@ -135,13 +144,21 @@ function bonusDesc(id) {
 	if (k === 'F') return { txt: 'Un fidèle compagnon qui se bat à tes côtés.', tech: n === 'BEAR' ? 'Endurance -8' : n === 'PANTHER' ? 'Endurance -6' : 'Endurance -2' };
 	return { txt: '', tech: '' };
 }
+var TIPS = {
+	vie: 'Points de vie au début de chaque combat : 50 + 6 × (endurance + niveau ÷ 4). Quand ils tombent à 0, la brute perd.',
+	force: 'Force : augmente les dégâts de chaque coup, surtout avec les armes lourdes, ainsi que les dégâts des armes lancées.',
+	agi: 'Agilité : aide à esquiver (l\'écart d\'agilité avec l\'adversaire compte jusqu\'à 40 % d\'esquive en plus ou en moins), à enchaîner les coups (combos) et augmente les dégâts des armes lancées.',
+	rapi: 'Rapidité : la brute agit plus souvent. Avec 2 de rapidité elle attend 1,5 fois plus longtemps entre deux actions qu\'avec 10, et 2 fois plus qu\'avec 20.',
+	endu: 'Endurance : chaque point donne 6 points de vie en plus au début des combats. Elle n\'a pas d\'autre effet.'
+};
+var CARAC_TIP = [TIPS.force, TIPS.agi, TIPS.rapi, TIPS.endu];
 function choiceHtml(c) {
 	if (c.bonus) {
 		var d = bonusDesc(c.bonus);
 		return '<b>' + esc(bonusName(c.bonus)) + '</b><span>' + esc(d.txt) + '</span><em>' + esc(d.tech) + '</em>';
 	}
-	if (c.c1 == null) return '<b>' + esc(T.CARACS[c.c0]) + ' +3</b><span>Ta brute devient plus ' + ['forte', 'agile', 'rapide', 'endurante'][c.c0] + '.</span>';
-	return '<b>' + esc(T.CARACS[c.c0]) + ' +2, ' + esc(T.CARACS[c.c1]) + ' +1</b><span>Un peu de tout, ça ne fait pas de mal.</span>';
+	if (c.c1 == null) return '<b>' + esc(T.CARACS[c.c0]) + ' +3</b><span>Ta brute devient plus ' + ['forte', 'agile', 'rapide', 'endurante'][c.c0] + '.</span><em>' + esc(CARAC_TIP[c.c0]) + '</em>';
+	return '<b>' + esc(T.CARACS[c.c0]) + ' +2, ' + esc(T.CARACS[c.c1]) + ' +1</b><span>Un peu de tout, ça ne fait pas de mal.</span><em>' + esc(CARAC_TIP[c.c0]) + ' ' + esc(CARAC_TIP[c.c1]) + '</em>';
 }
 
 function makeOpponents(b) {
@@ -162,7 +179,7 @@ function nav() {
 	var b = cur();
 	var h = '';
 	st.brutes.forEach(function (x, i) {
-		h += '<button class="tab' + (i === st.cur ? ' on' : '') + '" data-go="cell" data-i="' + i + '">' + esc(x.name) + ' <small>niv. ' + x.lvl + '</small></button>';
+		h += '<button class="tab' + (i === st.cur ? ' on' : '') + '" data-go="cell" data-i="' + i + '">' + esc(x.name) + ' <small>niv. ' + x.lvl + '</small>' + (levelPending(x) ? ' <span class="up" title="Passage de niveau à faire">★</span>' : '') + '</button>';
 	});
 	h += '<button class="tab new" data-go="create">+ Nouvelle brute</button>';
 	$('nav').innerHTML = b || st.brutes.length ? h : '';
@@ -170,6 +187,8 @@ function nav() {
 
 function show(name, arg) {
 	window.scrollTo(0, 0);
+	// un passage de niveau en attente reste à faire : il repasse avant la cellule et l'arène (ex. après un changement d'onglet)
+	if ((name === 'cell' || name === 'arena') && cur() && levelPending(cur())) name = 'levelup';
 	nav();
 	({ create: create, cell: cell, arena: arena, fight: fight, levelup: levelup, history: history })[name](arg);
 }
@@ -202,7 +221,10 @@ function create() {
 }
 
 // --- cellule
-function statLine(img, label, v) { return '<li><img src="img/' + img + '" alt=""> ' + label + ' <b>' + v + '</b></li>'; }
+// survol (ou appui sur mobile) : explication de la caractéristique
+function statLine(img, label, v, tip) {
+	return '<li class="tip" tabindex="0" data-tip="' + esc(tip) + '" title="' + esc(tip) + '">' + (img ? '<img src="img/' + img + '" alt="">' : '<i class="noimg"></i>') + ' ' + label + ' <b>' + v + '</b></li>';
+}
 function cell() {
 	var b = cur(); if (!b) return show('create');
 	var g = gl(b), left = fightsLeft(b), need = xpNeeded(b.lvl);
@@ -219,8 +241,9 @@ function cell() {
 		'<div class="lvl">Niveau <b>' + b.lvl + '</b></div>' +
 		'<div class="xp"><div class="xpbar"><i style="width:' + Math.min(100, Math.round(100 * b.xp / need)) + '%"></i></div><small>' + b.xp + ' / ' + need + ' points d\'expérience</small></div>' +
 		'<div class="frame"><div id="pv" class="swf"></div></div>' +
-		'<ul class="stats">' + statLine('ivie.gif', 'Points de vie', g.getLife()) + statLine('iforc.gif', 'Force', g.force) +
-		statLine('iagi.gif', 'Agilité', g.agility) + statLine('irapi.gif', 'Rapidité', g.speed) + '</ul>' +
+		'<ul class="stats">' + statLine('ivie.gif', 'Points de vie', g.getLife(), TIPS.vie) + statLine('', 'Endurance', g.lifeMax, TIPS.endu) +
+		statLine('iforc.gif', 'Force', g.force, TIPS.force) + statLine('iagi.gif', 'Agilité', g.agility, TIPS.agi) + statLine('irapi.gif', 'Rapidité', g.speed, TIPS.rapi) + '</ul>' +
+		'<p class="small hint">Passe la souris (ou appuie) sur une caractéristique pour voir son effet.</p>' +
 		'<p class="small"><img src="img/victory.png" alt=""> ' + b.win + ' victoire' + (b.win > 1 ? 's' : '') + ', ' + b.lose + ' défaite' + (b.lose > 1 ? 's' : '') + '</p>' +
 		'</div>' +
 		'<div class="panel main">' +
@@ -328,7 +351,7 @@ function fight(arg) {
 		if (done) return; done = true;
 		$('skip').remove();
 		var r = $('result'); r.hidden = false;
-		var up = arg.live && b.xp >= xpNeeded(b.lvl);
+		var up = arg.live && levelPending(b);
 		r.innerHTML = '<img src="img/' + (f.win ? 'log_win.gif' : 'log_lose.gif') + '" alt=""><div><b>' + (f.win ? 'Victoire !' : 'Défaite...') + '</b>' +
 			(arg.live ? '<span>+' + f.xp + ' point' + (f.xp > 1 ? 's' : '') + ' d\'expérience</span>' : '') + '</div>' +
 			'<div class="btns">' + (up ? '<button class="btn big" id="lvl">Niveau supérieur !</button>' :
@@ -351,20 +374,21 @@ function setBit(bits, idx, v) {
 }
 function levelup() {
 	var b = cur();
-	if (!b || b.xp < xpNeeded(b.lvl)) return show('cell');
+	if (!b || !levelPending(b)) return show('cell');
 	var ch = LB.Gladiator.preview(b.id, b.lvl, b.bits);
 	screen.innerHTML = '<section class="panel levelup"><h1>' + esc(b.name) + ' passe au niveau ' + (b.lvl + 1) + ' !</h1>' +
+		(b.freeLvl > 0 ? '<p class="gift">🎁 Niveau offert en cadeau : aucun point d\'expérience n\'est dépensé.</p>' : '') +
 		'<p>Choisis ce que ta brute apprend :</p><div class="choices">' +
 		'<button class="choice" data-c="0">' + choiceHtml(ch[0]) + '</button><button class="choice" data-c="1">' + choiceHtml(ch[1]) + '</button></div></section>';
 	screen.querySelectorAll('.choice').forEach(function (el) {
 		el.onclick = function () {
-			b.xp -= xpNeeded(b.lvl);
+			if (b.freeLvl > 0) b.freeLvl--; else b.xp -= xpNeeded(b.lvl);
 			setBit(b.bits, b.lvl, el.dataset.c === '1');
 			b.lvl++;
 			b.opp = null;
 			save();
 			try { parent.postMessage({ type: 'kotiontwin:score', score: b.lvl, extra: { brute: b.name } }, '*'); } catch (e) { /* hors du site */ }
-			if (b.xp >= xpNeeded(b.lvl)) show('levelup'); else show('cell');
+			show(levelPending(b) ? 'levelup' : 'cell');
 		};
 	});
 }
@@ -394,7 +418,8 @@ $('nav').addEventListener('click', function (e) {
 ensureRuffle();
 var b0 = cur();
 if (!b0) show('create');
-else if (b0.xp >= xpNeeded(b0.lvl)) show('levelup');
+else if (levelPending(b0)) show('levelup');
+if (giftMsg) { save(); toast(giftMsg); }
 else show('cell');
 window.LaBruteUI = { state: function () { return st; }, show: show };
 })();
