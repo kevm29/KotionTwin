@@ -95,3 +95,4 @@ label { font-weight: bold; }
 .hint { margin-top: -4px; }
 .levelup .gift { background: #e9f7d0; border: 2px solid #7aa23a; border-radius: 8px; padding: 8px 12px; color: #2f5a0c; font-weight: bold; }
 .tab .up { color: #d4600a; }
+.choice[disabled] { opacity: .5; cursor: default; }
