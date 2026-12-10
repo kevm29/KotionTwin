@@ -4218,10 +4218,10 @@
    "collection": "muxxu",
    "year": 2011,
    "source": "Muxxu/Odyssey",
-   "tech": "Haxe → Flash 10 (AS3)",
+   "tech": "Haxe 2 → Flash 10 (AS3)",
    "plan": "recompilation",
-   "status": "a-restaurer",
-   "notes": "all.swf (graphismes) présent, client à recompiler, serveur à simuler.",
+   "status": "jouable",
+   "notes": "Version solo. La carte Flash d'origine (mer de Nuages, îles dessinées tuile par tuile, navire, dialogues) est recompilée avec Haxe 2.07 en reconstituant les pièces absentes de l'archive (protocole, générateur d'îles) ; les combats utilisent le client de combat d'origine (game.swf) avec ses 16 héros, 45 monstres et 155 compétences. Le serveur, le monde et les quêtes manquent : six mers, leurs îles, lieux, habitants et dialogues sont réinventés et générés à partir d'une graine, dans un faux serveur en JavaScript. Détails : src/mx-odyssey/README.md.",
    "stats": {
     "swf": 12,
     "hx": 141,
@@ -4229,9 +4229,15 @@
     "images": 454,
     "sons": 0
    },
-   "entry": null,
-   "thumb": null,
-   "description": ""
+   "entry": {
+    "type": "html",
+    "url": "games/mx-odyssey/index.html",
+    "width": 920,
+    "height": 1000
+   },
+   "thumb": "games/mx-odyssey/thumb.jpg",
+   "description": "Naviguez de mer en mer sur la mer de Nuages, accostez sur les îles et parcourez leurs chemins : combattez les monstres dans des duels de runes à cliquer par groupes, recrutez des héros, apprenez leurs compétences et réunissez les fragments de carte gardés par de terribles gardiens, jusqu'à Chronatorgh. Score : renommée gagnée en combat.",
+   "controls": "À la souris : cliquez sur la mer pour naviguer, sur une île pour accoster, sur un lieu relié par un chemin pour vous y rendre ; actions dans le cadre de droite. En combat, cliquez sur un groupe de runes identiques."
   },
   {
    "id": "mx-kube",

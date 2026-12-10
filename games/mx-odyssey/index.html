@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Odyssey (solo) — KotionTwin</title>
+<link rel="icon" href="img/small_compass.png">
+<link rel="stylesheet" href="odyssey.css?v=1">
+</head>
+<body>
+<div id="app">
+  <header class="head">
+    <div id="hud" class="hud"></div>
+  </header>
+  <div class="frame">
+    <div id="stage" class="stage"></div>
+    <aside class="side">
+      <div class="abox">
+        <div id="mapMenu" class="menu"></div>
+        <div id="actionBox" class="menu"></div>
+        <div id="tip" class="tip"></div>
+      </div>
+    </aside>
+    <div id="team" class="team"></div>
+  </div>
+  <nav id="nav" class="nav"></nav>
+  <main id="screen" class="screen"></main>
+  <footer class="credits">
+    Odyssey © Motion Twin (Muxxu, 2011), sources ouvertes sous licence CC BY-NC-SA 4.0. La carte Flash d'origine est
+    recompilée avec Haxe 2.07 et les combats utilisent le client de combat d'origine. Le serveur, le monde et les quêtes
+    ne sont pas dans l'archive : les mers, les îles, les lieux et les dialogues sont réinventés pour cette version solo
+    non officielle de KotionTwin.
+  </footer>
+</div>
+<div id="intro" class="intro" hidden></div>
+<div id="toast" role="status" aria-live="polite"></div>
+<script src="js/donnees.js?v=1"></script>
+<script src="js/serveur.js?v=1"></script>
+<script src="js/ui.js?v=1"></script>
+</body>
+</html>
