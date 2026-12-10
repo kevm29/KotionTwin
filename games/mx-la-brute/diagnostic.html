@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>La Brute — diagnostic d'affichage</title>
+<style>body{font:15px Verdana,sans-serif;background:#fce3bc;color:#4a2a12;margin:12px}.g{display:flex;flex-wrap:wrap;gap:10px}
+.c{background:#fff8d0;border:2px solid #c99b2c;border-radius:8px;padding:6px;text-align:center;width:150px}.c div{width:130px;height:180px;margin:auto}
+b{display:block;font-size:13px}#info{font-size:12px;white-space:pre-wrap}</style></head>
+<body>
+<h1>Diagnostic : où vois-tu une brute ?</h1>
+<p>Chaque case affiche la même brute avec un rendu différent de Ruffle. Note les numéros des cases où la brute apparaît.</p>
+<div class="g" id="g"></div>
+<p id="info"></p>
+<script src="https://cdn.jsdelivr.net/npm/@ruffle-rs/ruffle@0.7.1/ruffle.js"></script>
+<script>
+var skin = [1,5,22,3,7,8,9,10,11,12,13,4,5,6,7,8], t = 1;
+skin.forEach(function (x) { t = ((t * 11) ^ x) % 0x1FFFFF; });
+var cases = [];
+['webgpu','wgpu-webgl','webgl','canvas'].forEach(function (r) {
+  cases.push([r, 'swf/perso.swf', 'avec filtres']);
+  cases.push([r, 'swf/perso-sansfiltre.swf', 'sans filtres']);
+});
+var g = document.getElementById('g');
+document.getElementById('info').textContent = 'Navigateur : ' + navigator.userAgent + '\nWebGPU : ' + (!!navigator.gpu);
+cases.forEach(function (c, i) {
+  var box = document.createElement('div'); box.className = 'c';
+  box.innerHTML = '<b>Case ' + (i + 1) + '</b><small>' + c[0] + ', ' + c[2] + '</small><div></div>';
+  g.appendChild(box);
+  var p = window.RufflePlayer.newest().createPlayer(); p.style.width = '130px'; p.style.height = '180px';
+  box.querySelector('div').appendChild(p);
+  p.ruffle().load({ url: c[1] + '?v=3', parameters: 'data=' + skin.join(';') + '&chk=' + t + '&flip=1', preferredRenderer: c[0],
+    splashScreen: false, autoplay: 'on', unmuteOverlay: 'hidden', letterbox: 'off' }).catch(function (e) { box.querySelector('small').textContent += ' (erreur)'; });
+});
+</script></body></html>

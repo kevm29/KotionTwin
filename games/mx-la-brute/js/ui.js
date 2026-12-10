@@ -8,7 +8,7 @@ var LB = window.LaBrute, T = window.LaBruteTextes;
 var SAVE = 'kotiontwin:labrute';
 var RUFFLE = ['../../vendor/ruffle/ruffle.js', 'https://cdn.jsdelivr.net/npm/@ruffle-rs/ruffle@0.7.1/ruffle.js'];
 // version des SWF : à changer quand un SWF est modifié, pour que les navigateurs ne gardent pas l'ancien en cache
-var SWF_V = '2';
+var SWF_V = '3';
 var FIGHTS_PER_DAY = 6, OPPONENTS = 6, DAY_MS = 24 * 3600 * 1000;
 var NAMES = ['Grobill', 'Tatane', 'Mandale', 'Baffeur', 'Kogne', 'Torgnole', 'Bourrin', 'Taloche', 'Marave', 'Gnon',
 	'Rouste', 'Pataquès', 'Castagne', 'Ratatouille', 'Bastonneur', 'Cogneur', 'Mornifle', 'Beigne', 'Raclée', 'Trempe',
@@ -48,6 +48,13 @@ function ensureRuffle() {
 	}
 	return ruffleP;
 }
+// Rendu de Ruffle : sous Firefox, les brutes (objets avec filtres de lueur) restaient invisibles avec les rendus
+// accélérés ; le rendu Canvas les affiche partout. ?rendu=webgpu|wgpu-webgl|webgl|canvas force un rendu (tests).
+function renderer() {
+	var q = new URLSearchParams(location.search).get('rendu');
+	if (q) return q;
+	return /firefox/i.test(navigator.userAgent) ? 'canvas' : null;
+}
 function params(o) { return Object.keys(o).map(function (k) { return k + '=' + encodeURIComponent(o[k]); }).join('&'); }
 // Place un SWF d'origine dans el. perso.swf et mini_perso.swf sont retouchés (tools/labrute_palette.py) pour
 // se passer de BitmapData.draw : tous les rendus de Ruffle conviennent (WebGPU, WebGL, Canvas).
@@ -64,7 +71,7 @@ function swf(el, url, w, h, vars) {
 		el.appendChild(p);
 		return p.ruffle().load({
 			url: url + '?v=' + SWF_V, parameters: params(vars), allowScriptAccess: true, autoplay: 'on', unmuteOverlay: 'hidden',
-			splashScreen: false, contextMenu: 'off', logLevel: 'error',
+			splashScreen: false, contextMenu: 'off', logLevel: 'error', preferredRenderer: renderer(),
 			letterbox: 'off', wmode: 'transparent', backgroundColor: null
 		});
 	}).catch(function () { el.innerHTML = '<p class="small">Ruffle (lecteur Flash) ne s\'est pas chargé.</p>'; });
