@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>CroqueMotel (solo) — KotionTwin</title>
+<link rel="icon" href="img/art/motel_100x100.jpg">
+<link rel="stylesheet" href="croquemotel.css?v=1">
+</head>
+<body>
+<div id="app">
+  <header class="head">
+    <img class="logo" src="img/design/site_header.png" alt="CroqueMotel">
+    <div id="hud" class="hud"></div>
+  </header>
+  <div class="content">
+    <div class="game">
+      <div id="quest" class="questbox"></div>
+      <div class="gamerow">
+        <div id="stage" class="stage"></div>
+        <aside class="side">
+          <div id="print" class="print"><p class="muted">Passez la souris sur un client ou une pièce pour l'examiner.</p></div>
+        </aside>
+      </div>
+    </div>
+    <nav id="nav" class="nav"></nav>
+    <main id="screen"></main>
+  </div>
+  <footer class="credits">
+    CroqueMotel © Motion Twin (Muxxu, 2011), sources ouvertes sous licence CC BY-NC-SA 4.0 : client Flash d'origine recompilé
+    avec Haxe 2.07, logique du serveur d'origine (Solver) compilée en JavaScript et exécutée dans votre navigateur.
+    Le site Muxxu (supermarché, recherche, sponsors) n'est pas dans l'archive : il est refait, et les jetons Muxxu sont remplacés par des C€.
+    Version solo non officielle pour KotionTwin.
+  </footer>
+</div>
+<div id="pop" class="pop" hidden><div class="popbox"><div id="popbody"></div><button id="popok" class="btn">OK</button></div></div>
+<div id="toast" role="status" aria-live="polite"></div>
+<script src="js/serveur.js?v=1"></script>
+<script src="js/ui.js?v=1"></script>
+</body>
+</html>
