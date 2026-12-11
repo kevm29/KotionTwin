@@ -1,8 +1,9 @@
 /* La Brute (solo) — couleurs reprises du site d'origine (www/img de l'archive) */
 * { box-sizing: border-box; }
 body { margin: 0; background: #e7c48a; color: #4a2a12; font: 15px/1.4 Verdana, Geneva, sans-serif; }
-#app { max-width: 900px; margin: 0 auto; background: #fce3bc; min-height: 100vh; box-shadow: 0 0 18px rgba(80, 40, 10, .35); }
-.head img { display: block; width: 100%; height: auto; }
+#app { max-width: 1600px; margin: 0 auto; background: #fce3bc; min-height: 100vh; box-shadow: 0 0 18px rgba(80, 40, 10, .35); }
+.head { background: #f6c66d; }
+.head img { display: block; width: 100%; max-width: 900px; height: auto; margin: 0 auto; }
 .nav { display: flex; flex-wrap: wrap; gap: 6px; padding: 8px 10px 0; }
 .nav:empty { display: none; }
 .tab { border: 2px solid #b8862f; background: #f9e7a8; color: #6b3a12; border-radius: 8px 8px 0 0; padding: 6px 12px; font: inherit; font-weight: bold; cursor: pointer; }
@@ -60,7 +61,7 @@ label { font-weight: bold; }
 .opp small { text-align: center; margin-top: 4px; }
 
 /* combat */
-.framefight { background: url(img/framefight.gif) center / 100% 100% no-repeat; padding: 2.1% 2.3% 1.9%; width: 524px; max-width: 100%; margin: 0 auto; }
+.framefight { background: url(img/framefight.gif) center / 100% 100% no-repeat; padding: 2.1% 2.3% 1.9%; width: min(1048px, calc((100vh - 400px) * 1.7)); max-width: 100%; margin: 0 auto; }
 .result { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 12px; margin-top: 12px; }
 .result > div:first-of-type { display: flex; flex-direction: column; }
 .result b { font-size: 22px; }
