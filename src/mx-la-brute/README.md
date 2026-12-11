@@ -30,7 +30,8 @@ des originaux : `python3 tools/labrute_palette.py src/mx-la-brute/palettes.json 
 ## Ce qui est refait (le site d'origine n'est pas dans l'archive)
 
 - Création (nom, apparence en 16 nombres lus modulo par `perso.swf` et `mini_perso.swf`), cellule, arène, historique.
-- 6 combats par jour (7 avec Régénération), victoire +2 XP, défaite +1 XP, niveau n → n+1 : `floor(1,2 n + 3)` XP
+- Manches : jusqu'à 6 en réserve (7 avec Régénération), une de plus toutes les 2 minutes ; victoire +2 XP, défaite +1 XP, niveau n → n+1 : `floor(1,2 n + 3)` XP
+- Arène : 10 adversaires du même niveau, fiche au survol, renouvelés à chaque combat ; les combats se regardent en entier
   (règle reprise du remake). Le choix de chaque niveau est un bit dans `bits` (format `_bits` d'origine).
 - Adversaires : 6 brutes tirées au sort (niveau −2 à +1), sans choix de niveau fournis (le moteur les tire alors
   avec la graine de la brute, comme le faisait le jeu pour `levels == null`).

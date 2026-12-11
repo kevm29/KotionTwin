@@ -9,7 +9,8 @@ var SAVE = 'kotiontwin:labrute';
 var RUFFLE = ['../../vendor/ruffle/ruffle.js', 'https://cdn.jsdelivr.net/npm/@ruffle-rs/ruffle@0.7.1/ruffle.js'];
 // version des SWF : à changer quand un SWF est modifié, pour que les navigateurs ne gardent pas l'ancien en cache
 var SWF_V = '7';
-var FIGHTS_PER_DAY = 6, OPPONENTS = 6, DAY_MS = 24 * 3600 * 1000;
+// Manches (demande de Kevin, 11/12) : plus de journée ; jusqu'à 6 manches en réserve, une de plus toutes les 2 minutes.
+var MAX_CHARGES = 6, RECHARGE_MS = 2 * 60 * 1000, OPPONENTS = 10, DAY_MS = 24 * 3600 * 1000;
 var NAMES = ['Grobill', 'Tatane', 'Mandale', 'Baffeur', 'Kogne', 'Torgnole', 'Bourrin', 'Taloche', 'Marave', 'Gnon',
 	'Rouste', 'Pataquès', 'Castagne', 'Ratatouille', 'Bastonneur', 'Cogneur', 'Mornifle', 'Beigne', 'Raclée', 'Trempe',
 	'Dérouillée', 'Pêchu', 'Costaud', 'Balèze', 'Molosse', 'Gros-Bras', 'Tartine', 'Pugilat', 'Brutus', 'Calotte',
@@ -150,11 +151,38 @@ function giftChoices(b) {
 	return out;
 }
 function talent(g) { for (var i = 0; i < g.bonus.length; i++) if (g.bonus[i].charAt(0) === 'T') return g.bonus[i].slice(2); return null; }
-function maxFights(b) { return FIGHTS_PER_DAY + (talent(gl(b)) === 'HYPERACTIVE' ? 1 : 0); }
-function newDay(b) {
-	if (b.day !== today()) { b.day = today(); b.used = 0; b.opp = null; }
+function maxFights(b) { return MAX_CHARGES + (talent(gl(b)) === 'HYPERACTIVE' ? 1 : 0); }
+// réserve de manches : b.charges, et b.chargeAt = début de la recharge en cours
+function fightsLeft(b) {
+	var max = maxFights(b), now = Date.now();
+	if (b.charges == null) {
+		// anciennes sauvegardes (combats par jour) : on reprend ce qui restait aujourd'hui
+		b.charges = b.day === today() ? Math.max(0, max - (b.used || 0)) : max;
+		b.chargeAt = now;
+	}
+	if (b.charges >= max) { b.charges = Math.min(b.charges, max); b.chargeAt = now; return b.charges; }
+	var n = Math.floor((now - b.chargeAt) / RECHARGE_MS);
+	if (n > 0) { b.charges = Math.min(max, b.charges + n); b.chargeAt += n * RECHARGE_MS; if (b.charges >= max) b.chargeAt = now; }
+	return b.charges;
 }
-function fightsLeft(b) { newDay(b); return Math.max(0, maxFights(b) - b.used); }
+function useCharge(b) { var full = fightsLeft(b) >= maxFights(b); b.charges--; if (full) b.chargeAt = Date.now(); }
+// temps avant la prochaine manche, en ms (0 si la réserve est pleine)
+function nextCharge(b) { return fightsLeft(b) >= maxFights(b) ? 0 : RECHARGE_MS - (Date.now() - b.chargeAt); }
+function mmss(ms) { var t = Math.ceil(ms / 1000); return Math.floor(t / 60) + ':' + ('0' + (t % 60)).slice(-2); }
+function manches(n) { return n + ' manche' + (n > 1 ? 's' : ''); }
+// compte à rebours : rafraîchit le texte, et l'écran quand une manche arrive
+var tick = null;
+function startTick(el, b, onGain) {
+	clearInterval(tick);
+	var have = fightsLeft(b);
+	tick = setInterval(function () {
+		if (!document.body.contains(el)) { clearInterval(tick); return; }
+		var n = fightsLeft(b);
+		if (n !== have) { save(); clearInterval(tick); onGain(); return; }
+		var ms = nextCharge(b);
+		el.textContent = ms ? 'Prochaine manche dans ' + mmss(ms) : '';
+	}, 1000);
+}
 function talentActive(b, t) { return b.talents && b.talents[t] && b.talents[t] > Date.now(); }
 
 function bonusName(id) {
@@ -200,7 +228,7 @@ function makeOpponents(b) {
 	var r = new LB.Rand(0); r.initSeed((b.id ^ Date.now()) & 0x3FFFFFFF);
 	var list = [];
 	for (var i = 0; i < OPPONENTS; i++) {
-		var lvl = Math.max(1, b.lvl + r.random(4) - 2);
+		var lvl = b.lvl; // même niveau que ta brute
 		var id = 1 + r.random(999999999);
 		var name; do { name = NAMES[r.random(NAMES.length)]; } while (list.some(function (o) { return o.name === name; }));
 		list.push({ id: id, name: name, lvl: lvl, skin: randomSkin(r), bits: null });
@@ -251,7 +279,7 @@ function create() {
 		var name = $('nm').value.trim();
 		if (!name) { toast('Il faut un nom à ta brute.'); $('nm').focus(); return; }
 		if (st.brutes.some(function (x) { return x.name.toLowerCase() === name.toLowerCase(); })) { toast('Tu as déjà une brute de ce nom.'); return; }
-		var b = { id: 1 + rnd(999999999), name: name, skin: skin, lvl: 1, xp: 0, bits: [0], win: 0, lose: 0, day: today(), used: 0, log: [], talents: {}, born: Date.now() };
+		var b = { id: 1 + rnd(999999999), name: name, skin: skin, lvl: 1, xp: 0, bits: [0], win: 0, lose: 0, charges: MAX_CHARGES, chargeAt: Date.now(), log: [], talents: {}, born: Date.now() };
 		st.brutes.push(b); st.cur = st.brutes.length - 1; save();
 		show('cell');
 	};
@@ -294,11 +322,11 @@ function cell() {
 	var b = cur(); if (!b) return show('create');
 	var g = gl(b), left = fightsLeft(b), need = xpNeeded(b.lvl);
 	var t = talent(g), tl = '';
-	if (t && ['COOK', 'SPY', 'SABOTEUR'].indexOf(t) >= 0) {
+	if (t && ['COOK', 'SABOTEUR'].indexOf(t) >= 0) { // l'Espion ne sert plus : la fiche des adversaires est toujours visible
 		var ti = LB.TALENTS.indexOf(t);
 		tl = '<div class="talent"><b>' + esc(T.TALENTS[ti]) + '</b> : ' + esc(T.DESCADVANCED[37 + ti]) + '<br>' +
 			(talentActive(b, t) ? '<span class="ok">Actif jusqu\'à ' + new Date(b.talents[t]).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' }) + '.</span>' :
-				'<button class="btn small" id="tal"' + (left ? '' : ' disabled') + '>Utiliser (coûte 1 combat)</button>') + '</div>';
+				'<button class="btn small" id="tal"' + (left ? '' : ' disabled') + '>Utiliser (coûte 1 manche)</button>') + '</div>';
 	}
 	screen.innerHTML =
 		'<section class="cell">' +
@@ -312,9 +340,8 @@ function cell() {
 		'<p class="small"><img src="img/victory.png" alt=""> ' + b.win + ' victoire' + (b.win > 1 ? 's' : '') + ', ' + b.lose + ' défaite' + (b.lose > 1 ? 's' : '') + '</p>' +
 		'</div>' +
 		'<div class="panel main">' +
-		'<div class="fights"><b>' + left + '</b> combat' + (left > 1 ? 's' : '') + ' restant' + (left > 1 ? 's' : '') + ' aujourd\'hui' +
-		(left ? '' : '<br><small>Ta brute se repose. Reviens demain, ou passe directement au jour suivant.</small>' +
-			'<br><button class="btn" id="nextDay">Passer au jour suivant</button>') + '</div>' +
+		'<div class="fights"><b>' + left + '</b> / ' + maxFights(b) + ' manches en réserve' +
+		'<br><small id="recharge">' + (nextCharge(b) ? 'Prochaine manche dans ' + mmss(nextCharge(b)) : 'Réserve pleine') + '</small></div>' +
 		'<button class="btn big" id="fightBtn"' + (left ? '' : ' disabled') + '>Aller à l\'arène</button>' + tl +
 		'<div class="btns"><button class="btn" id="histBtn">Historique des combats</button><button class="btn danger" id="delBtn">Libérer cette brute</button></div>' +
 		'<div class="inv"><div id="inv" class="swf"></div></div>' +
@@ -341,15 +368,14 @@ function cell() {
 		$('armeTip').hidden = true;
 		cell();
 	};
-	// ajout solo (demande de Kevin) : nouveau jour tout de suite, combats et adversaires renouvelés
-	if ($('nextDay')) $('nextDay').onclick = function () { b.day = null; newDay(b); save(); cell(); };
+	startTick($('recharge'), b, cell);
 	$('delBtn').onclick = function () {
 		if (!confirm('Libérer ' + b.name + ' ? La brute et tout son historique seront effacés.')) return;
 		st.brutes.splice(st.cur, 1); st.cur = st.brutes.length ? 0 : -1; save();
 		show(st.cur < 0 ? 'create' : 'cell');
 	};
 	if ($('tal')) $('tal').onclick = function () {
-		b.used++; b.talents = b.talents || {}; b.talents[t] = Date.now() + DAY_MS; save(); cell();
+		useCharge(b); b.talents = b.talents || {}; b.talents[t] = Date.now() + DAY_MS; save(); cell();
 		toast(T.TALENTS[LB.TALENTS.indexOf(t)] + ' activé pour 24 heures.');
 	};
 }
@@ -359,24 +385,36 @@ function arena() {
 	var b = cur(); if (!b) return show('create');
 	if (!fightsLeft(b)) return show('cell');
 	if (!b.opp) { b.opp = makeOpponents(b); save(); }
-	var spy = talentActive(b, 'SPY');
-	var h = '<section class="panel arena"><h1>L\'arène</h1><p>Choisis ton adversaire. Il te reste <b>' + fightsLeft(b) + '</b> combat' + (fightsLeft(b) > 1 ? 's' : '') + ' aujourd\'hui.</p><div class="opps">';
+	var h = '<section class="panel arena"><h1>L\'arène</h1><p>Choisis ton adversaire (passe la souris sur une brute pour voir sa fiche). Tu as <b>' + manches(fightsLeft(b)) + '</b> en réserve.</p><div class="opps">';
 	b.opp.forEach(function (o, i) {
-		var info = '';
-		if (spy) {
-			var og = LB.Gladiator.create(o.id, o.lvl, null, o.name);
-			info = '<small>' + og.getLife() + ' PV, F ' + og.force + ', A ' + og.agility + ', R ' + og.speed + '<br>' +
-				og.bonus.filter(function (x) { return x.charAt(0) !== 'T'; }).map(bonusName).join(', ') + '</small>';
-		}
-		h += '<button class="opp" data-i="' + i + '"><div class="swf" id="op' + i + '"></div><b>' + esc(o.name) + '</b><span>Niveau ' + o.lvl + '</span>' + info + '</button>';
+		h += '<button class="opp" data-i="' + i + '"><div class="swf" id="op' + i + '"></div><b>' + esc(o.name) + '</b><span>Niveau ' + o.lvl + '</span></button>';
 	});
 	h += '</div><button class="btn" id="back">Retour à la cellule</button></section>';
 	screen.innerHTML = h;
 	b.opp.forEach(function (o, i) { portrait($('op' + i), o.skin, { w: 120, h: 168, armor: oppArmor(o) }); });
-	screen.querySelectorAll('.opp').forEach(function (el) { el.onclick = function () { startFight(b.opp[Number(el.dataset.i)]); }; });
+	screen.querySelectorAll('.opp').forEach(function (el) {
+		var o = b.opp[Number(el.dataset.i)];
+		el.onclick = function () { $('armeTip').hidden = true; startFight(o); };
+		// fiche de l'adversaire au survol : caractéristiques, armes, compétences, animaux
+		el.onmouseenter = function (e) { var t = $('armeTip'); t.innerHTML = oppHtml(o); t.hidden = false; tipPos = [e.clientX, e.clientY]; placeTip(); };
+		el.onmousemove = function (e) { tipPos = [e.clientX, e.clientY]; placeTip(); };
+		el.onmouseleave = function () { $('armeTip').hidden = true; };
+	});
 	$('back').onclick = function () { show('cell'); };
 }
 
+function oppHtml(o) {
+	var g = LB.Gladiator.create(o.id, o.lvl, o.bits || null, o.name);
+	var w = g.weapons.map(function (i) { return armeNom(i); });
+	var k = g.bonus.filter(function (x) { var c = x.charAt(0); return c === 'P' || c === 'S'; }).map(bonusName);
+	var f = g.bonus.filter(function (x) { return x.charAt(0) === 'F'; }).map(bonusName);
+	return '<b>' + esc(o.name) + '</b> · niveau ' + o.lvl + '<br>' +
+		'Points de vie <b>' + g.getLife() + '</b> · Endurance ' + g.lifeMax + '<br>' +
+		'Force <b>' + g.force + '</b> · Agilité <b>' + g.agility + '</b> · Rapidité <b>' + g.speed + '</b><br>' +
+		'Armes : ' + (w.length ? esc(w.join(', ')) : 'aucune (mains nues)') + '<br>' +
+		'Compétences : ' + (k.length ? esc(k.join(', ')) : 'aucune') +
+		(f.length ? '<br>Animaux : ' + esc(f.join(', ')) : '');
+}
 function teamProps(b) {
 	var poi = talentActive(b, 'COOK'), sab = talentActive(b, 'SABOTEUR');
 	return poi || sab ? { _poi: poi, _sab: sab, _st: null } : null;
@@ -412,10 +450,9 @@ function startFight(o) {
 	f.win = compute(f);
 	// le résultat est acquis dès le début du combat (recharger la page ne permet pas de le rejouer)
 	f.xp = f.win ? 2 : 1;
-	b.used++; b.xp += f.xp;
+	useCharge(b); b.xp += f.xp;
 	if (f.win) b.win++; else b.lose++;
-	b.opp.splice(b.opp.indexOf(o), 1);
-	if (!b.opp.length) b.opp = null;
+	b.opp = null; // nouveaux adversaires à chaque combat
 	b.log.unshift(f); if (b.log.length > 50) b.log.length = 50;
 	save();
 	show('fight', { f: f, live: true });
@@ -428,25 +465,28 @@ function fight(arg) {
 		'<section class="panel fight"><h1>' + esc(f.me.name) + ' <small>niv. ' + f.me.lvl + '</small> contre ' + esc(f.adv.name) + ' <small>niv. ' + f.adv.lvl + '</small></h1>' +
 		'<div class="framefight"><div id="arenaSwf" class="swf"></div></div>' +
 		'<div id="result" class="result" hidden></div>' +
-		'<div class="btns"><button class="btn" id="skip">Voir le résultat</button></div></section>';
+		// on regarde les combats en entier ; seuls les combats revus depuis l'historique peuvent être passés
+		(arg.live ? '' : '<div class="btns"><button class="btn" id="skip">Voir le résultat</button></div>') + '</section>';
 	var done = false;
 	function end() {
 		if (done) return; done = true;
-		$('skip').remove();
+		if ($('skip')) $('skip').parentNode.remove();
 		var r = $('result'); r.hidden = false;
 		var up = arg.live && levelPending(b);
 		r.innerHTML = '<img src="img/' + (f.win ? 'log_win.gif' : 'log_lose.gif') + '" alt=""><div><b>' + (f.win ? 'Victoire !' : 'Défaite...') + '</b>' +
 			(arg.live ? '<span>+' + f.xp + ' point' + (f.xp > 1 ? 's' : '') + ' d\'expérience</span>' : '') + '</div>' +
 			'<div class="btns">' + (up ? '<button class="btn big" id="lvl">Niveau supérieur !</button>' :
-				'<button class="btn" id="again"' + (fightsLeft(b) ? '' : ' disabled') + '>Combattre encore</button><button class="btn" id="home">Retour à la cellule</button>') + '</div>';
+				'<button class="btn" id="again"' + (fightsLeft(b) ? '' : ' disabled') + '>Combattre encore</button><button class="btn" id="home">Retour à la cellule</button>') + '</div>' +
+			(arg.live && !up ? '<small class="reserve">' + manches(fightsLeft(b)) + ' en réserve' + (nextCharge(b) ? ' · <span id="recharge">Prochaine manche dans ' + mmss(nextCharge(b)) + '</span>' : '') + '</small>' : '');
 		if (up) $('lvl').onclick = function () { show('levelup'); };
 		else {
 			$('again').onclick = function () { show('arena'); };
 			$('home').onclick = function () { show('cell'); };
+			if (arg.live && $('recharge')) startTick($('recharge'), b, function () { $('again').disabled = false; $('recharge').parentNode.textContent = manches(fightsLeft(b)) + ' en réserve'; });
 		}
 	}
 	window.ktBruteFin = function () { setTimeout(end, 1200); };
-	$('skip').onclick = end;
+	if ($('skip')) $('skip').onclick = end;
 	// combat agrandi jusqu'à 1000 px de large quand la place le permet
 	swf($('arenaSwf'), 'swf/client.swf', 500, 300, { data: HxSerial.serialize(fightData(f)), lang: 'fr' }, 1000);
 }
