@@ -103,3 +103,4 @@ label { font-weight: bold; }
 .armetip b { color: #ffd36a; }
 .armetip .off { background: #c0392b; color: #fff; border-radius: 4px; padding: 0 5px; font-size: 11px; }
 .levelup .choice { flex-basis: 300px; }
+.result .reserve { display: block; width: 100%; text-align: center; color: #8a5a2a; margin-top: 6px; }
