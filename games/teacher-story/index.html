@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Teacher Story (solo) — KotionTwin</title>
+<link rel="icon" href="img/cover_teacher.png">
+<link rel="stylesheet" href="teacher.css?v=1">
+</head>
+<body>
+<div id="app">
+  <header class="head">
+    <img class="logo" src="img/logo.png" alt="Teacher Story">
+    <div id="hud" class="hud"></div>
+  </header>
+  <div class="content">
+    <div class="gamerow">
+      <div class="stagewrap">
+        <div id="stage" class="stage"></div>
+        <div id="screen" class="screen" hidden></div>
+      </div>
+      <aside class="side">
+        <div id="mission" class="box"></div>
+        <div id="classe" class="box"></div>
+      </aside>
+    </div>
+    <nav id="nav" class="nav"></nav>
+    <main id="tab"></main>
+  </div>
+  <footer class="credits">
+    Teacher Story © Motion Twin (2013), sources ouvertes sous licence CC BY-NC-SA 4.0 : client Flash d'origine
+    (client.fr.swf, archive Eternaltwin) avec toute sa logique de cours, à peine retouché pour lire l'état d'un cours.
+    Le serveur du jeu (missions, élèves, progression du professeur) n'est pas dans l'archive : il est refait.
+    Tables du jeu décodées par la communauté Eternaltwin. Version solo non officielle pour KotionTwin.
+  </footer>
+</div>
+<div id="toast" role="status" aria-live="polite"></div>
+<script src="js/hxser.js?v=1"></script>
+<script src="js/donnees.js?v=1"></script>
+<script src="js/serveur.js?v=1"></script>
+<script src="js/ui.js?v=1"></script>
+</body>
+</html>

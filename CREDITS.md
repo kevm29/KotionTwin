@@ -61,6 +61,15 @@ de l'archive (vies des unités, seuils des titres, coûts des machines de guerre
 [EternalKingdom](https://gitlab.com/eternaltwin/kingdom/kingdom) ; aucun code du remake n'est repris.
 Les seigneurs rivaux joués par l'ordinateur sont une création KotionTwin (sur Muxxu, tous les seigneurs étaient des joueurs).
 
+## Teacher Story (version solo)
+
+Teacher Story (`games/teacher-story/`) utilise le client Flash d'origine (`client.fr.swf`) et les données du jeu
+(`gameData.json`) sauvegardés par la communauté dans le dépôt
+[teacher-story-extra](https://gitlab.com/eternaltwin/teacher-story/teacher-story-extra) d'[Eternaltwin](https://eternaltwin.org)
+(licence [CC BY-NC-SA 4.0](https://creativecommons.org/licenses/by-nc-sa/4.0/deed.fr)), ainsi que les images et
+musiques du site de l'archive Motion Twin (`TeacherStory/www`). Le client est légèrement retouché pour renvoyer l'état
+des cours à la page ; le serveur et le site (missions, progression, boutique) sont une recréation KotionTwin.
+
 ## Outils tiers
 
 - [Ruffle](https://ruffle.rs) : émulateur Flash, licences MIT / Apache 2.0, chargé depuis jsDelivr (non inclus dans le dépôt).
