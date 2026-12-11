@@ -44,6 +44,11 @@ class MMApi {
 		locked = b;
 	}
 
+	// KotionTwin (adversaires ordinateur) : messages verrouillés ou en attente de traitement
+	public static function busy() : Bool {
+		return locked || inbox.length > 0;
+	}
+
 	public static function sendMessage( msg : Dynamic ) {
 		send("msg", haxe.Serializer.run(msg));
 	}

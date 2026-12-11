@@ -3640,8 +3640,8 @@
    "source": "CafeJeux/games/bandas",
    "tech": "Haxe 2 → Flash 8 (AVM1)",
    "plan": "recompilation",
-   "status": "a-restaurer",
-   "notes": "game.swf absent (seul gfx.swf) : recompiler ; jeu à 2 joueurs : recréer l'API CaféJeux (../api absent) pour un duel local ou contre une IA.",
+   "status": "jouable",
+   "notes": "Le jeu d'origine (Haxe 2, Flash 8) est recompilé avec Haxe 2.07 et l'API CaféJeux recréée, puis fusionné avec gfx.swf. Chaque joueur a sa propre copie du jeu dans Ruffle ; la page hôte platforms/cafejeux/host.html fait le serveur. Trois modes : contre l'ordinateur (IA ajoutée par KotionTwin, trois niveaux, qui simule le plateau et utilise les biscuits), à deux chacun son tour, à deux côte à côte. Score : victoires contre l'ordinateur. Détails : src/cj-bandas/README.md.",
    "stats": {
     "swf": 1,
     "hx": 6,
@@ -3649,9 +3649,16 @@
     "images": 28,
     "sons": 0
    },
-   "entry": null,
-   "thumb": null,
-   "description": ""
+   "entry": {
+    "type": "html",
+    "url": "platforms/cafejeux/host.html?g=cj-bandas",
+    "width": 720,
+    "height": 800
+   },
+   "thumb": "games/cj-bandas/thumb.jpg",
+   "description": "Cerises contre meringues sur un gâteau de 7×7 : à chaque tour, tous tes fruits sautent dans la même direction et poussent ceux d'en face. Fais tomber les fruits adverses du gâteau, qui s'effrite sur les bords, et joue tes biscuits magiques (enclume, conversion, pelle à tarte…). Score : victoires contre l'ordinateur.",
+   "controls": "À la souris : choisis tes 3 biscuits, puis clique sur une flèche autour du gâteau pour déplacer tous tes fruits. Avant ton coup, clique sur un biscuit (en bas à gauche) puis sur sa cible pour l'utiliser.",
+   "credits": "Motion Twin (jeu original, CaféJeux 2007) ; restauration et adversaire ordinateur KotionTwin"
   },
   {
    "id": "cj-billard",

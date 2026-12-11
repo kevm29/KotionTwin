@@ -21,7 +21,12 @@ for g in "$@"; do
     --flash-strict -main Main Game -cp "$T/src" -cp "$DEPOT/platforms/cafejeux/api" -cp "$WGA/libs-haxe2"
   mkdir -p "$DEPOT/games/cj-$g"
   # bibliothèques graphiques listées dans le swfmake.xml d'origine
-  LIBS=$(grep -o 'include file="[^"]*"' "$J/swfmake.xml" | sed 's/include file="//;s/"$//' | sed "s#^#$J/#")
+  # (Bandas/Marbils n'ont pas de swfmake.xml : seulement swf/gfx.swf)
+  if [ -f "$J/swfmake.xml" ]; then
+    LIBS=$(grep -o 'include file="[^"]*"' "$J/swfmake.xml" | sed 's/include file="//;s/"$//' | sed "s#^#$J/#")
+  else
+    LIBS="$J/swf/gfx.swf"
+  fi
   python3 "$DEPOT/tools/swfmerge.py" "$T/code.swf" "$DEPOT/games/cj-$g/game.swf" $LIBS
   rm -rf "$T"
 done
