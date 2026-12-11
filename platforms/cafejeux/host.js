@@ -22,7 +22,6 @@
   const params = new URLSearchParams(location.search);
   const DEBUG = params.has('debug');
   const gameId = params.get('g') || 'cj-power4';
-  const swfUrl = params.get('swf') || `../../games/${gameId}/game.swf`;
   const ai = window.CJ_AI && window.CJ_AI[gameId];
   // Particularités de certains jeux
   const GAMES = {
@@ -57,7 +56,11 @@
       </ul>`,
     },
   };
+  // Marbils : le dossier de l'archive est une copie exacte de Bandas (le vrai Marbils est perdu),
+  // la fiche lance donc le SWF de Bandas avec ses propres scores (clé kotiontwin:cj-marbils).
+  GAMES['cj-marbils'] = Object.assign({}, GAMES['cj-bandas'], { swf: '../../games/cj-bandas/game.swf' });
   const GAME = GAMES[gameId] || {};
+  const swfUrl = params.get('swf') || GAME.swf || `../../games/${gameId}/game.swf`;
 
   const $ = (id) => document.getElementById(id);
   const names = ['Joueur 1', 'Joueur 2'];
