@@ -249,6 +249,36 @@ async function mountSwf(key, container, swf, flashvars, bgcolor) {
 }
 const fakeData = obj => KEY + serialize(obj);
 
+// bulles de survol de la carte (mapview.swf demande `_infUrl + "c=" / "g="` en haxe.Http)
+function tipHtml(q) {
+  const u = E.player();
+  const approx = n => (n > 0 ? `environ ${Math.max(1, Math.round(n / 5) * 5)}` : 'aucune');
+  if (q.has('g')) {
+    const g = GN(+q.get('g'));
+    if (!g) return '&nbsp;';
+    const un = UN(g.units), n = E.ucount(un);
+    const mine = g.uid === u.id;
+    const st = g.moving ? `En route vers ${esc(P(g.to).name)}` : (un && un.bid != null ? 'En bataille' : (g.fortify ? 'Fortifié' : "À l'arrêt"));
+    return `<p>${esc(title(LD(g.uid)) + ' ' + (LD(g.uid)?.name || ''))}</p><p>${st}</p><p>Unités : <b>${mine ? n : approx(n)}</b> — réputation ${g.reputation}</p>`;
+  }
+  const c = P(+q.get('c'));
+  if (!c) return '&nbsp;';
+  const owner = E.ownerOf(c);
+  const l = [];
+  if (c.isCity && c.user != null) {
+    l.push(`Capitale de ${esc(title(LD(c.user)) + ' ' + LD(c.user).name)}`);
+    if (c.king != null) l.push(`Vassal de ${esc(LD(c.king)?.name || '?')}`);
+    l.push(`Population : <b>${E.peopleCount(c)}</b>`);
+  } else if (c.isCity) l.push(c.king != null ? `Cité contrôlée par ${esc(LD(c.king)?.name || '?')}` : 'Cité barbare (libre)');
+  else l.push(owner != null ? `Territoire de ${esc(LD(owner)?.name || '?')}` : 'Territoire barbare');
+  if (!c.isCity && c.placeRes) l.push(`${RES_INFO[c.placeRes].place}`);
+  const n = E.ucount(c.user != null ? UN(c.defense) : null) + E.ucount(UN(c.garnison));
+  const visible = owner === u.id || (owner != null && (E.isKingOf(u.id, owner) || E.isKingOf(owner, u.id)));
+  l.push(`Défense : <b>${visible ? n : approx(n)}</b> unité${n > 1 ? 's' : ''}`);
+  if (E.battleAt(c)) l.push('<b>Bataille en cours !</b>');
+  return l.map(x => `<p>${x}</p>`).join('');
+}
+
 // faux serveur : grille de production (LoadVars → fetch) et bulles de la carte (haxe.Http → fetch)
 const realFetch = window.fetch.bind(window);
 const textResp = t => new Response(t, { status: 200, headers: { 'Content-Type': 'text/plain; charset=utf-8' } });
@@ -275,7 +305,7 @@ window.fetch = async (input, init) => {
     if (route.page === 'capitale') renderCapitale(true, true);
     return textResp(fakeData(ans));
   }
-  if (url.includes('kt-kingdom/tip')) return textResp(tipHtml(q));
+  if (url.includes('kt-kingdom/tip')) { try { return textResp(tipHtml(q)); } catch (e) { console.warn('Kingdom : bulle', e); return textResp('&nbsp;'); } }
   return textResp('');
 };
 window.ktKingdom = {
