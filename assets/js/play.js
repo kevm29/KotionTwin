@@ -125,6 +125,12 @@ function fitter(node, e, sig) {
   const wrap = $('stage-wrap');
   const fit = () => {
     const full = document.fullscreenElement === wrap || wrap.classList.contains('pseudo-full');
+    // jeux HTML qui savent remplir l'écran (entry.fill) : toute la largeur et toute la hauteur
+    if (full && e.fill) {
+      node.style.width = innerWidth + 'px';
+      node.style.height = innerHeight + 'px';
+      return;
+    }
     const availW = full ? innerWidth : wrap.clientWidth;
     const availH = full ? innerHeight : Math.max(240, innerHeight * (isTouch ? 0.62 : 0.78));
     const maxScale = full ? Infinity : (e.scale || 2);

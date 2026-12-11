@@ -154,10 +154,12 @@ document.addEventListener('mouseover', ev => {
 document.addEventListener('mousemove', ev => {
   if (tipEl.style.display === 'none') return;
   const w = tipEl.offsetWidth;
-  let x = ev.pageX + 14;
-  if (x + w > document.documentElement.clientWidth - 8) x = ev.pageX - w - 14;
+  // page agrandie en plein écran (CSS zoom) : coordonnées de souris ramenées en px de la page
+  const z = window.KTPlein?.zoom || 1, px = ev.pageX / z, py = ev.pageY / z;
+  let x = px + 14;
+  if (x + w > document.documentElement.clientWidth - 8) x = px - w - 14;
   tipEl.style.left = x + 'px';
-  tipEl.style.top = (ev.pageY + 16) + 'px';
+  tipEl.style.top = (py + 16) + 'px';
 });
 
 // ------------------------------------------------------------------ messages

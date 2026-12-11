@@ -4253,6 +4253,7 @@
    "entry": {
     "type": "html",
     "url": "games/mx-odyssey/index.html",
+    "fill": true,
     "width": 920,
     "height": 1000
    },
@@ -4280,6 +4281,7 @@
    "entry": {
     "type": "html",
     "url": "games/mx-kube/index.html",
+    "fill": true,
     "width": 1280,
     "height": 480
    },
@@ -4307,6 +4309,7 @@
    "entry": {
     "type": "html",
     "url": "games/mx-intrusion/index.html",
+    "fill": true,
     "width": 920,
     "height": 760
    },
@@ -4361,6 +4364,7 @@
    "entry": {
     "type": "html",
     "url": "games/mx-kingdom/index.html",
+    "fill": true,
     "width": 960,
     "height": 900
    },
@@ -4388,6 +4392,7 @@
    "entry": {
     "type": "html",
     "url": "games/mx-croquemotel/index.html",
+    "fill": true,
     "width": 920,
     "height": 900
    },
@@ -4806,6 +4811,7 @@
    "entry": {
     "type": "html",
     "url": "games/teacher-story/index.html",
+    "fill": true,
     "width": 1000,
     "height": 900
    },
