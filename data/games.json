@@ -3612,8 +3612,8 @@
    "source": "CafeJeux/games/anticorps",
    "tech": "Haxe 2 → Flash 8 (AVM1)",
    "plan": "recompilation",
-   "status": "a-restaurer",
-   "notes": "game.swf absent (seul gfx.swf) : recompiler ; jeu à 2 joueurs : recréer l'API CaféJeux (../api absent) pour un duel local ou contre une IA.",
+   "status": "jouable",
+   "notes": "Le jeu d'origine (Haxe 2, Flash 8) est recompilé avec Haxe 2.07 et l'API CaféJeux recréée, puis fusionné avec gfx.swf et bumdum.swf comme le faisait swfmake. Chaque joueur a sa propre copie du jeu dans Ruffle ; la page hôte platforms/cafejeux/host.html fait le serveur. Trois modes : contre l'ordinateur (IA ajoutée par KotionTwin, trois niveaux, qui simule ses tirs sur la vraie carte), à deux chacun son tour, à deux côte à côte. Score : victoires contre l'ordinateur. Détails : src/cj-anticorps/README.md.",
    "stats": {
     "swf": 3,
     "hx": 18,
@@ -3621,9 +3621,16 @@
     "images": 5,
     "sons": 0
    },
-   "entry": null,
-   "thumb": null,
-   "description": ""
+   "entry": {
+    "type": "html",
+    "url": "platforms/cafejeux/host.html?g=cj-anticorps",
+    "width": 720,
+    "height": 800
+   },
+   "thumb": "games/cj-anticorps/thumb.jpg",
+   "description": "Combat de cosmos dans un corps humain, au tour par tour : chaque camp place 3 cosmos, puis les tirs de capsules antibiotiques, grenades et fusils creusent les cellules. Attention au vent et aux chutes ! Score : victoires contre l'ordinateur.",
+   "controls": "À la souris : approche le curseur de ton cosmo pour ouvrir le menu d'actions ; clic maintenu pour charger un tir. Espace + souris pour regarder la carte.",
+   "credits": "Motion Twin (jeu original, CaféJeux 2007) ; restauration et adversaire ordinateur KotionTwin"
   },
   {
    "id": "cj-bandas",
