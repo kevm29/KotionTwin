@@ -120,3 +120,12 @@ s = s.replace(old, "\tfunction ktCall( f : String, id : Int ) { flash.external.E
 	"\t\tmc.hitArea = h;\n"
 	"\t}\n\n" + old, 1)
 ip.write_text(s, encoding='latin-1')
+
+# Fin de combat : getURL("javascript:ktBruteFin()") fait « naviguer » la page, ce qui fait sortir le site
+# du plein écran (Firefox notamment). On appelle directement la page par ExternalInterface.
+ep = t / 'client' / 'st' / 'EndFight.hx'
+s = ep.read_text(encoding='latin-1')
+old = '\t\t\tflash.Lib.getURL(Game.me.data._end,"_self");\n'
+assert old in s, 'EndFight.hx : getURL introuvable'
+s = s.replace(old, '\t\t\tflash.external.ExternalInterface.call("ktBruteFin");\n', 1)
+ep.write_text(s, encoding='latin-1')

@@ -8,7 +8,7 @@ var LB = window.LaBrute, T = window.LaBruteTextes;
 var SAVE = 'kotiontwin:labrute';
 var RUFFLE = ['../../vendor/ruffle/ruffle.js', 'https://cdn.jsdelivr.net/npm/@ruffle-rs/ruffle@0.7.1/ruffle.js'];
 // version des SWF : à changer quand un SWF est modifié, pour que les navigateurs ne gardent pas l'ancien en cache
-var SWF_V = '6';
+var SWF_V = '7';
 var FIGHTS_PER_DAY = 6, OPPONENTS = 6, DAY_MS = 24 * 3600 * 1000;
 var NAMES = ['Grobill', 'Tatane', 'Mandale', 'Baffeur', 'Kogne', 'Torgnole', 'Bourrin', 'Taloche', 'Marave', 'Gnon',
 	'Rouste', 'Pataquès', 'Castagne', 'Ratatouille', 'Bastonneur', 'Cogneur', 'Mornifle', 'Beigne', 'Raclée', 'Trempe',
@@ -72,10 +72,10 @@ function renderer() {
 function params(o) { return Object.keys(o).map(function (k) { return k + '=' + encodeURIComponent(o[k]); }).join('&'); }
 // Place un SWF d'origine dans el. perso.swf et mini_perso.swf sont retouchés (tools/labrute_palette.py) pour
 // se passer de BitmapData.draw : tous les rendus de Ruffle conviennent (WebGPU, WebGL, Canvas).
-function swf(el, url, w, h, vars) {
+function swf(el, url, w, h, vars, maxW) {
 	el.innerHTML = '';
 	// taille d'origine au plus, réduite proportionnellement sur les petits écrans
-	el.style.width = '100%'; el.style.maxWidth = w + 'px'; el.style.aspectRatio = w + ' / ' + h;
+	el.style.width = '100%'; el.style.maxWidth = (maxW || w) + 'px'; el.style.aspectRatio = w + ' / ' + h;
 	return ensureRuffle().then(function () {
 		if (!el.isConnected) return;
 		// le Ruffle chargé par la page, même si une extension Ruffle (autre version) est installée dans le navigateur
@@ -447,7 +447,8 @@ function fight(arg) {
 	}
 	window.ktBruteFin = function () { setTimeout(end, 1200); };
 	$('skip').onclick = end;
-	swf($('arenaSwf'), 'swf/client.swf', 500, 300, { data: HxSerial.serialize(fightData(f)), lang: 'fr' });
+	// combat agrandi jusqu'à 1000 px de large quand la place le permet
+	swf($('arenaSwf'), 'swf/client.swf', 500, 300, { data: HxSerial.serialize(fightData(f)), lang: 'fr' }, 1000);
 }
 
 // --- passage de niveau
