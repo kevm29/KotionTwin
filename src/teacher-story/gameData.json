@@ -1,0 +1,4985 @@
+{
+  ",v{M\u0002": [
+    {
+      "cd": 0,
+      "cost": 1,
+      "desc": "Tous les élèves de la table perdent 2 {life}.",
+      "frame": 1,
+      "id": "<enum _TAction @0>",
+      "name": "Enseigner",
+      "\u0019wZP": 10,
+      "quick": false,
+      "stance": "<enum _SLessonInfost @0>"
+    },
+    {
+      "cd": 0,
+      "cost": 0,
+      "desc": "Donne la parole à l'élève ciblé qui lève le doigt.",
+      "frame": null,
+      "id": "<enum _TAction @1>",
+      "name": "Donner la parole",
+      "\u0019wZP": 0,
+      "quick": true,
+      "stance": "<enum _SLessonInfost @0>"
+    },
+    {
+      "cd": 0,
+      "cost": 0,
+      "desc": "Répondre à l'élève.",
+      "frame": null,
+      "id": "<enum _TAction @2>",
+      "name": "Répondre",
+      "\u0019wZP": 0,
+      "quick": true,
+      "stance": "<enum _SLessonInfost @0>"
+    },
+    {
+      "cd": 4,
+      "cost": 1,
+      "desc": "Retire 5 {boredom} aux élèves de la table. Si un seul élève ciblé a des {boredom}, il reçoit l'état 'Attentif'.",
+      "frame": 23,
+      "id": "<enum _TAction @3>",
+      "name": "Concentration !",
+      "\u0019wZP": 7,
+      "quick": false,
+      "stance": "<enum _SLessonInfost @0>"
+    },
+    {
+      "cd": 4,
+      "cost": 1,
+      "desc": "L'élève ciblé perd 2 {life2}. Ce savoir passe à travers ses points d'ennui {boredom}.",
+      "frame": 25,
+      "id": "<enum _TAction @4>",
+      "name": "Pointe de sagesse",
+      "\u0019wZP": 5,
+      "quick": false,
+      "stance": "<enum _SLessonInfost @0>"
+    },
+    {
+      "cd": 3,
+      "cost": 1,
+      "desc": "Les élèves de la colonne ciblée perdent 2 {life}.",
+      "frame": 2,
+      "id": "<enum _TAction @5>",
+      "name": "Hurler le cours",
+      "\u0019wZP": 8,
+      "quick": false,
+      "stance": "<enum _SLessonInfost @0>"
+    },
+    {
+      "cd": 0,
+      "cost": 0,
+      "desc": "Utilise un objet.",
+      "frame": null,
+      "id": "<enum _TAction @6>",
+      "name": "Objets",
+      "\u0019wZP": 0,
+      "quick": true,
+      "stance": "<enum _SLessonInfost @0>"
+    },
+    {
+      "cd": 2,
+      "cost": 0,
+      "desc": "Deux élèves ciblés changent de place.",
+      "frame": 21,
+      "id": "<enum _TAction @7>",
+      "name": "Changement de place",
+      "\u0019wZP": -6,
+      "quick": true,
+      "stance": "<enum _SLessonInfost @0>"
+    },
+    {
+      "cd": 2,
+      "cost": 1,
+      "desc": "L'élève perd un état négatif et 1 {boredom}.",
+      "frame": 20,
+      "id": "<enum _TAction @8>",
+      "name": "Rappel à l'ordre",
+      "\u0019wZP": 6,
+      "quick": false,
+      "stance": "<enum _SLessonInfost @0>"
+    },
+    {
+      "cd": 3,
+      "cost": 1,
+      "desc": "L'élève ciblé perd 4 {life}.",
+      "frame": 3,
+      "id": "<enum _TAction @9>",
+      "name": "Interroger",
+      "\u0019wZP": 9,
+      "quick": false,
+      "stance": "<enum _SLessonInfost @0>"
+    },
+    {
+      "cd": 0,
+      "cost": 1,
+      "desc": "Ramasser un objet par terre.",
+      "frame": null,
+      "id": "<enum _TAction @10>",
+      "name": "Ramasser",
+      "\u0019wZP": 0,
+      "quick": false,
+      "stance": "<enum _SLessonInfost @0>"
+    },
+    {
+      "cd": 0,
+      "cost": 0,
+      "desc": "Acheter un objet",
+      "frame": null,
+      "id": "<enum _TAction @11>",
+      "name": "Acheter",
+      "\u0019wZP": 0,
+      "quick": false,
+      "stance": "<enum _SLessonInfost @2>"
+    },
+    {
+      "cd": 2,
+      "cost": 0,
+      "desc": "Choisissez un élève pour récupérer son action spéciale. Vous pourrez l'utiliser tant que l'élève est disponible.",
+      "frame": 81,
+      "id": "<enum _TAction @12>",
+      "name": "Choisir un chouchou",
+      "\u0019wZP": -7,
+      "quick": true,
+      "stance": "<enum _SLessonInfost @0>"
+    },
+    {
+      "cd": 0,
+      "cost": 0,
+      "desc": "Débloque 2 actions supplémentaires pour ce tour de jeu.",
+      "frame": 114,
+      "id": "<enum _TAction @13>",
+      "name": "Plus de choix",
+      "\u0019wZP": -8,
+      "quick": true,
+      "stance": "<enum _SLessonInfost @0>"
+    },
+    {
+      "cd": 3,
+      "cost": 1,
+      "desc": "L'élève ciblé perd 5 {life}.",
+      "frame": 3,
+      "id": "<enum _TAction @14>",
+      "name": "Interroger",
+      "\u0019wZP": 9,
+      "quick": false,
+      "stance": "<enum _SLessonInfost @0>"
+    },
+    {
+      "cd": 3,
+      "cost": 1,
+      "desc": "L'élève ciblé perd 4 {life}. S'il est battu, ses voisins de table deviennent 'attentifs'.",
+      "frame": 3,
+      "id": "<enum _TAction @15>",
+      "name": "Interroger",
+      "\u0019wZP": 9,
+      "quick": false,
+      "stance": "<enum _SLessonInfost @0>"
+    },
+    {
+      "cd": 3,
+      "cost": 1,
+      "desc": "Retire 5 {boredom} aux élèves de la table. Si un seul élève ciblé a des {boredom}, il reçoit l'état 'Attentif'.",
+      "frame": 23,
+      "id": "<enum _TAction @16>",
+      "name": "Concentration !",
+      "\u0019wZP": 7,
+      "quick": false,
+      "stance": "<enum _SLessonInfost @0>"
+    },
+    {
+      "cd": 4,
+      "cost": 1,
+      "desc": "Retire 5 {boredom} aux élèves de la table et leur donne l'état 'Attentif'.",
+      "frame": 23,
+      "id": "<enum _TAction @17>",
+      "name": "Concentration !",
+      "\u0019wZP": 7,
+      "quick": false,
+      "stance": "<enum _SLessonInfost @0>"
+    },
+    {
+      "cd": 2,
+      "cost": 1,
+      "desc": "Les élèves de la colonne ciblée perdent 2 {life}.",
+      "frame": 2,
+      "id": "<enum _TAction @18>",
+      "name": "Hurler le cours",
+      "\u0019wZP": 8,
+      "quick": false,
+      "stance": "<enum _SLessonInfost @0>"
+    },
+    {
+      "cd": 3,
+      "cost": 1,
+      "desc": "Les élèves de la colonne ciblée perdent 2 {life}. Le premier élève touché en perd 3 {life}.",
+      "frame": 2,
+      "id": "<enum _TAction @19>",
+      "name": "Hurler le cours",
+      "\u0019wZP": 8,
+      "quick": false,
+      "stance": "<enum _SLessonInfost @0>"
+    },
+    {
+      "cd": 1,
+      "cost": 1,
+      "desc": "L'élève perd un état négatif et 1 {boredom}. Vous gagnez 3 points de self-control.",
+      "frame": 20,
+      "id": "<enum _TAction @20>",
+      "name": "Rappel à l'ordre",
+      "\u0019wZP": 6,
+      "quick": false,
+      "stance": "<enum _SLessonInfost @0>"
+    },
+    {
+      "cd": 2,
+      "cost": 1,
+      "desc": "Chaque élève de la table perd un état négatif et 1 {boredom}.",
+      "frame": 20,
+      "id": "<enum _TAction @21>",
+      "name": "Rappel à l'ordre",
+      "\u0019wZP": 6,
+      "quick": false,
+      "stance": "<enum _SLessonInfost @0>"
+    },
+    {
+      "cd": 4,
+      "cost": 1,
+      "desc": "L'élève ciblé perd tous ses {boredom}. Il perd ensuite 2 {life}.",
+      "frame": 52,
+      "id": "<enum _TAction @22>",
+      "name": "Au tableau !",
+      "\u0019wZP": 1,
+      "quick": false,
+      "stance": "<enum _SLessonInfost @0>"
+    },
+    {
+      "cd": 6,
+      "cost": 1,
+      "desc": "Tous les élèves passent les 2 prochains tours à faire un exercice. Chaque élève perd 1 {life} à chaque tour.",
+      "frame": 53,
+      "id": "<enum _TAction @23>",
+      "name": "Exercice",
+      "\u0019wZP": 1,
+      "quick": false,
+      "stance": "<enum _SLessonInfost @0>"
+    },
+    {
+      "cd": 4,
+      "cost": 1,
+      "desc": "L'élève ciblé perd 1 {boredom} pendant les 3 prochains tours. Il reçoit ensuite l'état 'très attentif'.",
+      "frame": 51,
+      "id": "<enum _TAction @24>",
+      "name": "Réfléchis un peu !",
+      "\u0019wZP": 1,
+      "quick": false,
+      "stance": "<enum _SLessonInfost @0>"
+    },
+    {
+      "cd": 5,
+      "cost": 1,
+      "desc": "Tous les élèves perdent un état négatif. Chaque élève a 25% de chance de gagner 1 {boredom}.",
+      "frame": 55,
+      "id": "<enum _TAction @25>",
+      "name": "Punition générale",
+      "\u0019wZP": 1,
+      "quick": false,
+      "stance": "<enum _SLessonInfost @0>"
+    },
+    {
+      "cd": 4,
+      "cost": 1,
+      "desc": "Les élèves de la table perdent 3 {life}. Si un élève a un état négatif, le savoir passe à travers ses points d'ennui {boredom}.",
+      "frame": 50,
+      "id": "<enum _TAction @26>",
+      "name": "Un peu de sérieux !",
+      "\u0019wZP": 1,
+      "quick": false,
+      "stance": "<enum _SLessonInfost @0>"
+    },
+    {
+      "cd": 6,
+      "cost": 1,
+      "desc": "Si l'élève ciblé vient de vous faire des dégâts, vous lui infligez le double des dégâts reçus.",
+      "frame": 56,
+      "id": "<enum _TAction @27>",
+      "name": "Contre attaque",
+      "\u0019wZP": 1,
+      "quick": false,
+      "stance": "<enum _SLessonInfost @0>"
+    },
+    {
+      "cd": 4,
+      "cost": 1,
+      "desc": "L'élève ciblé perd 3 {life}. Ce savoir passe au travers des points d'ennui {boredom} pour un point de self-control par {boredom} traversé.",
+      "frame": 61,
+      "id": "<enum _TAction @28>",
+      "name": "Sacrifice",
+      "\u0019wZP": 1,
+      "quick": false,
+      "stance": "<enum _SLessonInfost @0>"
+    },
+    {
+      "cd": 4,
+      "cost": 1,
+      "desc": "L'élève ciblé travaille seul jusqu'à la fin du cours. Il perd 1 {life} à chaque tour et ne peut plus être ciblé.",
+      "frame": 60,
+      "id": "<enum _TAction @29>",
+      "name": "Travail personnel",
+      "\u0019wZP": 1,
+      "quick": false,
+      "stance": "<enum _SLessonInfost @0>"
+    },
+    {
+      "cd": 8,
+      "cost": 1,
+      "desc": "L'assistant étranger prend les dégâts à votre place. Sa résistance physique dépend des jours...",
+      "frame": 64,
+      "id": "<enum _TAction @30>",
+      "name": "Assistant étranger",
+      "\u0019wZP": 1,
+      "quick": false,
+      "stance": "<enum _SLessonInfost @0>"
+    },
+    {
+      "cd": 3,
+      "cost": 1,
+      "desc": "Chaque élève de la table ciblée perd 2 {life}. Ce savoir passe au travers des points d'ennui.",
+      "frame": 68,
+      "id": "<enum _TAction @31>",
+      "name": "Anecdote captivante",
+      "\u0019wZP": 1,
+      "quick": false,
+      "stance": "<enum _SLessonInfost @0>"
+    },
+    {
+      "cd": 5,
+      "cost": 1,
+      "desc": "L'élève ciblé devient KO. Pour chacun de ses points d'ennui {boredom}, un élève de la classe reçoit l'état 'attentif'.",
+      "frame": 69,
+      "id": "<enum _TAction @32>",
+      "name": "La bosse des maths",
+      "\u0019wZP": 1,
+      "quick": false,
+      "stance": "<enum _SLessonInfost @0>"
+    },
+    {
+      "cd": 3,
+      "cost": 1,
+      "desc": "Les élèves de la colonne ciblée perdent un état négatif et 1 {boredom}.",
+      "frame": 62,
+      "id": "<enum _TAction @33>",
+      "name": "Grand nettoyage",
+      "\u0019wZP": 1,
+      "quick": false,
+      "stance": "<enum _SLessonInfost @0>"
+    },
+    {
+      "cd": 5,
+      "cost": 1,
+      "desc": "Tous les élèves de la classe perdent 2 {boredom}.",
+      "frame": 66,
+      "id": "<enum _TAction @34>",
+      "name": "Documentaire",
+      "\u0019wZP": 1,
+      "quick": false,
+      "stance": "<enum _SLessonInfost @0>"
+    },
+    {
+      "cd": 5,
+      "cost": 1,
+      "desc": "Tous les élèves de la rangée ciblée deviennent 'attentifs'.",
+      "frame": 70,
+      "id": "<enum _TAction @35>",
+      "name": "Debout là-dedans !",
+      "\u0019wZP": 1,
+      "quick": false,
+      "stance": "<enum _SLessonInfost @0>"
+    },
+    {
+      "cd": 3,
+      "cost": 1,
+      "desc": "L'élève ciblé perd 3 {life}. S'il est battu, il reçoit +0.5 point à sa note.",
+      "frame": 67,
+      "id": "<enum _TAction @36>",
+      "name": "Coup de pouce",
+      "\u0019wZP": 1,
+      "quick": false,
+      "stance": "<enum _SLessonInfost @0>"
+    },
+    {
+      "cd": 4,
+      "cost": 1,
+      "desc": "Tous les élèves de la table perdent 3 {life}.",
+      "frame": 80,
+      "id": "<enum _TAction @37>",
+      "name": "Apprentissage avancé",
+      "\u0019wZP": 1,
+      "quick": false,
+      "stance": "<enum _SLessonInfost @0>"
+    },
+    {
+      "cd": 4,
+      "cost": 1,
+      "desc": "Les élèves de la colonne ciblée perdent 3 {life}.",
+      "frame": 72,
+      "id": "<enum _TAction @38>",
+      "name": "Inculquer",
+      "\u0019wZP": 1,
+      "quick": false,
+      "stance": "<enum _SLessonInfost @0>"
+    },
+    {
+      "cd": 4,
+      "cost": 1,
+      "desc": "Tous les élèves de la rangée ciblée perdent 2 {life}.",
+      "frame": 73,
+      "id": "<enum _TAction @39>",
+      "name": "Rafale de savoir",
+      "\u0019wZP": 1,
+      "quick": false,
+      "stance": "<enum _SLessonInfost @0>"
+    },
+    {
+      "cd": 3,
+      "cost": 1,
+      "desc": "L'élève ciblé perd 4 {boredom} et reçoit l'état \"Très attentif\".",
+      "frame": 74,
+      "id": "<enum _TAction @40>",
+      "name": "Hypnotisme",
+      "\u0019wZP": 1,
+      "quick": false,
+      "stance": "<enum _SLessonInfost @0>"
+    },
+    {
+      "cd": 5,
+      "cost": 1,
+      "desc": "L'élève ciblé perd 3 {life}. Pour chaque {life2} perdu vous gagnez 1 point de self-control.",
+      "frame": 75,
+      "id": "<enum _TAction @41>",
+      "name": "Explication apaisante",
+      "\u0019wZP": 1,
+      "quick": false,
+      "stance": "<enum _SLessonInfost @0>"
+    },
+    {
+      "cd": 3,
+      "cost": 1,
+      "desc": "Chaque élève du rang ciblé perd un état négatif et 1 {boredom}.",
+      "frame": 76,
+      "id": "<enum _TAction @42>",
+      "name": "Grand ménage",
+      "\u0019wZP": 1,
+      "quick": false,
+      "stance": "<enum _SLessonInfost @0>"
+    },
+    {
+      "cd": 3,
+      "cost": 1,
+      "desc": "L'élève ciblé perd 1 {life}. S'il est battu, il gagne +1.5 à sa note.",
+      "frame": 77,
+      "id": "<enum _TAction @43>",
+      "name": "Pichenette éducative",
+      "\u0019wZP": 1,
+      "quick": false,
+      "stance": "<enum _SLessonInfost @0>"
+    },
+    {
+      "cd": 5,
+      "cost": 1,
+      "desc": "L'élève ciblé perd 1 {life} pendant les 3 prochains tours. S'il est battu par la bombe, tous les élèves autour de lui perdent 2 {life}.",
+      "frame": 78,
+      "id": "<enum _TAction @44>",
+      "name": "Bombe académique",
+      "\u0019wZP": 1,
+      "quick": false,
+      "stance": "<enum _SLessonInfost @0>"
+    },
+    {
+      "cd": 5,
+      "cost": 1,
+      "desc": "Pendant 3 tours, l'élève ciblé vous fait gagner 1 point de self-control par élève actif de sa table.",
+      "frame": 79,
+      "id": "<enum _TAction @45>",
+      "name": "Transfert vital",
+      "\u0019wZP": 1,
+      "quick": false,
+      "stance": "<enum _SLessonInfost @0>"
+    },
+    {
+      "cd": 4,
+      "cost": 1,
+      "desc": "L'élève ciblé perd 4 {life}. S'il est battu, ses voisins de table deviennent 'attentifs'.",
+      "frame": 82,
+      "id": "<enum _TAction @46>",
+      "name": "Question vicieuse",
+      "\u0019wZP": 1,
+      "quick": false,
+      "stance": "<enum _SLessonInfost @0>"
+    },
+    {
+      "cd": 5,
+      "cost": 1,
+      "desc": "Retire 5 {boredom} aux élèves de la table. Chaque élève qui avait des {boredom} reçoit l'état 'attentif'.",
+      "frame": 83,
+      "id": "<enum _TAction @47>",
+      "name": "Hyper concentration",
+      "\u0019wZP": 1,
+      "quick": false,
+      "stance": "<enum _SLessonInfost @0>"
+    },
+    {
+      "cd": 3,
+      "cost": 0,
+      "desc": "Vous gagnez 1 point de self-control.",
+      "frame": 170,
+      "id": "<enum _TAction @48>",
+      "name": "Volonté de fer",
+      "\u0019wZP": -7,
+      "quick": true,
+      "stance": "<enum _SLessonInfost @0>"
+    },
+    {
+      "cd": 2,
+      "cost": 0,
+      "desc": "L'élève ciblé perd 1 {boredom}.",
+      "frame": 171,
+      "id": "<enum _TAction @49>",
+      "name": "Coup de coude",
+      "\u0019wZP": -7,
+      "quick": true,
+      "stance": "<enum _SLessonInfost @0>"
+    },
+    {
+      "cd": 3,
+      "cost": 0,
+      "desc": "L'élève ciblé reçoit 1 {boredom}, vous gagnez 2 points de self-control.",
+      "frame": 172,
+      "id": "<enum _TAction @50>",
+      "name": "Méditation",
+      "\u0019wZP": -7,
+      "quick": true,
+      "stance": "<enum _SLessonInfost @0>"
+    },
+    {
+      "cd": 4,
+      "cost": 0,
+      "desc": "L'élève ciblé perd 1 {life}.",
+      "frame": 173,
+      "id": "<enum _TAction @51>",
+      "name": "Explications",
+      "\u0019wZP": -7,
+      "quick": true,
+      "stance": "<enum _SLessonInfost @0>"
+    },
+    {
+      "cd": 4,
+      "cost": 0,
+      "desc": "L'élève ciblé reçoit l'état 'Inoffensif'.",
+      "frame": 174,
+      "id": "<enum _TAction @52>",
+      "name": "Valium",
+      "\u0019wZP": -7,
+      "quick": true,
+      "stance": "<enum _SLessonInfost @0>"
+    },
+    {
+      "cd": 4,
+      "cost": 0,
+      "desc": "L'élève ciblé reçoit l'état 'Ramollo'.",
+      "frame": 175,
+      "id": "<enum _TAction @53>",
+      "name": "Fusil hypodermique",
+      "\u0019wZP": -7,
+      "quick": true,
+      "stance": "<enum _SLessonInfost @0>"
+    },
+    {
+      "cd": 3,
+      "cost": 0,
+      "desc": "Nouveau tirage des actions.",
+      "frame": 176,
+      "id": "<enum _TAction @54>",
+      "name": "Alzheimer",
+      "\u0019wZP": -7,
+      "quick": true,
+      "stance": "<enum _SLessonInfost @0>"
+    },
+    {
+      "cd": 3,
+      "cost": 0,
+      "desc": "L'élève ciblé reçoit l'état 'Mal au crâne'.",
+      "frame": 177,
+      "id": "<enum _TAction @55>",
+      "name": "Gourdin",
+      "\u0019wZP": -7,
+      "quick": true,
+      "stance": "<enum _SLessonInfost @0>"
+    },
+    {
+      "cd": 3,
+      "cost": 0,
+      "desc": "Réveille tous les élèves endormis et les rend 'attentifs'.",
+      "frame": 178,
+      "id": "<enum _TAction @56>",
+      "name": "Sonnerie",
+      "\u0019wZP": -7,
+      "quick": true,
+      "stance": "<enum _SLessonInfost @0>"
+    },
+    {
+      "cd": 4,
+      "cost": 0,
+      "desc": "L'élève ciblé reçoit l'état 'Très attentif'.",
+      "frame": 179,
+      "id": "<enum _TAction @57>",
+      "name": "Gros cerveau",
+      "\u0019wZP": -7,
+      "quick": true,
+      "stance": "<enum _SLessonInfost @0>"
+    },
+    {
+      "cd": 2,
+      "cost": 0,
+      "desc": "L'élève ciblé perd tous ses états critiques.",
+      "frame": 180,
+      "id": "<enum _TAction @58>",
+      "name": "Electrochoc",
+      "\u0019wZP": -7,
+      "quick": true,
+      "stance": "<enum _SLessonInfost @0>"
+    },
+    {
+      "cd": 2,
+      "cost": 0,
+      "desc": "Les élèves se déplacent jusqu'à occuper toutes les places vides devant.",
+      "frame": 181,
+      "id": "<enum _TAction @59>",
+      "name": "Meneur",
+      "\u0019wZP": -7,
+      "quick": true,
+      "stance": "<enum _SLessonInfost @0>"
+    },
+    {
+      "cd": 5,
+      "cost": 0,
+      "desc": "L'élève ciblé obtiendra +1 à sa note quand il sera battu.",
+      "frame": 182,
+      "id": "<enum _TAction @60>",
+      "name": "Antisèche",
+      "\u0019wZP": -7,
+      "quick": true,
+      "stance": "<enum _SLessonInfost @0>"
+    },
+    {
+      "cd": 4,
+      "cost": 0,
+      "desc": "L'élève ciblé perd 2 {life}. S'il est battu, vous recevez 1 point d'xp supplémentaire.",
+      "frame": 183,
+      "id": "<enum _TAction @61>",
+      "name": "Synergie",
+      "\u0019wZP": -7,
+      "quick": true,
+      "stance": "<enum _SLessonInfost @0>"
+    },
+    {
+      "cd": 3,
+      "cost": 0,
+      "desc": "L'élève ciblé perd tous ses points d'ennui. Il reçoit l'état 'énervé'.",
+      "frame": 184,
+      "id": "<enum _TAction @62>",
+      "name": "Chatouilles",
+      "\u0019wZP": -7,
+      "quick": true,
+      "stance": "<enum _SLessonInfost @0>"
+    },
+    {
+      "cd": 2,
+      "cost": 0,
+      "desc": "La table ciblée est avancée d'un cran s'il y a une place libre.",
+      "frame": 185,
+      "id": "<enum _TAction @63>",
+      "name": "Déménageur",
+      "\u0019wZP": -7,
+      "quick": true,
+      "stance": "<enum _SLessonInfost @0>"
+    },
+    {
+      "cd": 5,
+      "cost": 0,
+      "desc": "Vous gagnez 1 point de self-control à chaque tour. Dure 3 tours.",
+      "frame": 186,
+      "id": "<enum _TAction @64>",
+      "name": "Réconfort",
+      "\u0019wZP": -7,
+      "quick": true,
+      "stance": "<enum _SLessonInfost @0>"
+    },
+    {
+      "cd": 5,
+      "cost": 0,
+      "desc": "L'élève est exclu. Le cours peut se finir sans lui.",
+      "frame": 187,
+      "id": "<enum _TAction @65>",
+      "name": "Exclusion",
+      "\u0019wZP": -7,
+      "quick": true,
+      "stance": "<enum _SLessonInfost @0>"
+    },
+    {
+      "cd": 2,
+      "cost": 0,
+      "desc": "L'élève ciblé perd ses {boredom}. La moitié est partagée entre ses voisins de table.",
+      "frame": 188,
+      "id": "<enum _TAction @66>",
+      "name": "Transfert",
+      "\u0019wZP": -7,
+      "quick": true,
+      "stance": "<enum _SLessonInfost @0>"
+    },
+    {
+      "cd": 4,
+      "cost": 0,
+      "desc": "Les élèves de la table ciblée perdent l'état 'Mort de rire'.",
+      "frame": 189,
+      "id": "<enum _TAction @67>",
+      "name": "Même pas drôle",
+      "\u0019wZP": -7,
+      "quick": true,
+      "stance": "<enum _SLessonInfost @0>"
+    },
+    {
+      "cd": 2,
+      "cost": 0,
+      "desc": "Les élèves de la table ciblée perdent 2 états négatifs mais gagnent 1 {boredom}.",
+      "frame": 190,
+      "id": "<enum _TAction @68>",
+      "name": "Chut !",
+      "\u0019wZP": -7,
+      "quick": true,
+      "stance": "<enum _SLessonInfost @0>"
+    },
+    {
+      "cd": 3,
+      "cost": 0,
+      "desc": "L'élève ciblé va au coin pendant 3 tours. Il perd tous ses {boredom} et revient avec l'état 'Inoffensif'.",
+      "frame": 191,
+      "id": "<enum _TAction @69>",
+      "name": "Au coin !",
+      "\u0019wZP": -7,
+      "quick": true,
+      "stance": "<enum _SLessonInfost @0>"
+    },
+    {
+      "cd": null,
+      "cost": 1,
+      "desc": "Récupérer ::FREEHEAL:: points de self-control.",
+      "frame": 154,
+      "id": "<enum _TAction @70>",
+      "name": "Se détendre un peu",
+      "\u0019wZP": 4,
+      "quick": false,
+      "stance": "<enum _SLessonInfost @4>"
+    },
+    {
+      "cd": null,
+      "cost": 1,
+      "desc": "Gagner ::XPBONUS:: xp.",
+      "frame": 153,
+      "id": "<enum _TAction @71>",
+      "name": "Partager son expérience",
+      "\u0019wZP": 2,
+      "quick": false,
+      "stance": "<enum _SLessonInfost @4>"
+    },
+    {
+      "cd": null,
+      "cost": 0,
+      "desc": "Commencer le cours suivant.",
+      "frame": 151,
+      "id": "<enum _TAction @72>",
+      "name": "Aller en cours",
+      "\u0019wZP": 0,
+      "quick": false,
+      "stance": "<enum _SLessonInfost @4>"
+    },
+    {
+      "cd": null,
+      "cost": 1,
+      "desc": "La note des élèves vaincus au cours précédent augmente de 0.5 point immédiatement.",
+      "frame": 152,
+      "id": "<enum _TAction @73>",
+      "name": "Corriger des exercices",
+      "\u0019wZP": 3,
+      "quick": false,
+      "stance": "<enum _SLessonInfost @4>"
+    },
+    {
+      "cd": 0,
+      "cost": 1,
+      "desc": "Débloquez cet emplacement grâce à votre premier achat de points de budget. Il sera acquis à vie !",
+      "frame": 4,
+      "id": "<enum _TAction @74>",
+      "name": "Action supplémentaire",
+      "\u0019wZP": 20,
+      "quick": false,
+      "stance": "<enum _SLessonInfost @0>"
+    },
+    {
+      "cd": 0,
+      "cost": 0,
+      "desc": "Nouveau tirage des assistants disponibles pour ce cours.",
+      "frame": 114,
+      "id": "<enum _TAction @75>",
+      "name": "Changer les assistants",
+      "\u0019wZP": -20,
+      "quick": true,
+      "stance": "<enum _SLessonInfost @3>"
+    },
+    {
+      "cd": 0,
+      "cost": 0,
+      "desc": "Nouveau tirage des assistants disponibles pour ce cours.",
+      "frame": 114,
+      "id": "<enum _TAction @76>",
+      "name": "Changer les assistants",
+      "\u0019wZP": -20,
+      "quick": true,
+      "stance": "<enum _SLessonInfost @4>"
+    },
+    {
+      "cd": 0,
+      "cost": 0,
+      "desc": "Choisir un assistant pour le prochain cours.",
+      "frame": null,
+      "id": "<enum _TAction @77>",
+      "name": "Choisir un assistant",
+      "\u0019wZP": -10,
+      "quick": true,
+      "stance": "<enum _SLessonInfost @2>"
+    },
+    {
+      "cd": null,
+      "cost": 1,
+      "desc": "Gagner ::XPBONUS:: xp.",
+      "frame": 153,
+      "id": "<enum _TAction @78>",
+      "name": "Partager son expérience",
+      "\u0019wZP": 2,
+      "quick": false,
+      "stance": "<enum _SLessonInfost @3>"
+    },
+    {
+      "cd": null,
+      "cost": 1,
+      "desc": "La note des élèves vaincus au cours précédent augmente de 0.5 point immédiatement.",
+      "frame": 152,
+      "id": "<enum _TAction @79>",
+      "name": "Corriger des exercices",
+      "\u0019wZP": 3,
+      "quick": false,
+      "stance": "<enum _SLessonInfost @3>"
+    },
+    {
+      "cd": null,
+      "cost": 1,
+      "desc": "Récupérer ::FREEHEAL:: points de self-control.",
+      "frame": 154,
+      "id": "<enum _TAction @80>",
+      "name": "Se détendre un peu",
+      "\u0019wZP": 4,
+      "quick": false,
+      "stance": "<enum _SLessonInfost @3>"
+    },
+    {
+      "cd": null,
+      "cost": 0,
+      "desc": "Commencer le cours suivant.",
+      "frame": 150,
+      "id": "<enum _TAction @81>",
+      "name": "Aller en cours",
+      "\u0019wZP": 0,
+      "quick": false,
+      "stance": "<enum _SLessonInfost @3>"
+    },
+    {
+      "cd": null,
+      "cost": 1,
+      "desc": "Récupérer jusqu'à deux tiers de son self-control en 15 heures de repos maximum. Remplace le prochain cours.",
+      "frame": 156,
+      "id": "<enum _TAction @82>",
+      "name": "Se mettre en arrêt-maladie",
+      "\u0019wZP": 1,
+      "quick": false,
+      "stance": "<enum _SLessonInfost @4>"
+    },
+    {
+      "cd": null,
+      "cost": 1,
+      "desc": "Récupérer jusqu'à deux tiers de son self-control en 15 heures de repos maximum. Remplace le prochain cours.",
+      "frame": 156,
+      "id": "<enum _TAction @83>",
+      "name": "Se mettre en arrêt-maladie",
+      "\u0019wZP": 1,
+      "quick": false,
+      "stance": "<enum _SLessonInfost @3>"
+    },
+    {
+      "cd": null,
+      "cost": 0,
+      "desc": "Ouvrir un de vos cadeaux de Noël. Terminez une mission pour gagner un cadeau.",
+      "frame": 117,
+      "id": "<enum _TAction @84>",
+      "name": "Ouvrir un cadeau",
+      "\u0019wZP": -30,
+      "quick": true,
+      "stance": "<enum _SLessonInfost @3>"
+    },
+    {
+      "cd": null,
+      "cost": 0,
+      "desc": "Ouvrir un de vos cadeaux de Noël. Terminez une mission pour gagner un cadeau.",
+      "frame": 117,
+      "id": "<enum _TAction @85>",
+      "name": "Ouvrir un cadeau",
+      "\u0019wZP": -30,
+      "quick": true,
+      "stance": "<enum _SLessonInfost @4>"
+    }
+  ],
+  "\u000eD5W\u0003": [
+    {
+      "cleanable": 0,
+      "desc": "Insensible à tout. On ne peut pas intéragir avec l'élève tant qu'il est endormi.",
+      "id": "<enum _SState @0>",
+      "name": "Endormi"
+    },
+    {
+      "cleanable": 0,
+      "desc": "Tant qu'il rigole, vous perdez un point de self-control par tour.",
+      "id": "<enum _SState @1>",
+      "name": "Mort de rire"
+    },
+    {
+      "cleanable": 0,
+      "desc": "A chaque gain de savoir, l'élève dissipé vous fait perdre du self-control.",
+      "id": "<enum _SState @2>",
+      "name": "Dissipé"
+    },
+    {
+      "cleanable": 0,
+      "desc": "Les dégâts reçus par l'élève sont réduits de 1 point.",
+      "id": "<enum _SState @3>",
+      "name": "Débile"
+    },
+    {
+      "cleanable": 0,
+      "desc": "L'élève agit plus souvent.",
+      "id": "<enum _SState @4>",
+      "name": "Accélération"
+    },
+    {
+      "cleanable": -1,
+      "desc": "Etat \ncritique ! Insensible à tout.",
+      "id": "<enum _SState @5>",
+      "name": "Tétanisé"
+    },
+    {
+      "cleanable": -1,
+      "desc": "Etat \ncritique ! Insensible à tout.",
+      "id": "<enum _SState @6>",
+      "name": "KO"
+    },
+    {
+      "cleanable": 0,
+      "desc": "+1 aux dégâts de l'élève. Agit plus souvent.",
+      "id": "<enum _SState @7>",
+      "name": "Enervé"
+    },
+    {
+      "cleanable": 0,
+      "desc": "+1 {boredom} à chaque tour.",
+      "id": "<enum _SState @8>",
+      "name": "Boude"
+    },
+    {
+      "cleanable": -1,
+      "desc": "Impossible à cibler. Peut se déplacer sans être vu.",
+      "id": "<enum _SState @9>",
+      "name": "Invisible"
+    },
+    {
+      "cleanable": 0,
+      "desc": "Tant qu'il mâche, vous perdez un point de self-control par tour.",
+      "id": "<enum _SState @10>",
+      "name": "Mastication"
+    },
+    {
+      "cleanable": -1,
+      "desc": "Etat \ncritique ! L'élève reproduit les actions d'un autre élève.",
+      "id": "<enum _SState @11>",
+      "name": "Clone"
+    },
+    {
+      "cleanable": 0,
+      "desc": "L'élève prend le même caractère qu'un autre élève. Il peut agir comme lui.",
+      "id": "<enum _SState @12>",
+      "name": "Copiage"
+    },
+    {
+      "cleanable": -1,
+      "desc": "Etat \ncritique ! S'il est à côté de son amoureux, l'élève est insensible à l'enseignement. S'il n'est pas à côté, il s'ennuie..",
+      "id": "<enum _SState @13>",
+      "name": "Amoureux"
+    },
+    {
+      "cleanable": -1,
+      "desc": "Etat \ncritique ! L'élève résiste énormément à l'enseignement.",
+      "id": "<enum _SState @14>",
+      "name": "Coeur brisé"
+    },
+    {
+      "cleanable": 1,
+      "desc": "+1 à sa note quand cet élève sera battu.",
+      "id": "<enum _SState @15>",
+      "name": "Note +1"
+    },
+    {
+      "cleanable": 1,
+      "desc": "+1 à sa note quand cet élève sera battu.",
+      "id": "<enum _SState @16>",
+      "name": "Note +1"
+    },
+    {
+      "cleanable": 1,
+      "desc": "Les dégâts de l'élève sont réduits à 0.",
+      "id": "<enum _SState @17>",
+      "name": "Inoffensif"
+    },
+    {
+      "cleanable": 0,
+      "desc": "Ne comprend rien. Les dégâts reçus sont inversés !",
+      "id": "<enum _SState @18>",
+      "name": "Largué"
+    },
+    {
+      "cleanable": 1,
+      "desc": "Votre chouchou vous fait profiter de son action spéciale tant qu'il est actif.",
+      "id": "<enum _SState @19>",
+      "name": "Chouchou"
+    },
+    {
+      "cleanable": 1,
+      "desc": "Le prochain gain de savoir de cet élève sera doublé.",
+      "id": "<enum _SState @20>",
+      "name": "Illumination"
+    },
+    {
+      "cleanable": 0,
+      "desc": "Tant qu'il discute, l'élève résiste beaucoup à l'enseignement.",
+      "id": "<enum _SState @21>",
+      "name": "Discute"
+    },
+    {
+      "cleanable": 1,
+      "desc": "+1 {life} au prochain gain de savoir de cet élève.",
+      "id": "<enum _SState @22>",
+      "name": "Attentif"
+    },
+    {
+      "cleanable": 1,
+      "desc": "+2 {life} au prochain gain de savoir de cet élève.",
+      "id": "<enum _SState @23>",
+      "name": "Très attentif"
+    },
+    {
+      "cleanable": 0,
+      "desc": "+1 {boredom} à chaque tour.",
+      "id": "<enum _SState @24>",
+      "name": "Dans la lune"
+    },
+    {
+      "cleanable": 1,
+      "desc": "Pris dans son travail, l'élève perd 1 {life} par tour et ne peut plus être ciblé.",
+      "id": "<enum _SState @25>",
+      "name": "Travail personnel"
+    },
+    {
+      "cleanable": 0,
+      "desc": "\"Tic tic tic tic...\" Vous perdez 1 point de self-control à chaque tour.",
+      "id": "<enum _SState @26>",
+      "name": "Critérium"
+    },
+    {
+      "cleanable": 0,
+      "desc": "Chantonne le dernier refrain à la mode. Vous perdez 1 point de self-control à chaque tour.",
+      "id": "<enum _SState @27>",
+      "name": "Chantonne"
+    },
+    {
+      "cleanable": 0,
+      "desc": "Une poupée pleine d'aiguilles ! ? Vous perdez 2 points de self-control à chaque tour. Aïe !",
+      "id": "<enum _SState @28>",
+      "name": "Supplice vaudou"
+    },
+    {
+      "cleanable": 0,
+      "desc": "A chaque tour, cet élève ajoute 1 {boredom} à un de ses camarades.",
+      "id": "<enum _SState @29>",
+      "name": "Démotivant"
+    },
+    {
+      "cleanable": 1,
+      "desc": "L'élève perd 1 {life} pendant 3 tours. S'il est battu par la bombe, tous les élèves autour de lui perdent 2 {life}.",
+      "id": "<enum _SState @30>",
+      "name": "Bombe 3"
+    },
+    {
+      "cleanable": 1,
+      "desc": "L'élève perd 1 {life} pendant 3 tours. S'il est battu par la bombe, tous les élèves autour de lui perdent 2 {life}.",
+      "id": "<enum _SState @31>",
+      "name": "Bombe 2"
+    },
+    {
+      "cleanable": 1,
+      "desc": "L'élève perd 1 {life} pendant 3 tours. S'il est battu par la bombe, tous les élèves autour de lui perdent 2 {life}.",
+      "id": "<enum _SState @32>",
+      "name": "Bombe 1"
+    },
+    {
+      "cleanable": 1,
+      "desc": "A chaque tour, cet élève vous fait gagner un point de self-control par élève actif autour de lui.",
+      "id": "<enum _SState @33>",
+      "name": "Transfert vital"
+    },
+    {
+      "cleanable": 0,
+      "desc": "Va vous agresser violemment au prochain tour.",
+      "id": "<enum _SState @34>",
+      "name": "Enragé"
+    },
+    {
+      "cleanable": 1,
+      "desc": "L'élève n'agit plus. Le mal au crâne disparait en 4 tours, ou avant si l'élève reçoit des dégâts.",
+      "id": "<enum _SState @35>",
+      "name": "Mal au crâne"
+    },
+    {
+      "cleanable": 1,
+      "desc": "Les dégâts de l'élève sont réduits de 1.",
+      "id": "<enum _SState @36>",
+      "name": "Ramollo"
+    }
+  ],
+  "+#\u0017\u0017\u0002": [
+    {
+      "desc": null,
+      "id": "<enum _SAction @0>",
+      "level": 0,
+      "name": "Chuchotement"
+    },
+    {
+      "desc": null,
+      "id": "<enum _SAction @1>",
+      "level": 1,
+      "name": "Rire sardonique"
+    },
+    {
+      "desc": null,
+      "id": "<enum _SAction @2>",
+      "level": 1,
+      "name": "Bruit strident"
+    },
+    {
+      "announce": null,
+      "CN\u0016\u0012": 2,
+      "desc": null,
+      "id": "<enum _SAction @3>",
+      "level": 2,
+      "name": "Sonnerie de la mort"
+    },
+    {
+      "announce": null,
+      "CN\u0016\u0012": 2,
+      "desc": null,
+      "id": "<enum _SAction @4>",
+      "level": 3,
+      "name": "Ardoise de l'au-delà"
+    },
+    {
+      "announce": null,
+      "CN\u0016\u0012": 2,
+      "desc": null,
+      "id": "<enum _SAction @5>",
+      "level": 4,
+      "name": "Pétard super mammouth"
+    },
+    {
+      "announce": null,
+      "CN\u0016\u0012": 2,
+      "desc": null,
+      "id": "<enum _SAction @6>",
+      "level": 0,
+      "name": "Critérium de l'enfer"
+    },
+    {
+      "desc": null,
+      "id": "<enum _SAction @7>",
+      "level": 0,
+      "name": "Bâillement"
+    },
+    {
+      "desc": null,
+      "id": "<enum _SAction @8>",
+      "level": 1,
+      "name": "Coussin péteur"
+    },
+    {
+      "desc": null,
+      "id": "<enum _SAction @9>",
+      "level": 1,
+      "name": "Fredonne"
+    },
+    {
+      "desc": null,
+      "id": "<enum _SAction @10>",
+      "level": 1,
+      "name": "Ouin !"
+    },
+    {
+      "announce": null,
+      "CN\u0016\u0012": 2,
+      "desc": null,
+      "id": "<enum _SAction @11>",
+      "level": 1,
+      "name": "Tube de l'été"
+    },
+    {
+      "desc": null,
+      "id": "<enum _SAction @12>",
+      "level": 0,
+      "name": "Boulette en papier"
+    },
+    {
+      "announce": null,
+      "CN\u0016\u0012": 2,
+      "desc": null,
+      "id": "<enum _SAction @13>",
+      "level": 2,
+      "name": "Elastique meurtrier"
+    },
+    {
+      "desc": null,
+      "id": "<enum _SAction @14>",
+      "level": 1,
+      "name": "Avion en papier"
+    },
+    {
+      "announce": null,
+      "CN\u0016\u0012": 2,
+      "desc": null,
+      "id": "<enum _SAction @15>",
+      "level": 3,
+      "name": "Pavé de la Sorbonne"
+    },
+    {
+      "announce": null,
+      "CN\u0016\u0012": 2,
+      "desc": null,
+      "id": "<enum _SAction @16>",
+      "level": 3,
+      "name": "Missile téléguidé"
+    },
+    {
+      "desc": null,
+      "id": "<enum _SAction @17>",
+      "level": 1,
+      "name": "Punaises"
+    },
+    {
+      "announce": null,
+      "CN\u0016\u0012": 2,
+      "desc": null,
+      "id": "<enum _SAction @18>",
+      "level": 3,
+      "name": "Eclair"
+    },
+    {
+      "announce": null,
+      "CN\u0016\u0012": 2,
+      "desc": null,
+      "id": "<enum _SAction @19>",
+      "level": 2,
+      "name": "Lance-pierre"
+    },
+    {
+      "desc": null,
+      "id": "<enum _SAction @20>",
+      "level": 0,
+      "name": "Effluves"
+    },
+    {
+      "desc": null,
+      "id": "<enum _SAction @21>",
+      "level": 0,
+      "name": "Postillons"
+    },
+    {
+      "desc": null,
+      "id": "<enum _SAction @22>",
+      "level": 0,
+      "name": "Regard obsédant"
+    },
+    {
+      "desc": null,
+      "id": "<enum _SAction @23>",
+      "level": 1,
+      "name": "Craquements de doigts"
+    },
+    {
+      "desc": null,
+      "id": "<enum _SAction @24>",
+      "level": 1,
+      "name": "Grimace"
+    },
+    {
+      "announce": null,
+      "CN\u0016\u0012": 2,
+      "desc": null,
+      "id": "<enum _SAction @25>",
+      "level": 2,
+      "name": "Raclement de chaise"
+    },
+    {
+      "announce": null,
+      "CN\u0016\u0012": 2,
+      "desc": null,
+      "id": "<enum _SAction @26>",
+      "level": 3,
+      "name": "Insulte"
+    },
+    {
+      "announce": null,
+      "CN\u0016\u0012": 2,
+      "desc": null,
+      "id": "<enum _SAction @27>",
+      "level": 2,
+      "name": "Supplice vaudou"
+    },
+    {
+      "announce": null,
+      "CN\u0016\u0012": 2,
+      "desc": null,
+      "id": "<enum _SAction @28>",
+      "level": 1,
+      "name": "Démotivation"
+    },
+    {
+      "announce": null,
+      "CN\u0016\u0012": 2,
+      "desc": null,
+      "id": "<enum _SAction @29>",
+      "level": 4,
+      "name": "Harpon"
+    },
+    {
+      "desc": null,
+      "id": "<enum _SAction @30>",
+      "level": 1,
+      "name": "Odeur déplaisante"
+    },
+    {
+      "desc": null,
+      "id": "<enum _SAction @31>",
+      "level": null,
+      "name": "'pique'"
+    },
+    {
+      "desc": null,
+      "id": "<enum _SAction @32>",
+      "level": 1,
+      "name": "Vaninahahaaah !"
+    },
+    {
+      "desc": null,
+      "id": "<enum _SAction @33>",
+      "level": 0,
+      "name": "Tic tic tic"
+    },
+    {
+      "desc": null,
+      "id": "<enum _SAction @34>",
+      "level": 0,
+      "name": "Ahahah"
+    },
+    {
+      "desc": null,
+      "id": "<enum _SAction @35>",
+      "level": 0,
+      "name": "Dissipé"
+    },
+    {
+      "desc": null,
+      "id": "<enum _SAction @36>",
+      "level": 0,
+      "name": "Mâchouillage"
+    },
+    {
+      "desc": null,
+      "id": "<enum _SAction @37>",
+      "level": 1,
+      "name": "Ronflement"
+    },
+    {
+      "desc": null,
+      "id": "<enum _SAction @38>",
+      "level": 1,
+      "name": "Crise de timidité"
+    },
+    {
+      "desc": null,
+      "id": "<enum _SAction @39>",
+      "level": 1,
+      "name": "Petit génie"
+    },
+    {
+      "desc": null,
+      "id": "<enum _SAction @40>",
+      "level": 0,
+      "name": "Boude"
+    },
+    {
+      "desc": null,
+      "id": "<enum _SAction @41>",
+      "level": 0,
+      "name": "Dégâts collatéraux"
+    },
+    {
+      "desc": null,
+      "id": "<enum _SAction @42>",
+      "level": 0,
+      "name": "Bombe"
+    },
+    {
+      "desc": null,
+      "id": "<enum _SAction @43>",
+      "level": 0,
+      "name": "Explosion"
+    },
+    {
+      "announce": null,
+      "CN\u0016\u0012": 2,
+      "desc": null,
+      "id": "<enum _SAction @44>",
+      "level": 0,
+      "name": "Cape d'invisibilité"
+    },
+    {
+      "announce": null,
+      "CN\u0016\u0012": 2,
+      "desc": null,
+      "id": "<enum _SAction @45>",
+      "level": 0,
+      "name": "Largué"
+    },
+    {
+      "announce": null,
+      "CN\u0016\u0012": 2,
+      "desc": null,
+      "id": "<enum _SAction @46>",
+      "level": 0,
+      "name": "Mort de rire"
+    },
+    {
+      "announce": null,
+      "CN\u0016\u0012": 2,
+      "desc": null,
+      "id": "<enum _SAction @47>",
+      "level": 0,
+      "name": "Endormi"
+    },
+    {
+      "announce": null,
+      "CN\u0016\u0012": 2,
+      "desc": null,
+      "id": "<enum _SAction @48>",
+      "level": 0,
+      "name": "Petit creux"
+    },
+    {
+      "announce": null,
+      "CN\u0016\u0012": 3,
+      "desc": null,
+      "id": "<enum _SAction @49>",
+      "level": 0,
+      "name": "Débile"
+    },
+    {
+      "announce": null,
+      "CN\u0016\u0012": 2,
+      "desc": null,
+      "id": "<enum _SAction @50>",
+      "level": 0,
+      "name": "Enervé"
+    },
+    {
+      "announce": null,
+      "CN\u0016\u0012": 2,
+      "desc": null,
+      "id": "<enum _SAction @51>",
+      "level": 0,
+      "name": "Clonage"
+    },
+    {
+      "announce": null,
+      "CN\u0016\u0012": 2,
+      "desc": null,
+      "id": "<enum _SAction @52>",
+      "level": 0,
+      "name": "Dissipé"
+    },
+    {
+      "announce": null,
+      "CN\u0016\u0012": 2,
+      "desc": null,
+      "id": "<enum _SAction @53>",
+      "level": 0,
+      "name": "Dans la lune"
+    },
+    {
+      "announce": null,
+      "CN\u0016\u0012": 3,
+      "desc": null,
+      "id": "<enum _SAction @54>",
+      "level": 0,
+      "name": "La barbe..."
+    },
+    {
+      "announce": null,
+      "CN\u0016\u0012": 2,
+      "desc": null,
+      "id": "<enum _SAction @55>",
+      "level": 0,
+      "name": "Disparition !"
+    },
+    {
+      "announce": null,
+      "CN\u0016\u0012": 2,
+      "desc": null,
+      "id": "<enum _SAction @56>",
+      "level": 0,
+      "name": "Bagarre"
+    },
+    {
+      "announce": null,
+      "CN\u0016\u0012": 2,
+      "desc": null,
+      "id": "<enum _SAction @57>",
+      "level": 0,
+      "name": "Prête son goûter"
+    },
+    {
+      "announce": null,
+      "CN\u0016\u0012": 2,
+      "desc": null,
+      "id": "<enum _SAction @58>",
+      "level": 0,
+      "name": "Berceuse"
+    },
+    {
+      "announce": null,
+      "CN\u0016\u0012": 2,
+      "desc": null,
+      "id": "<enum _SAction @59>",
+      "level": 0,
+      "name": "Bonne blague"
+    },
+    {
+      "announce": null,
+      "CN\u0016\u0012": 3,
+      "desc": null,
+      "id": "<enum _SAction @60>",
+      "level": 0,
+      "name": "Débile"
+    },
+    {
+      "announce": null,
+      "CN\u0016\u0012": 2,
+      "desc": null,
+      "id": "<enum _SAction @61>",
+      "level": 0,
+      "name": "Dans la lune"
+    },
+    {
+      "announce": null,
+      "CN\u0016\u0012": 2,
+      "desc": null,
+      "id": "<enum _SAction @62>",
+      "level": 0,
+      "name": "Papote"
+    },
+    {
+      "announce": null,
+      "CN\u0016\u0012": 2,
+      "desc": null,
+      "id": "<enum _SAction @63>",
+      "level": 1,
+      "name": "Lève la main"
+    },
+    {
+      "announce": null,
+      "CN\u0016\u0012": 2,
+      "desc": null,
+      "id": "<enum _SAction @64>",
+      "level": 1,
+      "name": "Lève la main"
+    },
+    {
+      "announce": null,
+      "CN\u0016\u0012": 2,
+      "desc": null,
+      "id": "<enum _SAction @65>",
+      "level": 1,
+      "name": "Lève la main"
+    },
+    {
+      "announce": null,
+      "CN\u0016\u0012": 2,
+      "desc": null,
+      "id": "<enum _SAction @66>",
+      "level": 1,
+      "name": "Lève la main"
+    },
+    {
+      "announce": null,
+      "CN\u0016\u0012": 2,
+      "desc": null,
+      "id": "<enum _SAction @67>",
+      "level": 1,
+      "name": "Lève la main"
+    },
+    {
+      "announce": null,
+      "CN\u0016\u0012": 0,
+      "desc": null,
+      "id": "<enum _SAction @68>",
+      "level": 0,
+      "name": "Ennui"
+    },
+    {
+      "announce": null,
+      "CN\u0016\u0012": 2,
+      "desc": null,
+      "id": "<enum _SAction @69>",
+      "level": 0,
+      "name": "Prendre exemple"
+    },
+    {
+      "announce": null,
+      "CN\u0016\u0012": 2,
+      "desc": null,
+      "id": "<enum _SAction @70>",
+      "level": 0,
+      "name": "Passe un truc"
+    },
+    {
+      "announce": null,
+      "CN\u0016\u0012": 1,
+      "desc": null,
+      "id": "<enum _SAction @71>",
+      "level": 0,
+      "name": "Coup de foudre"
+    },
+    {
+      "announce": null,
+      "CN\u0016\u0012": 1,
+      "desc": null,
+      "id": "<enum _SAction @72>",
+      "level": 0,
+      "name": "Rupture"
+    },
+    {
+      "desc": null,
+      "id": "<enum _SAction @73>",
+      "level": 3,
+      "name": "Rage"
+    },
+    {
+      "desc": null,
+      "id": "<enum _SAction @74>",
+      "level": 4,
+      "name": "Redoublants tourmenteurs",
+      "ultima": 50
+    },
+    {
+      "desc": null,
+      "id": "<enum _SAction @75>",
+      "level": 1,
+      "name": "Nuage gazeux",
+      "ultima": 50
+    },
+    {
+      "desc": null,
+      "id": "<enum _SAction @76>",
+      "level": 2,
+      "name": "Concert privé",
+      "ultima": 50
+    },
+    {
+      "desc": null,
+      "id": "<enum _SAction @77>",
+      "level": 0,
+      "name": "Aura de débilité",
+      "ultima": 35
+    },
+    {
+      "desc": null,
+      "id": "<enum _SAction @78>",
+      "level": 2,
+      "name": "Sale Chouchou",
+      "ultima": 40
+    },
+    {
+      "desc": null,
+      "id": "<enum _SAction @79>",
+      "level": 1,
+      "name": "Tornade",
+      "ultima": 50
+    },
+    {
+      "desc": null,
+      "id": "<enum _SAction @80>",
+      "level": 4,
+      "name": "Tu m'expliques ?",
+      "ultima": 50
+    },
+    {
+      "desc": null,
+      "id": "<enum _SAction @81>",
+      "level": 1,
+      "name": "Question de l'enfer",
+      "ultima": 30
+    },
+    {
+      "desc": null,
+      "id": "<enum _SAction @82>",
+      "level": 1,
+      "name": "Malaise vagal",
+      "ultima": 50
+    },
+    {
+      "desc": null,
+      "id": "<enum _SAction @83>",
+      "level": 1,
+      "name": "Gaz hilarant",
+      "ultima": 50
+    },
+    {
+      "desc": null,
+      "id": "<enum _SAction @84>",
+      "level": 0,
+      "name": "Supersonique",
+      "ultima": 35
+    },
+    {
+      "desc": null,
+      "id": "<enum _SAction @85>",
+      "level": 1,
+      "name": "Odeurs de cantine",
+      "ultima": 50
+    },
+    {
+      "desc": null,
+      "id": "<enum _SAction @86>",
+      "level": 3,
+      "name": "Calomnie",
+      "ultima": 35
+    },
+    {
+      "desc": null,
+      "id": "<enum _SAction @87>",
+      "level": 1,
+      "name": "Morphée",
+      "ultima": 50
+    },
+    {
+      "desc": null,
+      "id": "<enum _SAction @88>",
+      "level": 4,
+      "name": "Lancé de voisin",
+      "ultima": 50
+    }
+  ],
+  "_-d\u0010\u0003": [
+    {
+      "desc": null,
+      "hostility": 0,
+      "id": "<enum _SChar @0>",
+      "level": 0,
+      "\u000bi}\u0003": 0,
+      "NV\u0010U": 0,
+      "name": null,
+      "rare": -1,
+      "unique": 0
+    },
+    {
+      "desc": "Bon élève.",
+      "hostility": 1,
+      "id": "<enum _SChar @1>",
+      "level": 0,
+      "\u000bi}\u0003": 0,
+      "NV\u0010U": 0,
+      "name": "Appliqué",
+      "rare": -1,
+      "unique": 1
+    },
+    {
+      "desc": "Doit faire des efforts de comportement.",
+      "hostility": 1,
+      "id": "<enum _SChar @2>",
+      "level": 0,
+      "\u000bi}\u0003": 0,
+      "NV\u0010U": 0,
+      "name": "Energique",
+      "rare": -1,
+      "unique": 1
+    },
+    {
+      "desc": "Sérieux dans l'ensemble, se dissipe vite.",
+      "hostility": 1,
+      "id": "<enum _SChar @3>",
+      "level": 0,
+      "\u000bi}\u0003": 0,
+      "NV\u0010U": -1,
+      "name": "Loquace",
+      "rare": -1,
+      "unique": 1
+    },
+    {
+      "desc": "Elocution difficile.",
+      "hostility": 1,
+      "id": "<enum _SChar @4>",
+      "level": 0,
+      "\u000bi}\u0003": 0,
+      "NV\u0010U": -1,
+      "name": "Appareil dentaire",
+      "rare": -1,
+      "unique": 1
+    },
+    {
+      "desc": "Content d'être là.",
+      "hostility": 1,
+      "id": "<enum _SChar @5>",
+      "level": 0,
+      "\u000bi}\u0003": 0,
+      "NV\u0010U": 0,
+      "name": "Jovial",
+      "rare": -1,
+      "unique": 1
+    },
+    {
+      "desc": "Bon tireur. Prudence.",
+      "hostility": 3,
+      "id": "<enum _SChar @6>",
+      "level": 0,
+      "\u000bi}\u0003": 0,
+      "NV\u0010U": 0,
+      "name": "Oeil de lynx",
+      "rare": -1,
+      "unique": 1
+    },
+    {
+      "desc": "Elève sérieux... la plupart du temps.",
+      "hostility": 2,
+      "id": "<enum _SChar @7>",
+      "level": 0,
+      "\u000bi}\u0003": 0,
+      "NV\u0010U": 0,
+      "name": "Intéressé",
+      "rare": -1,
+      "unique": 1
+    },
+    {
+      "desc": "Elève retors.",
+      "hostility": 3,
+      "id": "<enum _SChar @8>",
+      "level": 0,
+      "\u000bi}\u0003": 1,
+      "NV\u0010U": 0,
+      "name": "Fourbe",
+      "rare": -1,
+      "unique": 1
+    },
+    {
+      "desc": "Beaucoup de travail en perspective.",
+      "hostility": 2,
+      "id": "<enum _SChar @9>",
+      "level": 0,
+      "\u000bi}\u0003": 0,
+      "NV\u0010U": 2,
+      "name": "Nul",
+      "rare": -1,
+      "unique": 1
+    },
+    {
+      "desc": "Apprend trèèès lentement.",
+      "hostility": 2,
+      "id": "<enum _SChar @10>",
+      "level": 0,
+      "\u000bi}\u0003": 2,
+      "NV\u0010U": 0,
+      "name": "Lent",
+      "rare": -1,
+      "unique": 1
+    },
+    {
+      "desc": "Toujours dans la lune.",
+      "hostility": 5,
+      "id": "<enum _SChar @11>",
+      "level": 3,
+      "\u000bi}\u0003": 1,
+      "NV\u0010U": 1,
+      "name": "Rêveur",
+      "rare": 1,
+      "unique": 2
+    },
+    {
+      "desc": "Dort tout le temps.",
+      "hostility": 2,
+      "id": "<enum _SChar @12>",
+      "level": 0,
+      "\u000bi}\u0003": 0,
+      "NV\u0010U": 0,
+      "name": "Gros dormeur",
+      "rare": 2,
+      "unique": 2
+    },
+    {
+      "desc": "Aime faire souffrir.",
+      "hostility": 3,
+      "id": "<enum _SChar @13>",
+      "level": 1,
+      "\u000bi}\u0003": 0,
+      "NV\u0010U": 0,
+      "name": "Cruel",
+      "rare": 3,
+      "unique": 1
+    },
+    {
+      "desc": "Excellent appétit.",
+      "hostility": 3,
+      "id": "<enum _SChar @14>",
+      "level": 2,
+      "\u000bi}\u0003": 0,
+      "NV\u0010U": 0,
+      "name": "Gourmand",
+      "rare": 2,
+      "unique": 2
+    },
+    {
+      "desc": "Elève très actif, difficulté à se concentrer.",
+      "hostility": 5,
+      "id": "<enum _SChar @15>",
+      "level": 12,
+      "\u000bi}\u0003": 0,
+      "NV\u0010U": 1,
+      "name": "Hyperactif",
+      "rare": 0,
+      "unique": 1
+    },
+    {
+      "desc": "Obsédé des farces et attrapes. Elève dangereux !",
+      "hostility": 5,
+      "id": "<enum _SChar @16>",
+      "level": 7,
+      "\u000bi}\u0003": 0,
+      "NV\u0010U": 0,
+      "name": "Farceur",
+      "rare": 3,
+      "unique": 2
+    },
+    {
+      "desc": "Toujours prêt pour la rigolade.",
+      "hostility": 4,
+      "id": "<enum _SChar @17>",
+      "level": 1,
+      "\u000bi}\u0003": 0,
+      "NV\u0010U": 0,
+      "name": "Rigolo",
+      "rare": 2,
+      "unique": 2
+    },
+    {
+      "desc": "Qui ça ?",
+      "hostility": 2,
+      "id": "<enum _SChar @18>",
+      "level": 0,
+      "\u000bi}\u0003": 0,
+      "NV\u0010U": 0,
+      "name": "Timide",
+      "rare": 1,
+      "unique": 2
+    },
+    {
+      "desc": "Aime poser des questions.",
+      "hostility": 2,
+      "id": "<enum _SChar @19>",
+      "level": 0,
+      "\u000bi}\u0003": 0,
+      "NV\u0010U": 0,
+      "name": "Curieux",
+      "rare": 0,
+      "unique": 1
+    },
+    {
+      "desc": "Des difficultés d'apprentissage",
+      "hostility": 3,
+      "id": "<enum _SChar @20>",
+      "level": 3,
+      "\u000bi}\u0003": 1,
+      "NV\u0010U": 1,
+      "name": "Pas doué",
+      "rare": 1,
+      "unique": 1
+    },
+    {
+      "desc": "Aucune considération pour les autres.",
+      "hostility": 3,
+      "id": "<enum _SChar @21>",
+      "level": 0,
+      "\u000bi}\u0003": 0,
+      "NV\u0010U": 0,
+      "name": "Sans gêne",
+      "rare": 3,
+      "unique": 2
+    },
+    {
+      "desc": "Manque d'entrain, capacités mal exploitées.",
+      "hostility": 4,
+      "id": "<enum _SChar @22>",
+      "level": 4,
+      "\u000bi}\u0003": 1,
+      "NV\u0010U": 1,
+      "name": "Tout mou",
+      "rare": 0,
+      "unique": 1
+    },
+    {
+      "desc": "Comprend vite et bien. Attention à l'ego.",
+      "hostility": 2,
+      "id": "<enum _SChar @23>",
+      "level": 0,
+      "\u000bi}\u0003": 0,
+      "NV\u0010U": -1,
+      "name": "Intello",
+      "rare": 2,
+      "unique": 2
+    },
+    {
+      "desc": "Bavarde tout le temps.",
+      "hostility": 4,
+      "id": "<enum _SChar @24>",
+      "level": 0,
+      "\u000bi}\u0003": 1,
+      "NV\u0010U": 1,
+      "name": "Très bavard",
+      "rare": 1,
+      "unique": 2
+    },
+    {
+      "desc": "Va souvent aux toilettes.",
+      "hostility": 3,
+      "id": "<enum _SChar @25>",
+      "level": 8,
+      "\u000bi}\u0003": 0,
+      "NV\u0010U": 0,
+      "name": "Incontinent",
+      "rare": 2,
+      "unique": 1
+    },
+    {
+      "desc": "Pas très solide.",
+      "hostility": 1,
+      "id": "<enum _SChar @26>",
+      "level": 0,
+      "\u000bi}\u0003": 0,
+      "NV\u0010U": 0,
+      "name": "Fragile",
+      "rare": 1,
+      "unique": 1
+    },
+    {
+      "desc": "Ne dort jamais. Ses notes s'en ressentent.",
+      "hostility": 3,
+      "id": "<enum _SChar @27>",
+      "level": 0,
+      "\u000bi}\u0003": 1,
+      "NV\u0010U": 1,
+      "name": "Insomniaque",
+      "rare": 3,
+      "unique": 1
+    },
+    {
+      "desc": "Copie le caractère de ses voisins.",
+      "hostility": 3,
+      "id": "<enum _SChar @28>",
+      "level": 17,
+      "\u000bi}\u0003": 0,
+      "NV\u0010U": 0,
+      "name": "Influençable",
+      "rare": 3,
+      "unique": 1
+    },
+    {
+      "desc": "Tombe amoureux en sursaut.",
+      "hostility": 4,
+      "id": "<enum _SChar @29>",
+      "level": 12,
+      "\u000bi}\u0003": 0,
+      "NV\u0010U": 0,
+      "name": "Coeur tendre",
+      "rare": 3,
+      "unique": 2
+    },
+    {
+      "desc": "Elève étrange. A surveiller.",
+      "hostility": 5,
+      "id": "<enum _SChar @30>",
+      "level": 15,
+      "\u000bi}\u0003": 0,
+      "NV\u0010U": 0,
+      "name": "Sorcier",
+      "rare": 4,
+      "unique": 2
+    },
+    {
+      "desc": "Adore apporter des trucs à l'école.",
+      "hostility": 4,
+      "id": "<enum _SChar @31>",
+      "level": 12,
+      "\u000bi}\u0003": 0,
+      "NV\u0010U": 0,
+      "name": "Collectionneur",
+      "rare": 4,
+      "unique": 1
+    },
+    {
+      "desc": "Cet élève sent parfois bizarre.",
+      "hostility": 3,
+      "id": "<enum _SChar @32>",
+      "level": 0,
+      "\u000bi}\u0003": 0,
+      "NV\u0010U": 0,
+      "name": "Musqué",
+      "rare": 4,
+      "unique": 1
+    },
+    {
+      "desc": "Connait toutes les chansons, a tous les goodies.",
+      "hostility": 3,
+      "id": "<enum _SChar @33>",
+      "level": 10,
+      "\u000bi}\u0003": 0,
+      "NV\u0010U": 0,
+      "name": "Gros fan",
+      "rare": 4,
+      "unique": 1
+    },
+    {
+      "desc": "Ne rit pas.",
+      "hostility": 2,
+      "id": "<enum _SChar @34>",
+      "level": 0,
+      "\u000bi}\u0003": 0,
+      "NV\u0010U": -1,
+      "name": "Très sérieux",
+      "rare": 1,
+      "unique": 1
+    },
+    {
+      "desc": "Fait du bruit.",
+      "hostility": 2,
+      "id": "<enum _SChar @35>",
+      "level": 0,
+      "\u000bi}\u0003": 0,
+      "NV\u0010U": 0,
+      "name": "Casse-pied",
+      "rare": 0,
+      "unique": 1
+    },
+    {
+      "desc": "Fait beaucoup de bruit en classe.",
+      "hostility": 4,
+      "id": "<enum _SChar @36>",
+      "level": 10,
+      "\u000bi}\u0003": 0,
+      "NV\u0010U": 0,
+      "name": "Bruyant",
+      "rare": 1,
+      "unique": 1
+    },
+    {
+      "desc": "On n'entend que lui.",
+      "hostility": 5,
+      "id": "<enum _SChar @37>",
+      "level": 20,
+      "\u000bi}\u0003": 0,
+      "NV\u0010U": 0,
+      "name": "Insupportable",
+      "rare": 2,
+      "unique": 2
+    },
+    {
+      "desc": "Toujours sur la corde raide.",
+      "hostility": 2,
+      "id": "<enum _SChar @38>",
+      "level": 0,
+      "\u000bi}\u0003": 0,
+      "NV\u0010U": 0,
+      "name": "Insolent",
+      "rare": 1,
+      "unique": 1
+    },
+    {
+      "desc": "Esprit tortueux, apprécie la torture mentale.",
+      "hostility": 4,
+      "id": "<enum _SChar @39>",
+      "level": 10,
+      "\u000bi}\u0003": 0,
+      "NV\u0010U": 0,
+      "name": "Manipulateur",
+      "rare": 2,
+      "unique": 1
+    },
+    {
+      "desc": "Pouvoirs surnaturels probables.",
+      "hostility": 5,
+      "id": "<enum _SChar @40>",
+      "level": 20,
+      "\u000bi}\u0003": 0,
+      "NV\u0010U": 0,
+      "name": "Démoniaque",
+      "rare": 3,
+      "unique": 2
+    },
+    {
+      "desc": "Aime mettre le bazar.",
+      "hostility": 2,
+      "id": "<enum _SChar @41>",
+      "level": 0,
+      "\u000bi}\u0003": 0,
+      "NV\u0010U": 0,
+      "name": "Tapageur",
+      "rare": 1,
+      "unique": 1
+    },
+    {
+      "desc": "Elève à surveiller.",
+      "hostility": 4,
+      "id": "<enum _SChar @42>",
+      "level": 10,
+      "\u000bi}\u0003": 0,
+      "NV\u0010U": 0,
+      "name": "Violent",
+      "rare": 2,
+      "unique": 1
+    },
+    {
+      "desc": "Pulsions destructrices. Prudence.",
+      "hostility": 5,
+      "id": "<enum _SChar @43>",
+      "level": 20,
+      "\u000bi}\u0003": 0,
+      "NV\u0010U": 0,
+      "name": "Brutal",
+      "rare": 3,
+      "unique": 2
+    }
+  ],
+  ";\u001c;`\u0002": [
+    {
+      "always": true,
+      "cost": [
+        100,
+        250
+      ],
+      "desc": "Vous récupérez ::OBJHEAL:: points de self-control.",
+      "flavor": "Un petit verre d'eau pétillante Batoit, ça fait du bien.",
+      "frame": 101,
+      "id": "<enum _TObject @0>",
+      "Qx8v\u0002": null,
+      "name": "Verre de Batoit",
+      "pack": [
+        3,
+        10
+      ]
+    },
+    {
+      "always": true,
+      "cost": [
+        100,
+        250
+      ],
+      "desc": "Vous récupérez ::OBJHEAL:: points de self-control.",
+      "flavor": "Une bouteille de Batoit, et ça repart !",
+      "frame": 102,
+      "id": "<enum _TObject @1>",
+      "Qx8v\u0002": null,
+      "name": "Bouteille de Batoit",
+      "pack": [
+        3,
+        10
+      ]
+    },
+    {
+      "always": true,
+      "cost": [
+        100,
+        250
+      ],
+      "desc": "Vous récupérez ::OBJHEAL:: points de self-control.",
+      "flavor": "Pour moi la Batoit, c'est cul sec !",
+      "frame": 103,
+      "id": "<enum _TObject @2>",
+      "Qx8v\u0002": null,
+      "name": "Jerrican de Batoit",
+      "pack": [
+        3,
+        10
+      ]
+    },
+    {
+      "always": false,
+      "cost": [
+        50,
+        120
+      ],
+      "desc": "L'élève ciblé perd tous ses états critiques et négatifs, et 2 {boredom}",
+      "flavor": "Toujours en pleine poire.",
+      "frame": 105,
+      "id": "<enum _TObject @3>",
+      "Qx8v\u0002": null,
+      "name": "Eponge",
+      "pack": [
+        3,
+        10
+      ]
+    },
+    {
+      "always": false,
+      "cost": [
+        60,
+        150
+      ],
+      "desc": "+2 {life} sur votre prochaine action de dégâts directs.",
+      "flavor": null,
+      "frame": 113,
+      "id": "<enum _TObject @4>",
+      "Qx8v\u0002": null,
+      "name": "Twinoïde",
+      "pack": [
+        3,
+        10
+      ]
+    },
+    {
+      "always": false,
+      "cost": [
+        60,
+        150
+      ],
+      "desc": "+2 {life} sur votre prochaine action de dégâts directs, puis +1 {life} à la suivante.",
+      "flavor": null,
+      "frame": 113,
+      "id": "<enum _TObject @5>",
+      "Qx8v\u0002": null,
+      "name": "Twinoïde vitaminée",
+      "pack": [
+        3,
+        10
+      ]
+    },
+    {
+      "always": false,
+      "cost": [
+        1000,
+        1000
+      ],
+      "desc": "indisponible en boutique",
+      "frame": null,
+      "id": "<enum _TObject @6>",
+      "Qx8v\u0002": 999,
+      "name": "Assistant étranger",
+      "pack": [
+        0,
+        0
+      ]
+    }
+  ],
+  "ZNTz\u0001": [
+    {
+      "desc": "C'est un téléphone portable rose avec un petit troll accroché dessus.",
+      "goal": "phone",
+      "id": "<enum _CItem @0>",
+      "name": "Téléphone portable",
+      "rare": 0,
+      "x\u00074!\u0002": null
+    },
+    {
+      "desc": "Un vrai talkie-walkie militaire. Il est lourd !",
+      "goal": "talky",
+      "id": "<enum _CItem @1>",
+      "name": "Talkie-walkie des Forces Spéciales",
+      "rare": 2,
+      "x\u00074!\u0002": null
+    },
+    {
+      "desc": "C'est un écran rempli de sable. On peut dessiner des trucs en tournant les molettes !",
+      "goal": "telec",
+      "id": "<enum _CItem @2>",
+      "name": "Télécran",
+      "rare": 0,
+      "x\u00074!\u0002": null
+    },
+    {
+      "desc": "Une balle de ping-pong blanche trois étoiles.",
+      "goal": "ball1",
+      "id": "<enum _CItem @3>",
+      "name": "Balle de ping-pong blanche",
+      "rare": 0,
+      "x\u00074!\u0002": null
+    },
+    {
+      "desc": "Une balle de ping-pong orange trois étoiles.",
+      "goal": "ball2",
+      "id": "<enum _CItem @4>",
+      "name": "Balle de ping-pong orange",
+      "rare": 0,
+      "x\u00074!\u0002": null
+    },
+    {
+      "desc": "Une totoche jaune. C'est la mode en ce moment, les totoches.",
+      "goal": "totoJ",
+      "id": "<enum _CItem @5>",
+      "name": "Totoche jaune",
+      "rare": 1,
+      "x\u00074!\u0002": null
+    },
+    {
+      "desc": "Une totoche verte. C'est joli le vert. Ca rappelle Frutiparc.",
+      "goal": "totoV",
+      "id": "<enum _CItem @6>",
+      "name": "Totoche verte",
+      "rare": 1,
+      "x\u00074!\u0002": null
+    },
+    {
+      "desc": "Tiens, une totoche rose. Vous ne l'aviez pas celle-là...",
+      "goal": "totoR",
+      "id": "<enum _CItem @7>",
+      "name": "Totoche rose",
+      "rare": 1,
+      "x\u00074!\u0002": null
+    },
+    {
+      "desc": "Une totoche bleue.",
+      "goal": "totoB",
+      "id": "<enum _CItem @8>",
+      "name": "Totoche bleue",
+      "rare": 1,
+      "x\u00074!\u0002": null
+    },
+    {
+      "desc": "Une totoche noire des Enfers super rare ! Quelle chance !",
+      "goal": "totoN",
+      "id": "<enum _CItem @9>",
+      "name": "Totoche noire des Enfers",
+      "rare": 3,
+      "x\u00074!\u0002": null
+    },
+    {
+      "desc": "C'est un capuchon de stylo noir.",
+      "goal": "capN",
+      "id": "<enum _CItem @10>",
+      "name": "Capuchon noir",
+      "rare": 0,
+      "x\u00074!\u0002": null
+    },
+    {
+      "desc": "Beurk, un capuchon tout mordillé... Celui-ci est bleu.",
+      "goal": "capB",
+      "id": "<enum _CItem @11>",
+      "name": "Capuchon bleu",
+      "rare": 0,
+      "x\u00074!\u0002": null
+    },
+    {
+      "desc": "Un capuchon tout mordillé... Celui-ci est rouge, et... Ho ! Il reste même un peu de salive dedans !",
+      "goal": "capR",
+      "id": "<enum _CItem @12>",
+      "name": "Capuchon rouge",
+      "rare": 0,
+      "x\u00074!\u0002": null
+    },
+    {
+      "desc": "C'est un capuchon de stylo vert.",
+      "goal": "capV",
+      "id": "<enum _CItem @13>",
+      "name": "Capuchon vert",
+      "rare": 0,
+      "x\u00074!\u0002": null
+    },
+    {
+      "desc": "Un compas doré. Certains n'ont pas de problème de budget on dirait...",
+      "goal": "compa",
+      "id": "<enum _CItem @14>",
+      "name": "Compas",
+      "rare": 3,
+      "x\u00074!\u0002": null
+    },
+    {
+      "desc": "Une équerre en or. Il me semble qu'il y a un compas qui va avec.",
+      "goal": "equer",
+      "id": "<enum _CItem @15>",
+      "name": "Equerre",
+      "rare": 3,
+      "x\u00074!\u0002": null
+    },
+    {
+      "desc": "Un élastique. Il a fait mal celui-là... Ça pique encore.",
+      "goal": "elast",
+      "id": "<enum _CItem @16>",
+      "name": "Elastique",
+      "rare": 0,
+      "x\u00074!\u0002": null
+    },
+    {
+      "desc": "Une balle rebondissante. Elle n'était pas facile à attraper !",
+      "goal": "bReb",
+      "id": "<enum _CItem @17>",
+      "name": "Balle rebondissante",
+      "rare": 1,
+      "x\u00074!\u0002": null
+    },
+    {
+      "desc": "Une grosse balle rebondissante. C'est très tentant de la balancer très fort contre le mur.",
+      "goal": "bReb2",
+      "id": "<enum _CItem @18>",
+      "name": "Balle rebondissante géante",
+      "rare": 1,
+      "x\u00074!\u0002": null
+    },
+    {
+      "desc": "Une balle de tennis. Ça vous rappelle que vous avez un match ce week-end à Roland Garros.",
+      "goal": "tennis",
+      "id": "<enum _CItem @19>",
+      "name": "Balle de tennis",
+      "rare": 0,
+      "x\u00074!\u0002": null
+    },
+    {
+      "desc": "Une de ces satanées puces... Au moins, celle-ci ne vous embêtera plus.",
+      "goal": "puceV",
+      "id": "<enum _CItem @20>",
+      "name": "Puce verte",
+      "rare": 0,
+      "x\u00074!\u0002": null
+    },
+    {
+      "desc": "Une puce rose... Heureusement, celle-ci est hors d'état de nuire.",
+      "goal": "puceR",
+      "id": "<enum _CItem @21>",
+      "name": "Puce rose",
+      "rare": 0,
+      "x\u00074!\u0002": null
+    },
+    {
+      "desc": "La puce noire démoniaque ! Ce n'est pas trop tôt. Depuis le temps que vous rêviez de mettre la main dessus...",
+      "goal": "puceN",
+      "id": "<enum _CItem @22>",
+      "name": "Puce noire démoniaque",
+      "rare": 3,
+      "x\u00074!\u0002": null
+    },
+    {
+      "desc": "Un dentier de vampire. Un grain de riz y est coincé, sûrement de la cantine.",
+      "goal": "dents",
+      "id": "<enum _CItem @23>",
+      "name": "Dents de vampire",
+      "rare": 1,
+      "x\u00074!\u0002": null
+    },
+    {
+      "desc": "Une pomme. Mordez une fois dedans pour la \"norriser\", elle aura bien plus de valeur !",
+      "goal": "pomme",
+      "id": "<enum _CItem @24>",
+      "name": "Pomme",
+      "rare": 0,
+      "x\u00074!\u0002": null
+    },
+    {
+      "desc": "On dirait le plan d'un robot humanoide... Il est signé \"chariottte\". Pas de doute, c'est bien à elle.",
+      "goal": "gort",
+      "id": "<enum _CItem @25>",
+      "name": "Plan de Gort",
+      "rare": 1,
+      "x\u00074!\u0002": null
+    },
+    {
+      "desc": "Une balle de Baseball. Ça... ça peut faire mal. Vraiment mal.",
+      "goal": "bball",
+      "id": "<enum _CItem @26>",
+      "name": "Balle de baseball",
+      "rare": 1,
+      "x\u00074!\u0002": null
+    },
+    {
+      "desc": "Une toupie de combat bleue. Ça ne plaisante plus à la récré !",
+      "goal": "toupB",
+      "id": "<enum _CItem @27>",
+      "name": "Toupie de combat bleue",
+      "rare": 0,
+      "x\u00074!\u0002": null
+    },
+    {
+      "desc": "Une toupie de combat. Celle-ci est verte.",
+      "goal": "toupV",
+      "id": "<enum _CItem @28>",
+      "name": "Toupie de combat verte",
+      "rare": 0,
+      "x\u00074!\u0002": null
+    },
+    {
+      "desc": "Une grosse toupie de combat. Elle doit faire mal celle-là.",
+      "goal": "toupR",
+      "id": "<enum _CItem @29>",
+      "name": "Toupie de combat Titan",
+      "rare": 2,
+      "x\u00074!\u0002": null
+    },
+    {
+      "desc": "Une toupie de combat. Elle est petite, mais elle génère de la lumière quand elle tourne.",
+      "goal": "toup1",
+      "id": "<enum _CItem @30>",
+      "name": "Toupie lumineuse",
+      "rare": 2,
+      "x\u00074!\u0002": null
+    },
+    {
+      "desc": "La légendaire toupie Nébuleuse. La puissance de l'Univers entre vos mains !",
+      "goal": "toup2",
+      "id": "<enum _CItem @31>",
+      "name": "Toupie Nébuleuse",
+      "rare": 3,
+      "x\u00074!\u0002": null
+    },
+    {
+      "desc": "Un anneau en plastique doré. Il vient probablement de la table du milieu...",
+      "goal": "ring",
+      "id": "<enum _CItem @32>",
+      "name": "Anneau de la table du milieu",
+      "rare": 3,
+      "x\u00074!\u0002": null
+    },
+    {
+      "desc": "Un Janvier, et ça repart !",
+      "goal": "mars",
+      "id": "<enum _CItem @33>",
+      "name": "Barre chocolatée Janvier",
+      "rare": 0,
+      "x\u00074!\u0002": null
+    },
+    {
+      "desc": "Deux pistolets à eau pour le prix d'un ! Ca sera utile dans quelques années, quand Hordes sera sorti.",
+      "goal": "dgun",
+      "id": "<enum _CItem @34>",
+      "name": "Double pistolets à eau",
+      "rare": 1,
+      "x\u00074!\u0002": null
+    },
+    {
+      "desc": "Un pistolet à eau. Comme tous les pistolets à eau, il fuit... Evidemment...",
+      "goal": "wgun",
+      "id": "<enum _CItem @35>",
+      "name": "Pistolet à eau",
+      "rare": 0,
+      "x\u00074!\u0002": null
+    },
+    {
+      "desc": "Une mitraillette à l'échelle 1/1, faite entièrement en papier... Il y a presque de quoi être fier.",
+      "goal": "kalas",
+      "id": "<enum _CItem @36>",
+      "name": "Mitraillette en papier",
+      "rare": 3,
+      "x\u00074!\u0002": null
+    },
+    {
+      "desc": "Un lance-pierres qui lance des pierres.",
+      "goal": "lancP",
+      "id": "<enum _CItem @37>",
+      "name": "Lance-pierres",
+      "rare": 0,
+      "x\u00074!\u0002": null
+    },
+    {
+      "desc": "Un petit troll en plastique avec des cheveux verts.",
+      "goal": "trolV",
+      "id": "<enum _CItem @38>",
+      "name": "Troll aux cheveux verts",
+      "rare": 1,
+      "x\u00074!\u0002": null
+    },
+    {
+      "desc": "Un petit troll en plastique avec des cheveux bleus.",
+      "goal": "trolB",
+      "id": "<enum _CItem @39>",
+      "name": "Troll aux cheveux bleus",
+      "rare": 1,
+      "x\u00074!\u0002": null
+    },
+    {
+      "desc": "Un petit troll en plastique avec des cheveux roses. Il a une sale tête celui-là...",
+      "goal": "trolR",
+      "id": "<enum _CItem @40>",
+      "name": "Troll aux cheveux roses",
+      "rare": 1,
+      "x\u00074!\u0002": null
+    },
+    {
+      "desc": "Un petit troll en plastique avec des cheveux jaunes.",
+      "goal": "trolJ",
+      "id": "<enum _CItem @41>",
+      "name": "Troll aux cheveux jaunes",
+      "rare": 1,
+      "x\u00074!\u0002": null
+    },
+    {
+      "desc": "Un petit troll en plastique avec des cheveux orange.",
+      "goal": "trolO",
+      "id": "<enum _CItem @42>",
+      "name": "Troll aux cheveux orange",
+      "rare": 1,
+      "x\u00074!\u0002": null
+    },
+    {
+      "desc": "Un petit troll en plastique avec des cheveux mauves.",
+      "goal": "trolM",
+      "id": "<enum _CItem @43>",
+      "name": "Troll aux cheveux mauves",
+      "rare": 2,
+      "x\u00074!\u0002": null
+    },
+    {
+      "desc": "Une peluche Pioupiou, fabriquée en France. C'est bon pour l'économie ça !",
+      "goal": "piou",
+      "id": "<enum _CItem @44>",
+      "name": "Peluche Pioupiou",
+      "rare": 1,
+      "x\u00074!\u0002": null
+    },
+    {
+      "desc": "Un lapin bleu. Vous aviez le même autrefois.",
+      "goal": "lapin",
+      "id": "<enum _CItem @45>",
+      "name": "Peluche lapin bleu",
+      "rare": 2,
+      "x\u00074!\u0002": null
+    },
+    {
+      "desc": "Une arbalète en papier... Le pire, c'est qu'elle fonctionne très bien.",
+      "goal": "arbal",
+      "id": "<enum _CItem @46>",
+      "name": "Arbalète en papier",
+      "rare": 1,
+      "x\u00074!\u0002": null
+    },
+    {
+      "desc": "Un laser pointeur rouge. On peut changer l'embout. Celui-ci projette \"SOS\".",
+      "goal": "laseR",
+      "id": "<enum _CItem @47>",
+      "name": "Laser pointeur rouge",
+      "rare": 1,
+      "x\u00074!\u0002": null
+    },
+    {
+      "desc": "Un laser pointeur vert. Avec un peu de poussière de craie, on voit très bien le faisceau.",
+      "goal": "laseV",
+      "id": "<enum _CItem @48>",
+      "name": "Laser pointeur vert",
+      "rare": 2,
+      "x\u00074!\u0002": null
+    },
+    {
+      "desc": "Un laser pointeur bleu. On dirait presque un sabre laser, la classe.",
+      "goal": "laseB",
+      "id": "<enum _CItem @49>",
+      "name": "Laser pointeur bleu",
+      "rare": 2,
+      "x\u00074!\u0002": null
+    },
+    {
+      "desc": "Un laser pointeur orange. C'est une longueur d'onde plutôt rare pour un laser.",
+      "goal": "laseO",
+      "id": "<enum _CItem @50>",
+      "name": "Laser pointeur orange",
+      "rare": 3,
+      "x\u00074!\u0002": null
+    },
+    {
+      "desc": "Une fourchette en inox... N'importe quoi.",
+      "goal": "fourc",
+      "id": "<enum _CItem @51>",
+      "name": "Fourchette",
+      "rare": 1,
+      "x\u00074!\u0002": null
+    },
+    {
+      "desc": "Un couteau australien... Il y a de quoi tuer un crocodile marin.",
+      "goal": "knife",
+      "id": "<enum _CItem @52>",
+      "name": "Bowie",
+      "rare": 3,
+      "x\u00074!\u0002": null
+    },
+    {
+      "desc": "Des Pozg authentiques à l'effigie de Frutiparc. Kaluga, Swapou... Il y a même les logos de Burning Kiwi !",
+      "goal": "pogs",
+      "id": "<enum _CItem @53>",
+      "name": "Pozg",
+      "rare": 0,
+      "x\u00074!\u0002": null
+    },
+    {
+      "desc": "Une garde d'épée. Il y a un oeil de saumon collé qui a été peint en rouge... Pouah, ça pue !",
+      "goal": "epee2",
+      "id": "<enum _CItem @54>",
+      "name": "Garde d'épée",
+      "rare": 3,
+      "x\u00074!\u0002": null
+    },
+    {
+      "desc": "On dirait une lame en plastique. Il est écrit \"La lame s'allume en\". La suite doit être sur un autre morceau. C'est étrange, on dirait qu'elle sent le poisson...",
+      "goal": "epee3",
+      "id": "<enum _CItem @55>",
+      "name": "Morceau de lame",
+      "rare": 2,
+      "x\u00074!\u0002": null
+    },
+    {
+      "desc": "Un morceau de lame en plastique. Il est écrit \"vert quand un\". Le reste doit être sur d'autres morceaux.",
+      "goal": "epee4",
+      "id": "<enum _CItem @56>",
+      "name": "Morceau de lame",
+      "rare": 2,
+      "x\u00074!\u0002": null
+    },
+    {
+      "desc": "Un morceau de lame en plastique. Il est écrit \"prof est proche.\". Le début doit être sur un autre morceau.",
+      "goal": "epee5",
+      "id": "<enum _CItem @57>",
+      "name": "Morceau de lame",
+      "rare": 2,
+      "x\u00074!\u0002": null
+    },
+    {
+      "desc": "Un morceau d'épée. C'est la poignée, il faut récupérer les autres bouts.",
+      "goal": "epee1",
+      "id": "<enum _CItem @58>",
+      "name": "Poignée d'épée",
+      "rare": 3,
+      "x\u00074!\u0002": null
+    },
+    {
+      "desc": "Une pointe de lame en plastique. Heureusement, elle est complètement inoffensive. Il doit y avoir le reste quelque part.",
+      "goal": "epee6",
+      "id": "<enum _CItem @59>",
+      "name": "Pointe de lame",
+      "rare": 2,
+      "x\u00074!\u0002": null
+    },
+    {
+      "desc": "Une petite grenouille en papier. Elle saute pour de vrai quand on appuie à l'arrière et qu'on relâche.",
+      "goal": "gren1",
+      "id": "<enum _CItem @60>",
+      "name": "Grenouille en papier",
+      "rare": 0,
+      "x\u00074!\u0002": null
+    },
+    {
+      "desc": "Une petite grenouille en papier. Celle-ci est faite avec du papier quadrillé, probablement d'un bloc-notes.",
+      "goal": "gren2",
+      "id": "<enum _CItem @61>",
+      "name": "Grenouille en papier quadrillé",
+      "rare": 1,
+      "x\u00074!\u0002": null
+    },
+    {
+      "desc": "Une petite grenouille en papier. Celle-ci est faite avec du papier millimétré... Bah, c'est de la géométrie en 3D, après tout.",
+      "goal": "gren3",
+      "id": "<enum _CItem @62>",
+      "name": "Grenouille en papier millimétré",
+      "rare": 2,
+      "x\u00074!\u0002": null
+    },
+    {
+      "desc": "Une petite grenouille faite avec du transparent de rétro-projecteur. Cette matière plastifiée très rigide lui permet de faire des bonds de plusieurs mètres. Impressionnant !",
+      "goal": "gren4",
+      "id": "<enum _CItem @63>",
+      "name": "Grenouille turbo",
+      "rare": 3,
+      "x\u00074!\u0002": null
+    },
+    {
+      "desc": "Un marteau. N'importe quoi... Au moins, celui-ci ne me cassera plus la tête.",
+      "goal": "marto",
+      "id": "<enum _CItem @64>",
+      "name": "Marteau",
+      "rare": 1,
+      "x\u00074!\u0002": null
+    },
+    {
+      "desc": "Un scoubidou rouge et jaune. Un classique de forme carrée avec deux fils.",
+      "goal": "scoub",
+      "id": "<enum _CItem @65>",
+      "name": "Scoubidou",
+      "rare": 0,
+      "x\u00074!\u0002": null
+    },
+    {
+      "desc": "La collection complète des logos des clubs de basket américains ! Quelle chance !",
+      "goal": "nba",
+      "id": "<enum _CItem @66>",
+      "name": "Cartes de basket",
+      "rare": 0,
+      "x\u00074!\u0002": null
+    },
+    {
+      "desc": "Un anti-zombies sous forme de machette pour application locale.",
+      "goal": "macht",
+      "id": "<enum _CItem @67>",
+      "name": "Machette anti-zombies",
+      "rare": 2,
+      "x\u00074!\u0002": null
+    },
+    {
+      "desc": "C'est un vrai Tamagochi. Il sonne !... Il faut aller le promener. C'est le truc qu'il ne fallait surtout pas confisquer...",
+      "goal": "tamag",
+      "id": "<enum _CItem @68>",
+      "name": "Tamagochi",
+      "rare": 0,
+      "x\u00074!\u0002": null
+    },
+    {
+      "desc": "Une peluche représentant une étrange créature...",
+      "goal": "rototo",
+      "id": "<enum _CItem @69>",
+      "name": "Peluche Rototo",
+      "rare": 1,
+      "x\u00074!\u0002": null
+    },
+    {
+      "desc": "C'est une Gameboite, la toute nouvelle console portable. Elle n'a plus de pile...",
+      "goal": "gameb",
+      "id": "<enum _CItem @70>",
+      "name": "Gameboite",
+      "rare": 0,
+      "x\u00074!\u0002": null
+    },
+    {
+      "desc": "C'est un arrache-agrafes... On dirait l'insigne d'une célèbre société secrète.",
+      "goal": "assas",
+      "id": "<enum _CItem @71>",
+      "name": "Insigne Assassin's Craie",
+      "rare": 3,
+      "x\u00074!\u0002": null
+    },
+    {
+      "desc": "C'est un ballon de plage gonflable en forme de licorne.",
+      "goal": "licorn",
+      "id": "<enum _CItem @72>",
+      "name": "Licorne gonflable",
+      "rare": 1,
+      "x\u00074!\u0002": null
+    },
+    {
+      "desc": "Un petit poney bleu. Celui-ci possède une corne frontale, probablement pour éventrer ses ennemis. Quelle violence...",
+      "goal": "pony1",
+      "id": "<enum _CItem @73>",
+      "name": "Petit poney licorne",
+      "rare": 2,
+      "x\u00074!\u0002": null
+    },
+    {
+      "desc": "Un poney rose avec une crinière mauve.",
+      "goal": "pony2",
+      "id": "<enum _CItem @74>",
+      "name": "Maman poney",
+      "rare": 0,
+      "x\u00074!\u0002": null
+    },
+    {
+      "desc": "Un petit poney jaune. Il possède des ailes, ça doit lui permettre de voler... Voyons ça.",
+      "goal": "pony3",
+      "id": "<enum _CItem @75>",
+      "name": "Poney pégase",
+      "rare": 3,
+      "x\u00074!\u0002": null
+    },
+    {
+      "desc": "C'est un petit poney rose pâle avec une crinière verte bleutée.",
+      "goal": "pony4",
+      "id": "<enum _CItem @76>",
+      "name": "Petit poney",
+      "rare": 0,
+      "x\u00074!\u0002": null
+    },
+    {
+      "desc": "Un petit truc vert qui tire la langue.",
+      "goal": "smolV",
+      "id": "<enum _CItem @77>",
+      "name": "Schmoll vert",
+      "rare": 0,
+      "x\u00074!\u0002": null
+    },
+    {
+      "desc": "Quel beau sourire...",
+      "goal": "smolJ",
+      "id": "<enum _CItem @78>",
+      "name": "Schmoll jaune",
+      "rare": 2,
+      "x\u00074!\u0002": null
+    },
+    {
+      "desc": "C'est un Schmoll bleu malpoli qui tire la langue.",
+      "goal": "smolB",
+      "id": "<enum _CItem @79>",
+      "name": "Schmoll bleu",
+      "rare": 0,
+      "x\u00074!\u0002": null
+    },
+    {
+      "desc": "Un Schmoll orange. Il a l'air complètement débile.",
+      "goal": "smolO",
+      "id": "<enum _CItem @80>",
+      "name": "Schmoll orange",
+      "rare": 2,
+      "x\u00074!\u0002": null
+    },
+    {
+      "desc": "C'est un truc rose sans cheveux avec un ruban dans les cheveux.",
+      "goal": "smolR",
+      "id": "<enum _CItem @81>",
+      "name": "Schmoll rose",
+      "rare": 0,
+      "x\u00074!\u0002": null
+    },
+    {
+      "desc": "Une sucette à la pomme. C'est bon la pomme. Mais pourquoi est-elle gelée ?",
+      "goal": "chuP",
+      "id": "<enum _CItem @82>",
+      "name": "Chupi Chupa à la pomme",
+      "rare": 1,
+      "x\u00074!\u0002": null
+    },
+    {
+      "desc": "Une sucette au chocolat. Plutôt étrange comme parfum pour une sucette.",
+      "goal": "chuC",
+      "id": "<enum _CItem @83>",
+      "name": "Chupi Chupa au chocolat",
+      "rare": 2,
+      "x\u00074!\u0002": null
+    },
+    {
+      "desc": "Une sucette à la fraise.",
+      "goal": "chuF",
+      "id": "<enum _CItem @84>",
+      "name": "Chupi Chupa à la fraise",
+      "rare": 1,
+      "x\u00074!\u0002": null
+    },
+    {
+      "desc": "Une sucette au coca, c'est toujours celle-là qu'on veut. Celle-ci est glacée. Etrange...",
+      "goal": "chuCo",
+      "id": "<enum _CItem @85>",
+      "name": "Chupi Chupa au coca",
+      "rare": 3,
+      "x\u00074!\u0002": null
+    },
+    {
+      "desc": "Une sucette à l'orange. Un classique.",
+      "goal": "chuO",
+      "id": "<enum _CItem @86>",
+      "name": "Chupi Chupa à l'orange",
+      "rare": 0,
+      "x\u00074!\u0002": null
+    },
+    {
+      "desc": "C'est une tête de poupée. Elle sourit encore.",
+      "goal": "barby",
+      "id": "<enum _CItem @87>",
+      "name": "Tête de Barbibi",
+      "rare": 1,
+      "x\u00074!\u0002": null
+    },
+    {
+      "desc": "La tête d'une poupée appelée Kon, le copain de la célèbre Barbibi.",
+      "goal": "ken",
+      "id": "<enum _CItem @88>",
+      "name": "Tête de Kon",
+      "rare": 1,
+      "x\u00074!\u0002": null
+    },
+    {
+      "desc": "C'est une console portable, la célèbre Gamjir ! Elle est noire, mais la couleur est à l'intérieur.",
+      "goal": "gamji",
+      "id": "<enum _CItem @89>",
+      "name": "Gamjir",
+      "rare": 3,
+      "x\u00074!\u0002": null
+    },
+    {
+      "desc": "Une topaze impériale ! Sa double réfraction et ses index réfringents confirment son authenticité.",
+      "goal": "diamJ",
+      "id": "<enum _CItem @90>",
+      "name": "Pierre précieuse jaune",
+      "rare": 3,
+      "x\u00074!\u0002": null
+    },
+    {
+      "desc": "C'est une grossière imitation d'émeraude en plastique... C'est gravé \"Made in Taiwan\".",
+      "goal": "diamV",
+      "id": "<enum _CItem @91>",
+      "name": "Pierre précieuse verte",
+      "rare": 1,
+      "x\u00074!\u0002": null
+    },
+    {
+      "desc": "Une fausse améthyste en acrylique... Ca n'a aucune valeur.",
+      "goal": "diamM",
+      "id": "<enum _CItem @92>",
+      "name": "Pierre précieuse violette",
+      "rare": 0,
+      "x\u00074!\u0002": null
+    },
+    {
+      "desc": "C'est un faux rubis en plastique. Son reflet à la lumière du soleil ne correspond pas, ça crève les yeux.",
+      "goal": "diamR",
+      "id": "<enum _CItem @93>",
+      "name": "Pierre précieuse rouge",
+      "rare": 1,
+      "x\u00074!\u0002": null
+    },
+    {
+      "desc": "C'est un faux diamant en plastique. Vu son indice de réfraction de 1.491, c'est de l'acrylique sans aucun doute.",
+      "goal": "diamB",
+      "id": "<enum _CItem @94>",
+      "name": "Pierre précieuse",
+      "rare": 0,
+      "x\u00074!\u0002": null
+    },
+    {
+      "desc": "Des bouteilles de lait, un tuyau d'arrosage, et un vinyle scotchés ensemble. Il est écrit dessus \"pac a poltron\". Ca doit sûrement être un \"pack à protons\".",
+      "goal": "packP",
+      "id": "<enum _CItem @95>",
+      "name": "pac a poltron",
+      "rare": 2,
+      "x\u00074!\u0002": null
+    },
+    {
+      "desc": "Si mes souvenirs sont exacts, ceci est sensé représenter un gigomètre, un appareil d'analyse spectrale. Celui-ci a été construit avec une moitié de valise de secours, des boites d'allumettes, et des puces.",
+      "goal": "psyco",
+      "id": "<enum _CItem @96>",
+      "name": "gigot mette",
+      "rare": 2,
+      "x\u00074!\u0002": null
+    },
+    {
+      "desc": "\"Ecto lunettes\" sans doute... Des rouleaux de papier WC scotchés sur des lunettes noires en plastique.",
+      "goal": "ectog",
+      "id": "<enum _CItem @97>",
+      "name": "pécto lunnettes",
+      "rare": 2,
+      "x\u00074!\u0002": null
+    },
+    {
+      "desc": "Deux crayons plantés dans une boite d'allumettes scotchée sur une truelle. Sans doute une réplique d'un PKE.",
+      "goal": "pke",
+      "id": "<enum _CItem @98>",
+      "name": "pécaheu",
+      "rare": 2,
+      "x\u00074!\u0002": null
+    },
+    {
+      "desc": "Une poignée de casserole fixée sur une boite de chaussures. Mmm... Vu l'orthographe et l'ingéniosité, je crois savoir qui a fabriqué ça.",
+      "goal": "trap",
+      "id": "<enum _CItem @99>",
+      "name": "piaige a feNthome",
+      "rare": 1,
+      "x\u00074!\u0002": null
+    },
+    {
+      "desc": "C'est la jambe du squelette de la salle d'histoire-géo.",
+      "goal": "jamb",
+      "id": "<enum _CItem @100>",
+      "name": "Jambe de Bonaparte",
+      "rare": 3,
+      "x\u00074!\u0002": null
+    },
+    {
+      "desc": "Mais comment ont-ils réussi à avoir ça ?... Il y a encore un grain de riz collé dessus.",
+      "goal": "dent2",
+      "id": "<enum _CItem @101>",
+      "name": "Dentier du Doyen",
+      "rare": 2,
+      "x\u00074!\u0002": null
+    },
+    {
+      "desc": "Un enjoliveur de voiture. Probablement trouvé sur le bord du trottoir.",
+      "goal": "enjo",
+      "id": "<enum _CItem @102>",
+      "name": "Enjoliveur",
+      "rare": 5,
+      "x\u00074!\u0002": null
+    },
+    {
+      "desc": "Une grosse mouche bleue en peluche. Pardon, pas une mouche, une tzongre.",
+      "goal": "gomo",
+      "id": "<enum _CItem @103>",
+      "name": "Peluche Gomola",
+      "rare": 4,
+      "x\u00074!\u0002": null
+    },
+    {
+      "desc": "C'est le Chevalier Moutarde de Swapou 2 en peluche.",
+      "goal": "mouta",
+      "id": "<enum _CItem @104>",
+      "name": "Peluche Chevalier Moutarde",
+      "rare": 4,
+      "x\u00074!\u0002": null
+    },
+    {
+      "desc": "La peluche d'Igor, le héros des Cavernes de Hammerfest. Drôle de nom pour un bonhomme de neige.",
+      "goal": "igor",
+      "id": "<enum _CItem @105>",
+      "name": "Peluche Igor",
+      "rare": 4,
+      "x\u00074!\u0002": null
+    },
+    {
+      "desc": "Petite devinette : Tu connais l'histoire de la feuille de papier ? - Non. - Elle déchire !",
+      "goal": "kissmB",
+      "id": "<enum _CItem @106>",
+      "name": "Blague Kissmar",
+      "rare": 2,
+      "x\u00074!\u0002": null
+    },
+    {
+      "desc": "Attention, blague jaune : Où les super héros vont-ils faire leurs courses ? Au super-marché !",
+      "goal": "kissmJ",
+      "id": "<enum _CItem @107>",
+      "name": "Blague Kissmar",
+      "rare": 2,
+      "x\u00074!\u0002": null
+    },
+    {
+      "desc": "Julien a une bonne idée pour sécher l'école : - Allô, c'est la maîtresse? Je vous téléphone pour vous dire que Julien est malade. - Et qui est à l'appareil ? - C'est mon papa !... On me l'a fait 7 fois cette semaine, celle-là... Et c'était pas censé être des blagues.",
+      "goal": "kissmN",
+      "id": "<enum _CItem @108>",
+      "name": "Blague Kissmar",
+      "rare": 2,
+      "x\u00074!\u0002": null
+    },
+    {
+      "desc": "Houla, blague rouge... Attention, c'est du lourd : Comment s'appelle la femelle du hamster ? Amsterdam (hamster-dame)",
+      "goal": "kissmR",
+      "id": "<enum _CItem @109>",
+      "name": "Blague Kissmar",
+      "rare": 2,
+      "x\u00074!\u0002": null
+    },
+    {
+      "desc": "C'est une figurine articulée de Luke Logan, une superstar du catch.",
+      "goal": "lukeL",
+      "id": "<enum _CItem @110>",
+      "name": "Luke Logan",
+      "rare": 4,
+      "x\u00074!\u0002": null
+    },
+    {
+      "desc": "Un jouet représentant Mysterious Pablo, une superstar du catch. Il a été champion en 1986. Mystérieusement, bien sûr.",
+      "goal": "pablo",
+      "id": "<enum _CItem @111>",
+      "name": "Mysterious Pablo",
+      "rare": 4,
+      "x\u00074!\u0002": null
+    },
+    {
+      "desc": "Une figurine articulée d'une superstar du catch. Lui, c'est One Dollar Man. Un sacré frimeur celui-là.",
+      "goal": "dollar",
+      "id": "<enum _CItem @112>",
+      "name": "One Dollar Man",
+      "rare": 4,
+      "x\u00074!\u0002": null
+    },
+    {
+      "desc": "La figurine de Super Warrior, une star du catch extrêmement célèbre.",
+      "goal": "superW",
+      "id": "<enum _CItem @113>",
+      "name": "Super Warrior",
+      "rare": 4,
+      "x\u00074!\u0002": null
+    },
+    {
+      "desc": "The Griffon, mon catcheur préféré ! Il était formidable dans son match contre Super Warrior pour le titre mondial en 1988.",
+      "goal": "griffon",
+      "id": "<enum _CItem @114>",
+      "name": "The Griffon",
+      "rare": 4,
+      "x\u00074!\u0002": null
+    },
+    {
+      "desc": "Un nouveau Schmoll, il doit faire partie d'une nouvelle collection. Il est vraiment très cyan celui là.",
+      "goal": "schC",
+      "id": "<enum _CItem @115>",
+      "name": "Schmoll cyan",
+      "rare": 2,
+      "x\u00074!\u0002": null
+    },
+    {
+      "desc": "Ce Schmoll me fait penser à quelque chose, mais je n'arrive pas à mettre le doigt dessus...",
+      "goal": "schP",
+      "id": "<enum _CItem @116>",
+      "name": "Schmoll pourpre",
+      "rare": 2,
+      "x\u00074!\u0002": null
+    },
+    {
+      "desc": "Un schmoll rouge. On dirait une espèce de bernard l'hermite débile. Un Schmollusque quoi.",
+      "goal": "schR",
+      "id": "<enum _CItem @117>",
+      "name": "Schmoll rouge",
+      "rare": 2,
+      "x\u00074!\u0002": null
+    },
+    {
+      "desc": "Encore un Schmoll. Il a l'air d'avoir un sérieux problème mental celui-là.",
+      "goal": "schV",
+      "id": "<enum _CItem @118>",
+      "name": "Schmoll vert",
+      "rare": 2,
+      "x\u00074!\u0002": null
+    },
+    {
+      "desc": "C'est le Schmoll vert version fluorescent.",
+      "goal": "schF1",
+      "id": "<enum _CItem @119>",
+      "name": "Schmoll phosphorescent",
+      "rare": 4,
+      "x\u00074!\u0002": null
+    },
+    {
+      "desc": "Le Schmoll jaune version qui brille dans le noir.",
+      "goal": "schF2",
+      "id": "<enum _CItem @120>",
+      "name": "Schmoll phosphorescent",
+      "rare": 4,
+      "x\u00074!\u0002": null
+    },
+    {
+      "desc": "Un Schmoll phosphorescent, il brille dans le noir. Ils m'en ont fait voir de toutes les couleurs ces trucs là...",
+      "goal": "schF3",
+      "id": "<enum _CItem @121>",
+      "name": "Schmoll phosphorescent",
+      "rare": 4,
+      "x\u00074!\u0002": null
+    },
+    {
+      "desc": "C'est le Schmoll orange débile, on le reconnait bien.",
+      "goal": "schF4",
+      "id": "<enum _CItem @122>",
+      "name": "Schmoll phosphorescent",
+      "rare": 4,
+      "x\u00074!\u0002": null
+    },
+    {
+      "desc": "C'est le Schmoll rose. Sauf qu'il n'est pas rose et qu'il brille dans le noir.",
+      "goal": "schF5",
+      "id": "<enum _CItem @123>",
+      "name": "Schmoll phosphorescent",
+      "rare": 4,
+      "x\u00074!\u0002": null
+    },
+    {
+      "desc": "Un Schmoll lumineux. Beurk, on dirait qu'il a truc sur la tête...",
+      "goal": "schF6",
+      "id": "<enum _CItem @124>",
+      "name": "Schmoll phosphorescent",
+      "rare": 4,
+      "x\u00074!\u0002": null
+    },
+    {
+      "desc": "C'est la version fluo du Schmoll pourpre mystérieux qui ressemble à une tentacule. Mais où est-ce que je l'ai déjà vu ce truc ?",
+      "goal": "schF7",
+      "id": "<enum _CItem @125>",
+      "name": "Schmoll phosphorescent",
+      "rare": 4,
+      "x\u00074!\u0002": null
+    },
+    {
+      "desc": "... Il a un vraie tête d'illuminé celui-là.",
+      "goal": "schF8",
+      "id": "<enum _CItem @126>",
+      "name": "Schmoll phosphorescent",
+      "rare": 4,
+      "x\u00074!\u0002": null
+    },
+    {
+      "desc": "Ce Schmoll est beaucoup moins cyan que son homologue coloré.",
+      "goal": "schF9",
+      "id": "<enum _CItem @127>",
+      "name": "Schmoll phosphorescent",
+      "rare": 4,
+      "x\u00074!\u0002": null
+    },
+    {
+      "desc": "De la colle. Tout le monde en a de la comme ça.",
+      "goal": "uhu",
+      "id": "<enum _CItem @128>",
+      "name": "Baton de colle OUHOU",
+      "rare": 2,
+      "x\u00074!\u0002": null
+    },
+    {
+      "desc": "La version \"Magik\" du célèbre baton de colle. Il y a un colorant pour voir où on applique la colle. On dirait du rouge à lèvres... Ca pourrait être un bon piège pour les bavardes. Il suffirait juste de changer l'étiquette.",
+      "goal": "uhuM",
+      "id": "<enum _CItem @129>",
+      "name": "colle OUHOU Magik",
+      "rare": 2,
+      "x\u00074!\u0002": null
+    },
+    {
+      "desc": "Le fameux pot de colle qu'il faut étaler avec la palette. Ils sont tous dingues de l'odeur... snif... C'est vrai que ça sent bon... snnnnnnnif !!!",
+      "goal": "pdc",
+      "id": "<enum _CItem @130>",
+      "name": "Pot de colle",
+      "rare": 2,
+      "x\u00074!\u0002": null
+    },
+    {
+      "desc": "La colle liquide des travaux de bricolage. Ils s'en mettent volontairement sur les doigts pour ensuite la décoller comme de la peau... N'importe quoi.",
+      "goal": "tdc",
+      "id": "<enum _CItem @131>",
+      "name": "Tube de colle",
+      "rare": 2,
+      "x\u00074!\u0002": null
+    },
+    {
+      "desc": "Une peluche de mouton. On dirait qu'elle vient de Majority. Il y a un nom écrit au feutre sur l'étiquette : \"Silvertiger\".",
+      "goal": "sheep",
+      "id": "<enum _CItem @132>",
+      "name": "Peluche de mouton",
+      "rare": 4,
+      "x\u00074!\u0002": null
+    },
+    {
+      "desc": "La composition de ce disque lui permet de tourner comme une pièce pendant trois minutes. Il s'arrête à cause du frottement sur le socle. Il produit un son bizarre à la fin, c'est flippant.",
+      "goal": "euler",
+      "id": "<enum _CItem @133>",
+      "name": "Disque D'Euler",
+      "rare": 4,
+      "x\u00074!\u0002": null
+    },
+    {
+      "desc": "Si on le lance, il tournera pendant des heures sans tenir compte de la gravité ou de la rotation de la planète.",
+      "goal": "gyro",
+      "id": "<enum _CItem @134>",
+      "name": "Gyroscope",
+      "rare": 4,
+      "x\u00074!\u0002": null
+    },
+    {
+      "desc": "C'est une Merkaba en Pierre de Lune. Une roche spirituelle taillée en forme de deux tétraèdres imbriqués l'un dans l'autre. Mais où ont-ils trouvé ça ?",
+      "goal": "mkbaL",
+      "id": "<enum _CItem @135>",
+      "name": "Merkaba Pierre de Lune",
+      "rare": 4,
+      "x\u00074!\u0002": null
+    },
+    {
+      "desc": "Une boule de cristal... en plastique. Probablement pour essayer de deviner la note de leur prochain devoir.",
+      "goal": "crist",
+      "id": "<enum _CItem @136>",
+      "name": "Boule de Cristal",
+      "rare": 4,
+      "x\u00074!\u0002": null
+    },
+    {
+      "desc": "Un pendule artisanal fabriqué avec un bout de verre, une ficelle, et un boulon. Ca leur serait utile pour retrouver leurs objets perdus. Dommage qu'ils l'aient perdu aussi.",
+      "goal": "pend",
+      "id": "<enum _CItem @137>",
+      "name": "Pendule",
+      "rare": 4,
+      "x\u00074!\u0002": null
+    },
+    {
+      "desc": "C'est une bille araignée bleue.",
+      "goal": "billAb",
+      "id": "<enum _CItem @138>",
+      "name": "Bille araignée bleue",
+      "rare": 2,
+      "x\u00074!\u0002": null
+    },
+    {
+      "desc": "C'est une bille araignée verte",
+      "goal": "billAv",
+      "id": "<enum _CItem @139>",
+      "name": "Bille araignée verte",
+      "rare": 2,
+      "x\u00074!\u0002": null
+    },
+    {
+      "desc": "C'est une bille araignée orange.",
+      "goal": "billAo",
+      "id": "<enum _CItem @140>",
+      "name": "Bille araignée orange",
+      "rare": 2,
+      "x\u00074!\u0002": null
+    },
+    {
+      "desc": "C'est une bille oeil de chat bleu.",
+      "goal": "billO1",
+      "id": "<enum _CItem @141>",
+      "name": "Oeil de chat bleu",
+      "rare": 2,
+      "x\u00074!\u0002": null
+    },
+    {
+      "desc": "C'est une bille oeil de chat jaune, Il y a de l'orange aussi.",
+      "goal": "billO2",
+      "id": "<enum _CItem @142>",
+      "name": "Oeil de chat jaune",
+      "rare": 2,
+      "x\u00074!\u0002": null
+    },
+    {
+      "desc": "C'est une bille oeil de chat blanc.",
+      "goal": "billO3",
+      "id": "<enum _CItem @143>",
+      "name": "Oeil de chat blanc",
+      "rare": 2,
+      "x\u00074!\u0002": null
+    },
+    {
+      "desc": "C'est une bille tortue.",
+      "goal": "BillT",
+      "id": "<enum _CItem @144>",
+      "name": "Bille tortue",
+      "rare": 2,
+      "x\u00074!\u0002": null
+    },
+    {
+      "desc": "C'est une bille orque.",
+      "goal": "billOr",
+      "id": "<enum _CItem @145>",
+      "name": "Bille orque",
+      "rare": 2,
+      "x\u00074!\u0002": null
+    },
+    {
+      "desc": "C'est une bille abeille.",
+      "goal": "billAl",
+      "id": "<enum _CItem @146>",
+      "name": "Bille abeille",
+      "rare": 2,
+      "x\u00074!\u0002": null
+    },
+    {
+      "desc": "C'est une bille météorite du plus bel effet !",
+      "goal": "billM",
+      "id": "<enum _CItem @147>",
+      "name": "Bille météorite",
+      "rare": 2,
+      "x\u00074!\u0002": null
+    },
+    {
+      "desc": "C'est une bille pétrole.",
+      "goal": "billP",
+      "id": "<enum _CItem @148>",
+      "name": "Bille pétrole",
+      "rare": 2,
+      "x\u00074!\u0002": null
+    },
+    {
+      "desc": "Un yoyo bleu. Il fonctionne bien, et ne s'emmêle pas.",
+      "goal": "yoyoB",
+      "id": "<enum _CItem @149>",
+      "name": "Yoyo bleu",
+      "rare": 1,
+      "x\u00074!\u0002": null
+    },
+    {
+      "desc": "Un yoyo rouge et jaune. Il fait un son bizarre quand il remonte.",
+      "goal": "yoyoR",
+      "id": "<enum _CItem @150>",
+      "name": "Yoyo sonore",
+      "rare": 2,
+      "x\u00074!\u0002": null
+    },
+    {
+      "desc": "C'est un flash pour appareil photo P-Skool.",
+      "goal": "Flash",
+      "id": "<enum _CItem @151>",
+      "name": "Flash",
+      "rare": 4,
+      "x\u00074!\u0002": null
+    },
+    {
+      "desc": "C'est un appareil photo P-Skool pour enfant.",
+      "goal": "boitier",
+      "id": "<enum _CItem @152>",
+      "name": "Appareil photo",
+      "rare": 3,
+      "x\u00074!\u0002": null
+    },
+    {
+      "desc": "Un objectif renforcé de caoutchouc pour pouvoir être manipulé en toute sécurité.",
+      "goal": "objec",
+      "id": "<enum _CItem @153>",
+      "name": "Objectif",
+      "rare": 3,
+      "x\u00074!\u0002": null
+    },
+    {
+      "desc": "C'est un appareil photo jetable pour enfant.",
+      "goal": "jetabl",
+      "id": "<enum _CItem @154>",
+      "name": "Appareil photo jetable",
+      "rare": 2,
+      "x\u00074!\u0002": null
+    },
+    {
+      "desc": "C'est comme une boîte avec un petit monde à l'intérieur. Il y a aussi de minuscules figurines. Ca a l'air fragile.",
+      "goal": "dollP1",
+      "id": "<enum _CItem @155>",
+      "name": "Dolly Pocket Salon de Coiffure",
+      "rare": 2,
+      "x\u00074!\u0002": null
+    },
+    {
+      "desc": "Un jouet pour fille. On dirait la scène d'une émission télévisée de nouvelles stars, en tout petit.",
+      "goal": "dollPM",
+      "id": "<enum _CItem @156>",
+      "name": "Dolly Pocket Pop Star",
+      "rare": 2,
+      "x\u00074!\u0002": null
+    },
+    {
+      "desc": "Quand on ouvre cette boîte, les arbres se déplient. Attention de ne pas faire tomber les minuscules personnages à l'intérieur.",
+      "goal": "dollPVT",
+      "id": "<enum _CItem @157>",
+      "name": "Dolly Pocket Forêt Enchantée",
+      "rare": 2,
+      "x\u00074!\u0002": null
+    },
+    {
+      "desc": "Une figurine Labrute en latex. Elle en a pris des gnons, celle-là.",
+      "goal": "fifi",
+      "id": "<enum _CItem @158>",
+      "name": "Fifi Brin de Titane",
+      "rare": 2,
+      "x\u00074!\u0002": null
+    },
+    {
+      "desc": "C'est une figurine Labrute en latex. Celle-ci représente Brutor Le Cruel.",
+      "goal": "brutor",
+      "id": "<enum _CItem @159>",
+      "name": "Brutor le Cruel",
+      "rare": 2,
+      "x\u00074!\u0002": null
+    },
+    {
+      "desc": "Encore une figurine Labrute en latex. C'est Tanka le barbare, la mascotte du jeu.",
+      "goal": "tanka",
+      "id": "<enum _CItem @160>",
+      "name": "Tanka le barbare",
+      "rare": 2,
+      "x\u00074!\u0002": null
+    },
+    {
+      "desc": "Une autre figurine Labrute officielle. Elle ne tient pas debout,,, En fait c'est pire : elle tient debout, mais seulement quelques secondes. C'est énervant !",
+      "goal": "catG",
+      "id": "<enum _CItem @161>",
+      "name": "Catgirl",
+      "rare": 2,
+      "x\u00074!\u0002": null
+    },
+    {
+      "desc": "Alligator Dundee, une figurine en latex du jeu de récré Labrute.",
+      "goal": "dundee",
+      "id": "<enum _CItem @162>",
+      "name": "Alligator Dundee",
+      "rare": 2,
+      "x\u00074!\u0002": null
+    },
+    {
+      "desc": "Une figurine Labrute en latex. Le personnage est sensé taper avec un kazou géant.",
+      "goal": "kazou",
+      "id": "<enum _CItem @163>",
+      "name": "Kazou Boy",
+      "rare": 2,
+      "x\u00074!\u0002": null
+    },
+    {
+      "desc": "Une figurine Labrute en latex. On dirait une fille préhistorique avec des cheveux roses, des tongues en bois, et un os... Ils font vraiment n'importe quoi les designers...",
+      "goal": "prehista",
+      "id": "<enum _CItem @164>",
+      "name": "Prehista",
+      "rare": 2,
+      "x\u00074!\u0002": null
+    },
+    {
+      "desc": "Un petit gladiateur en latex du jeu Labrute.",
+      "goal": "maxi",
+      "id": "<enum _CItem @165>",
+      "name": "Maximan",
+      "rare": 5,
+      "x\u00074!\u0002": null
+    },
+    {
+      "desc": "Venu du nulle part c'est Grooobra ! Plus vif que le serpent c'est Grooobra ! Personne ne l'aperçoit c'est Grooobra ! Mais il est toujours là, c'est Grobra...",
+      "goal": "grobra",
+      "id": "<enum _CItem @166>",
+      "name": "Grobra",
+      "rare": 5,
+      "x\u00074!\u0002": null
+    },
+    {
+      "desc": "La figurine de Mister V, un combattant de Labrute très puissant en fin de partie. C'est vraiment... la dernière chance, au dernier moment !",
+      "goal": "mister",
+      "id": "<enum _CItem @167>",
+      "name": "Mister V",
+      "rare": 5,
+      "x\u00074!\u0002": null
+    },
+    {
+      "desc": "C'est la figurine de Chuck Maurice du jeu Labrute. Presque aussi puissant que le vrai.",
+      "goal": "chuck",
+      "id": "<enum _CItem @168>",
+      "name": "Chuck Maurice",
+      "rare": 5,
+      "x\u00074!\u0002": null
+    },
+    {
+      "desc": "L'Arbitre du jeu Labrute en figurine de latex. Il ne s'est jamais battu, mais c'est lui qui a dû se prendre le plus de coups.",
+      "goal": "arbi",
+      "id": "<enum _CItem @169>",
+      "name": "L'Arbitre",
+      "rare": 2,
+      "x\u00074!\u0002": null
+    },
+    {
+      "desc": "La peluche de Cerbère le Poney. C'était risqué de confisquer ça à une gamine...",
+      "goal": "cerbere",
+      "id": "<enum _CItem @170>",
+      "name": "Peluche de Cerbère le poney",
+      "rare": 5,
+      "x\u00074!\u0002": null
+    },
+    {
+      "desc": "On dirait le plan industriel d'un robot humanoïde nommé Gort. Il est signé \"Kevin Norray\", et \"ideée de chariotte\" a été rajouté au crayon.",
+      "goal": "blueP",
+      "id": "<enum _CItem @171>",
+      "name": "Blueprint de Gort – Mark I",
+      "rare": 2,
+      "x\u00074!\u0002": null
+    },
+    {
+      "desc": "Le bras droit d'un robot. On dirait qu'il peut s'enclencher dans une autre partie.",
+      "goal": "gortBD",
+      "id": "<enum _CItem @172>",
+      "name": "Bras droit de Gort",
+      "rare": 5,
+      "x\u00074!\u0002": null
+    },
+    {
+      "desc": "C'est le bras gauche d'un robot.",
+      "goal": "gortBG",
+      "id": "<enum _CItem @173>",
+      "name": "Bras gauche de Gort",
+      "rare": 5,
+      "x\u00074!\u0002": null
+    },
+    {
+      "desc": "On dirait le tronc d'un robot. Il manque les bras, les jambes, et la tête.",
+      "goal": "gortC",
+      "id": "<enum _CItem @174>",
+      "name": "Corps de Gort",
+      "rare": 4,
+      "x\u00074!\u0002": null
+    },
+    {
+      "desc": "C'est une jambe de robot. La droite.",
+      "goal": "gortJD",
+      "id": "<enum _CItem @175>",
+      "name": "Jambe droite de Gort",
+      "rare": 4,
+      "x\u00074!\u0002": null
+    },
+    {
+      "desc": "C'est la jambe gauche d'un robot.",
+      "goal": "gortJG",
+      "id": "<enum _CItem @176>",
+      "name": "Jambe gauche de Gort",
+      "rare": 4,
+      "x\u00074!\u0002": null
+    },
+    {
+      "desc": "C'est la tête d'un robot. Il faudrait trouver le reste.",
+      "goal": "gortT",
+      "id": "<enum _CItem @177>",
+      "name": "Tête de Gort",
+      "rare": 5,
+      "x\u00074!\u0002": null
+    },
+    {
+      "desc": "Une boule de neige. Ça va pas être facile de la restituer à la fin de l'année scolaire...",
+      "goal": "snowBall",
+      "id": "<enum _CItem @178>",
+      "name": "Boule de neige",
+      "rare": 0,
+      "x\u00074!\u0002": "xmas"
+    },
+    {
+      "desc": "Une boule de Noël. Elle a l'air fragile, c'est étonnant qu'elle en soit arrivée là en vie.",
+      "goal": "xmasBall",
+      "id": "<enum _CItem @179>",
+      "name": "Boule de Noël",
+      "rare": 1,
+      "x\u00074!\u0002": "xmas"
+    },
+    {
+      "desc": "Une arme redoutable ! Une fois plantées, les épines se détachent de la branche, comme le dard d'une abeille.",
+      "goal": "treemas",
+      "id": "<enum _CItem @180>",
+      "name": "Branche de sapin",
+      "rare": 2,
+      "x\u00074!\u0002": "xmas"
+    },
+    {
+      "desc": "Une étoile de sapin de Noël qu'on place en haut du sapin. C'est une réprsentation de l'étoile Sirius que les rois mages ont suivi. Eux, ils représentent les trois étoiles de la ceinture d'Orion.",
+      "goal": "starmas",
+      "id": "<enum _CItem @181>",
+      "name": "Etoile de Noël",
+      "rare": 2,
+      "x\u00074!\u0002": "xmas"
+    },
+    {
+      "desc": "Un cadeau. Pas de bruit, pas de tic-tac suspect... Mais alors, pourquoi est-il arrivé jusque ici sans avoir été ouvert ? Il faut noter qu'il est très laid avec son ruban adhésif marron pour cartons...",
+      "goal": "gift",
+      "id": "<enum _CItem @182>",
+      "name": "Cadeau",
+      "rare": 0,
+      "x\u00074!\u0002": "xmas"
+    },
+    {
+      "desc": "Une boite de Boules Praliné.",
+      "goal": "choco",
+      "id": "<enum _CItem @183>",
+      "name": "Boite de chocolats",
+      "rare": 2,
+      "x\u00074!\u0002": "xmas"
+    },
+    {
+      "desc": "Une peluche du petit Jésus. Quand on appuie dessus, il crie. Pour une fois, la position raide des bras d'une peluche est justifiée.",
+      "goal": "jesus",
+      "id": "<enum _CItem @184>",
+      "name": "Peluche de Jésus",
+      "rare": 1,
+      "x\u00074!\u0002": "xmas"
+    },
+    {
+      "desc": "La peluche de Moïse, un des premiers X-Man de l'humanité.",
+      "goal": "moise",
+      "id": "<enum _CItem @185>",
+      "name": "Peluche de Moïse",
+      "rare": 2,
+      "x\u00074!\u0002": "xmas"
+    },
+    {
+      "desc": "Le bouclier de Capitaine Etats-Unis a été fixé sur l'avant bras. Ce n'est qu'une boucle de ceinture, mais l'effet est réussi.",
+      "goal": "gortBG2",
+      "id": "<enum _CItem @186>",
+      "name": "Bras gauche Mark II",
+      "rare": 2,
+      "x\u00074!\u0002": null
+    },
+    {
+      "desc": "Quelqu'un a ajouté un bandeau en tissu avec un coeur dessiné... Ca ne va pas du tout avec le reste !",
+      "goal": "gortTete2",
+      "id": "<enum _CItem @187>",
+      "name": "Tête Mark II",
+      "rare": 2,
+      "x\u00074!\u0002": null
+    },
+    {
+      "desc": "L'écusson des Transformateurs a été fixé sur le plastron du robot. Il représente l'alliance entre les entités robotiques autonomes et les humains dans leur combat pour la Justice et la Liberté.",
+      "goal": "gortCorps2",
+      "id": "<enum _CItem @188>",
+      "name": "Corps Mark II",
+      "rare": 2,
+      "x\u00074!\u0002": null
+    },
+    {
+      "desc": "C'est la disquette d'un jeu vidéo, une sorte de puzzle. On doit déclencher un mécanisme en plaçant différents objets aux effets divers pour qu'une réaction en chaine se produise jusqu'à l'objectif.",
+      "goal": "tum",
+      "id": "<enum _CItem @189>",
+      "name": "The Unbelievable Machine",
+      "rare": 1,
+      "x\u00074!\u0002": null
+    },
+    {
+      "desc": "La disquette 5 pouces 1/4 d'un super jeu vidéo ! On controle un véhicule sur un terrain accidenté en tirant des projectiles devant pour detruire les obstacles, et en haut pour tuer les ennemis.",
+      "goal": "moonp",
+      "id": "<enum _CItem @190>",
+      "name": "Moon Patrouille",
+      "rare": 2,
+      "x\u00074!\u0002": null
+    },
+    {
+      "desc": "Un jeu de course qui ressemble beaucoup à Outfun. La musique est composée par le célèbre Barry Leitch. Do not copy this game !",
+      "goal": "turbo",
+      "id": "<enum _CItem @191>",
+      "name": "Motus Turbo Challenge 2",
+      "rare": 1,
+      "x\u00074!\u0002": null
+    },
+    {
+      "desc": "La disquette HD (haute densité) d'un jeu de course en 5 dimensions ! C'est incroyable ! En plus, on peut créer ses propres circuits avec des tremplins, des loopings, des virages levés... Par contre, la musique saoule rapidement... Surtout en PC Speaker.",
+      "goal": "stunts",
+      "id": "<enum _CItem @192>",
+      "name": "Stunts 5D",
+      "rare": 0,
+      "x\u00074!\u0002": null
+    },
+    {
+      "desc": "La suite des aventures de la célèbre Lara Drift. Cette fois, l'histoire commence à Venise et se termine en Chine, en passant par les fonds marins. Le jeu tient sur une belle paire de CD.",
+      "goal": "raider",
+      "id": "<enum _CItem @193>",
+      "name": "Catacomb Raider 2",
+      "rare": 2,
+      "x\u00074!\u0002": null
+    },
+    {
+      "desc": "Un des meilleurs jeu de moto avec Hang Off et Motocross Sadness.",
+      "goal": "mototr",
+      "id": "<enum _CItem @194>",
+      "name": "Moto Tracer",
+      "rare": 1,
+      "x\u00074!\u0002": null
+    },
+    {
+      "desc": "Planet After Death, un jeu de course futuriste sur une planète du futur détruite par un virus du futur.",
+      "goal": "pad",
+      "id": "<enum _CItem @195>",
+      "name": "P.A.D.",
+      "rare": 0,
+      "x\u00074!\u0002": null
+    },
+    {
+      "desc": "C'est un formidable jeu de stratégie, à couper le souffle.",
+      "goal": "totalin",
+      "id": "<enum _CItem @196>",
+      "name": "Total Inhalation",
+      "rare": 2,
+      "x\u00074!\u0002": null
+    },
+    {
+      "desc": "C'est la mode, les smileys. Ce sont des badges, mais un jour ils changeront de support et révolutionneront le monde de la communication.",
+      "goal": "badgeso",
+      "id": "<enum _CItem @197>",
+      "name": "Badge Smiley Original",
+      "rare": 0,
+      "x\u00074!\u0002": null
+    },
+    {
+      "desc": "Un badge smiley avec une petite éclaboussure de sang. Fausse, bien sûr !",
+      "goal": "badgewa",
+      "id": "<enum _CItem @198>",
+      "name": "Badge Watcher",
+      "rare": 3,
+      "x\u00074!\u0002": null
+    },
+    {
+      "desc": "Un badge smiley avec trois yeux.",
+      "goal": "badgeev",
+      "id": "<enum _CItem @199>",
+      "name": "Badge Evolution",
+      "rare": 2,
+      "x\u00074!\u0002": null
+    },
+    {
+      "desc": "Un badge sombre on dirait que les yeux et la bouche brillent dans le noir.",
+      "goal": "badgeno",
+      "id": "<enum _CItem @200>",
+      "name": "Badge de la Nuit",
+      "rare": 3,
+      "x\u00074!\u0002": null
+    },
+    {
+      "desc": "Un badge smiley particulièrement heureux.",
+      "goal": "badgeha",
+      "id": "<enum _CItem @201>",
+      "name": "Badge Happy",
+      "rare": 2,
+      "x\u00074!\u0002": null
+    },
+    {
+      "desc": "Un badge rose,",
+      "goal": "badgero",
+      "id": "<enum _CItem @202>",
+      "name": "Badge rose",
+      "rare": 2,
+      "x\u00074!\u0002": null
+    },
+    {
+      "desc": "Un badge smiley pirate borgne.",
+      "goal": "badgepi",
+      "id": "<enum _CItem @203>",
+      "name": "Badge pirate",
+      "rare": 1,
+      "x\u00074!\u0002": null
+    },
+    {
+      "desc": "Un paquet de Kurli coupable de beaucoup de bruit. Il est vide... dommage...",
+      "goal": "kurli",
+      "id": "<enum _CItem @204>",
+      "name": "Paquet de Kurli",
+      "rare": 1,
+      "x\u00074!\u0002": null
+    },
+    {
+      "desc": "Un scoubidou bleu et blanc.",
+      "goal": "scoubi2",
+      "id": "<enum _CItem @205>",
+      "name": "Scoubidou bleu",
+      "rare": 0,
+      "x\u00074!\u0002": null
+    },
+    {
+      "desc": "C'est un taille crayon en forme de chat.",
+      "goal": "taille",
+      "id": "<enum _CItem @206>",
+      "name": "Taille crayon chat",
+      "rare": 3,
+      "x\u00074!\u0002": null
+    },
+    {
+      "desc": "Une main collante verte qu'on claque contre le mur. Ou contre ses voisins...",
+      "goal": "gluve",
+      "id": "<enum _CItem @207>",
+      "name": "Main collante verte",
+      "rare": 1,
+      "x\u00074!\u0002": null
+    },
+    {
+      "desc": "Une main collante rose. Enfin, rose-gris-jaune-poussière plutôt.",
+      "goal": "gluro",
+      "id": "<enum _CItem @208>",
+      "name": "Main collante rose",
+      "rare": 2,
+      "x\u00074!\u0002": null
+    },
+    {
+      "desc": "Une main gluante bleue. Il y a des miettes collées dessus, c'est vaiment dégueu...",
+      "goal": "glubl",
+      "id": "<enum _CItem @209>",
+      "name": "Main collante bleue",
+      "rare": 0,
+      "x\u00074!\u0002": null
+    },
+    {
+      "desc": "Une main collante jaune toute crasseuse... mais qui a envie de confisquer ça ?",
+      "goal": "gluja",
+      "id": "<enum _CItem @210>",
+      "name": "Main collante jaune",
+      "rare": 1,
+      "x\u00074!\u0002": null
+    }
+  ],
+  "qE\u000eR\u0002": [
+    {
+      "-\u00197": [
+        "<enum _TAction @25>"
+      ],
+      "disable": null,
+      "id": "<enum _TComp @0>",
+      "Qx8v\u0002": null,
+      "name": "Punition générale",
+      "VoA+\u0003": false,
+      "pre": null,
+      "lg\u001c\u0002": [],
+      "type": "<enum eX\u0013\u000f\u0003 @0>"
+    },
+    {
+      "-\u00197": [
+        "<enum _TAction @26>"
+      ],
+      "disable": null,
+      "id": "<enum _TComp @1>",
+      "Qx8v\u0002": null,
+      "name": "Un peu de sérieux !",
+      "VoA+\u0003": false,
+      "pre": null,
+      "lg\u001c\u0002": [],
+      "type": "<enum eX\u0013\u000f\u0003 @0>"
+    },
+    {
+      "-\u00197": [
+        "<enum _TAction @27>"
+      ],
+      "disable": null,
+      "id": "<enum _TComp @2>",
+      "Qx8v\u0002": null,
+      "name": "Contre attaque",
+      "VoA+\u0003": false,
+      "pre": null,
+      "lg\u001c\u0002": [],
+      "type": "<enum eX\u0013\u000f\u0003 @0>"
+    },
+    {
+      "-\u00197": [
+        "<enum _TAction @28>"
+      ],
+      "disable": null,
+      "id": "<enum _TComp @3>",
+      "Qx8v\u0002": null,
+      "name": "Sacrifice",
+      "VoA+\u0003": false,
+      "pre": null,
+      "lg\u001c\u0002": [],
+      "type": "<enum eX\u0013\u000f\u0003 @0>"
+    },
+    {
+      "-\u00197": [
+        "<enum _TAction @29>"
+      ],
+      "disable": null,
+      "id": "<enum _TComp @4>",
+      "Qx8v\u0002": null,
+      "name": "Travail personnel",
+      "VoA+\u0003": false,
+      "pre": null,
+      "lg\u001c\u0002": [],
+      "type": "<enum eX\u0013\u000f\u0003 @0>"
+    },
+    {
+      "-\u00197": [
+        "<enum _TAction @30>"
+      ],
+      "disable": null,
+      "id": "<enum _TComp @5>",
+      "Qx8v\u0002": null,
+      "name": "Assistant étranger",
+      "VoA+\u0003": false,
+      "pre": null,
+      "lg\u001c\u0002": [],
+      "type": "<enum eX\u0013\u000f\u0003 @0>"
+    },
+    {
+      "-\u00197": [
+        "<enum _TAction @31>"
+      ],
+      "disable": null,
+      "id": "<enum _TComp @6>",
+      "Qx8v\u0002": null,
+      "name": "Anecdote captivante",
+      "VoA+\u0003": false,
+      "pre": null,
+      "lg\u001c\u0002": [],
+      "type": "<enum eX\u0013\u000f\u0003 @0>"
+    },
+    {
+      "-\u00197": [
+        "<enum _TAction @32>"
+      ],
+      "disable": null,
+      "id": "<enum _TComp @7>",
+      "Qx8v\u0002": null,
+      "name": "La bosse des maths",
+      "VoA+\u0003": false,
+      "pre": null,
+      "lg\u001c\u0002": [],
+      "type": "<enum eX\u0013\u000f\u0003 @0>"
+    },
+    {
+      "-\u00197": [
+        "<enum _TAction @33>"
+      ],
+      "desc": null,
+      "disable": "<enum _TComp @20>",
+      "id": "<enum _TComp @8>",
+      "Qx8v\u0002": null,
+      "name": "Grand nettoyage",
+      "VoA+\u0003": false,
+      "pre": null,
+      "lg\u001c\u0002": [],
+      "type": "<enum eX\u0013\u000f\u0003 @0>"
+    },
+    {
+      "-\u00197": [
+        "<enum _TAction @34>"
+      ],
+      "disable": null,
+      "id": "<enum _TComp @9>",
+      "Qx8v\u0002": null,
+      "name": "Documentaire",
+      "VoA+\u0003": false,
+      "pre": null,
+      "lg\u001c\u0002": [],
+      "type": "<enum eX\u0013\u000f\u0003 @0>"
+    },
+    {
+      "-\u00197": [
+        "<enum _TAction @35>"
+      ],
+      "disable": null,
+      "id": "<enum _TComp @10>",
+      "Qx8v\u0002": null,
+      "name": "Debout là-dedans !",
+      "VoA+\u0003": false,
+      "pre": null,
+      "lg\u001c\u0002": [],
+      "type": "<enum eX\u0013\u000f\u0003 @0>"
+    },
+    {
+      "-\u00197": [
+        "<enum _TAction @36>"
+      ],
+      "disable": null,
+      "id": "<enum _TComp @11>",
+      "Qx8v\u0002": null,
+      "name": "Coup de pouce",
+      "VoA+\u0003": false,
+      "pre": null,
+      "lg\u001c\u0002": [],
+      "type": "<enum eX\u0013\u000f\u0003 @0>"
+    },
+    {
+      "-\u00197": [
+        "<enum _TAction @22>"
+      ],
+      "disable": null,
+      "id": "<enum _TComp @12>",
+      "Qx8v\u0002": null,
+      "name": "Au tableau !",
+      "VoA+\u0003": false,
+      "pre": null,
+      "lg\u001c\u0002": [],
+      "type": "<enum eX\u0013\u000f\u0003 @0>"
+    },
+    {
+      "-\u00197": [
+        "<enum _TAction @23>"
+      ],
+      "disable": null,
+      "id": "<enum _TComp @13>",
+      "Qx8v\u0002": null,
+      "name": "Exercice",
+      "VoA+\u0003": false,
+      "pre": null,
+      "lg\u001c\u0002": [],
+      "type": "<enum eX\u0013\u000f\u0003 @0>"
+    },
+    {
+      "-\u00197": [
+        "<enum _TAction @24>"
+      ],
+      "disable": null,
+      "id": "<enum _TComp @14>",
+      "Qx8v\u0002": null,
+      "name": "Réfléchis un peu !",
+      "VoA+\u0003": false,
+      "pre": null,
+      "lg\u001c\u0002": [],
+      "type": "<enum eX\u0013\u000f\u0003 @0>"
+    },
+    {
+      "-\u00197": [
+        "<enum _TAction @37>"
+      ],
+      "disable": null,
+      "id": "<enum _TComp @15>",
+      "Qx8v\u0002": null,
+      "name": "Apprentissage avancé",
+      "VoA+\u0003": false,
+      "pre": null,
+      "lg\u001c\u0002": [],
+      "type": "<enum eX\u0013\u000f\u0003 @0>"
+    },
+    {
+      "-\u00197": [
+        "<enum _TAction @38>"
+      ],
+      "disable": null,
+      "id": "<enum _TComp @16>",
+      "Qx8v\u0002": null,
+      "name": "Inculquer",
+      "VoA+\u0003": false,
+      "pre": null,
+      "lg\u001c\u0002": [],
+      "type": "<enum eX\u0013\u000f\u0003 @0>"
+    },
+    {
+      "-\u00197": [
+        "<enum _TAction @39>"
+      ],
+      "disable": null,
+      "id": "<enum _TComp @17>",
+      "Qx8v\u0002": null,
+      "name": "Rafale de savoir",
+      "VoA+\u0003": false,
+      "pre": null,
+      "lg\u001c\u0002": [],
+      "type": "<enum eX\u0013\u000f\u0003 @0>"
+    },
+    {
+      "-\u00197": [
+        "<enum _TAction @40>"
+      ],
+      "disable": null,
+      "id": "<enum _TComp @18>",
+      "Qx8v\u0002": null,
+      "name": "Hypnotisme",
+      "VoA+\u0003": false,
+      "pre": null,
+      "lg\u001c\u0002": [],
+      "type": "<enum eX\u0013\u000f\u0003 @0>"
+    },
+    {
+      "-\u00197": [
+        "<enum _TAction @41>"
+      ],
+      "disable": null,
+      "id": "<enum _TComp @19>",
+      "Qx8v\u0002": null,
+      "name": "Explication apaisante",
+      "VoA+\u0003": false,
+      "pre": null,
+      "lg\u001c\u0002": [],
+      "type": "<enum eX\u0013\u000f\u0003 @0>"
+    },
+    {
+      "-\u00197": [
+        "<enum _TAction @42>"
+      ],
+      "desc": null,
+      "disable": "<enum _TComp @8>",
+      "id": "<enum _TComp @20>",
+      "Qx8v\u0002": null,
+      "name": "Grand ménage",
+      "VoA+\u0003": false,
+      "pre": null,
+      "lg\u001c\u0002": [],
+      "type": "<enum eX\u0013\u000f\u0003 @0>"
+    },
+    {
+      "-\u00197": [
+        "<enum _TAction @43>"
+      ],
+      "disable": null,
+      "id": "<enum _TComp @21>",
+      "Qx8v\u0002": null,
+      "name": "Pichenette éducative",
+      "VoA+\u0003": false,
+      "pre": null,
+      "lg\u001c\u0002": [],
+      "type": "<enum eX\u0013\u000f\u0003 @0>"
+    },
+    {
+      "-\u00197": [
+        "<enum _TAction @44>"
+      ],
+      "disable": null,
+      "id": "<enum _TComp @22>",
+      "Qx8v\u0002": null,
+      "name": "Bombe académique",
+      "VoA+\u0003": false,
+      "pre": null,
+      "lg\u001c\u0002": [],
+      "type": "<enum eX\u0013\u000f\u0003 @0>"
+    },
+    {
+      "-\u00197": [
+        "<enum _TAction @45>"
+      ],
+      "disable": null,
+      "id": "<enum _TComp @23>",
+      "Qx8v\u0002": null,
+      "name": "Transfert vital",
+      "VoA+\u0003": false,
+      "pre": null,
+      "lg\u001c\u0002": [],
+      "type": "<enum eX\u0013\u000f\u0003 @0>"
+    },
+    {
+      "-\u00197": [
+        "<enum _TAction @46>"
+      ],
+      "disable": null,
+      "id": "<enum _TComp @24>",
+      "Qx8v\u0002": null,
+      "name": "Question vicieuse",
+      "VoA+\u0003": false,
+      "pre": null,
+      "lg\u001c\u0002": [],
+      "type": "<enum eX\u0013\u000f\u0003 @0>"
+    },
+    {
+      "-\u00197": [
+        "<enum _TAction @47>"
+      ],
+      "disable": null,
+      "id": "<enum _TComp @25>",
+      "Qx8v\u0002": null,
+      "name": "Hyper concentration",
+      "VoA+\u0003": false,
+      "pre": null,
+      "lg\u001c\u0002": [],
+      "type": "<enum eX\u0013\u000f\u0003 @0>"
+    },
+    {
+      "-\u00197": [],
+      "desc": "Chances d'obtenir un coup critique améliorées (les dégâts de votre action sont doublés).",
+      "disable": null,
+      "id": "<enum _TComp @26>",
+      "Qx8v\u0002": 0,
+      "name": "Coup critique amélioré",
+      "VoA+\u0003": false,
+      "pre": null,
+      "lg\u001c\u0002": [],
+      "type": "<enum eX\u0013\u000f\u0003 @1>"
+    },
+    {
+      "-\u00197": [],
+      "desc": "Chances d'obtenir un coup critique améliorées (les dégâts de votre action sont doublés).",
+      "disable": null,
+      "id": "<enum _TComp @27>",
+      "Qx8v\u0002": 4,
+      "name": "Coup critique amélioré niv 2",
+      "VoA+\u0003": false,
+      "pre": "<enum _TComp @26>",
+      "lg\u001c\u0002": [],
+      "type": "<enum eX\u0013\u000f\u0003 @1>"
+    },
+    {
+      "-\u00197": [],
+      "desc": "Chances d'obtenir un coup critique améliorées (les dégâts de votre action sont doublés).",
+      "disable": null,
+      "id": "<enum _TComp @28>",
+      "Qx8v\u0002": 8,
+      "name": "Coup critique amélioré niv 3",
+      "VoA+\u0003": false,
+      "pre": "<enum _TComp @27>",
+      "lg\u001c\u0002": [],
+      "type": "<enum eX\u0013\u000f\u0003 @1>"
+    },
+    {
+      "-\u00197": [],
+      "desc": "Votre total de self-control augmente de 3 points.",
+      "disable": null,
+      "id": "<enum _TComp @29>",
+      "Qx8v\u0002": 0,
+      "name": "Self-control amélioré",
+      "VoA+\u0003": false,
+      "pre": null,
+      "lg\u001c\u0002": [],
+      "type": "<enum eX\u0013\u000f\u0003 @1>"
+    },
+    {
+      "-\u00197": [],
+      "desc": "Votre total de self-control augmente de 3 points.",
+      "disable": null,
+      "id": "<enum _TComp @30>",
+      "Qx8v\u0002": 2,
+      "name": "Self-control amélioré niv 2",
+      "VoA+\u0003": false,
+      "pre": "<enum _TComp @29>",
+      "lg\u001c\u0002": [],
+      "type": "<enum eX\u0013\u000f\u0003 @1>"
+    },
+    {
+      "-\u00197": [],
+      "desc": "Votre total de self-control augmente de 3 points.",
+      "disable": null,
+      "id": "<enum _TComp @31>",
+      "Qx8v\u0002": 4,
+      "name": "Self-control amélioré niv 3",
+      "VoA+\u0003": false,
+      "pre": "<enum _TComp @30>",
+      "lg\u001c\u0002": [],
+      "type": "<enum eX\u0013\u000f\u0003 @1>"
+    },
+    {
+      "-\u00197": [],
+      "desc": "Votre total de self-control augmente de 3 points.",
+      "disable": null,
+      "id": "<enum _TComp @32>",
+      "Qx8v\u0002": 6,
+      "name": "Self-control amélioré niv 4",
+      "VoA+\u0003": false,
+      "pre": "<enum _TComp @31>",
+      "lg\u001c\u0002": [],
+      "type": "<enum eX\u0013\u000f\u0003 @1>"
+    },
+    {
+      "-\u00197": [],
+      "desc": "Votre total de self-control augmente de 3 points.",
+      "disable": null,
+      "id": "<enum _TComp @33>",
+      "Qx8v\u0002": 10,
+      "name": "Self-control amélioré niv 5",
+      "VoA+\u0003": false,
+      "pre": "<enum _TComp @32>",
+      "lg\u001c\u0002": [],
+      "type": "<enum eX\u0013\u000f\u0003 @1>"
+    },
+    {
+      "-\u00197": [],
+      "desc": "Les états 'Mort de rire', 'Dissipé' et 'Largué' ont plus de chance de disparaître à chaque tour.",
+      "disable": null,
+      "id": "<enum _TComp @34>",
+      "Qx8v\u0002": null,
+      "name": "Crainte",
+      "VoA+\u0003": false,
+      "pre": null,
+      "lg\u001c\u0002": [],
+      "type": "<enum eX\u0013\u000f\u0003 @1>"
+    },
+    {
+      "-\u00197": [],
+      "desc": "Vos objets de soin sont 10% plus efficaces.",
+      "disable": null,
+      "id": "<enum _TComp @35>",
+      "Qx8v\u0002": 0,
+      "name": "Fin gourmet",
+      "VoA+\u0003": false,
+      "pre": null,
+      "lg\u001c\u0002": [],
+      "type": "<enum eX\u0013\u000f\u0003 @1>"
+    },
+    {
+      "-\u00197": [],
+      "desc": "Vos objets de soin sont 10% plus efficaces.",
+      "disable": null,
+      "id": "<enum _TComp @36>",
+      "Qx8v\u0002": 5,
+      "name": "Fin gourmet niv 2",
+      "VoA+\u0003": false,
+      "pre": "<enum _TComp @35>",
+      "lg\u001c\u0002": [],
+      "type": "<enum eX\u0013\u000f\u0003 @1>"
+    },
+    {
+      "-\u00197": [],
+      "desc": "Répondre à une question d'un élève vous coûte 1 point de self-control en moins (avec un minimum de 1).",
+      "disable": null,
+      "id": "<enum _TComp @37>",
+      "Qx8v\u0002": null,
+      "name": "Orateur",
+      "VoA+\u0003": false,
+      "pre": null,
+      "lg\u001c\u0002": [],
+      "type": "<enum eX\u0013\u000f\u0003 @1>"
+    },
+    {
+      "-\u00197": [],
+      "desc": "Le prix d'achat des objets est réduit de 5%.",
+      "disable": null,
+      "id": "<enum _TComp @38>",
+      "Qx8v\u0002": 0,
+      "name": "Acheteur redouté",
+      "VoA+\u0003": false,
+      "pre": null,
+      "lg\u001c\u0002": [],
+      "type": "<enum eX\u0013\u000f\u0003 @1>"
+    },
+    {
+      "-\u00197": [],
+      "desc": "Le prix d'achat des objets est réduit de 5%.",
+      "disable": null,
+      "id": "<enum _TComp @39>",
+      "Qx8v\u0002": 8,
+      "name": "Acheteur redouté niv 2",
+      "VoA+\u0003": false,
+      "pre": "<enum _TComp @38>",
+      "lg\u001c\u0002": [],
+      "type": "<enum eX\u0013\u000f\u0003 @1>"
+    },
+    {
+      "-\u00197": [],
+      "desc": "Vous gagnez plus de self-control et d'expérience avec vos actions d'inter-cours.",
+      "disable": null,
+      "id": "<enum _TComp @40>",
+      "Qx8v\u0002": 0,
+      "name": "Détente améliorée",
+      "VoA+\u0003": false,
+      "pre": null,
+      "lg\u001c\u0002": [],
+      "type": "<enum eX\u0013\u000f\u0003 @1>"
+    },
+    {
+      "-\u00197": [],
+      "desc": "Vous gagnez plus de self-control et d'expérience avec vos actions d'inter-cours.",
+      "disable": null,
+      "id": "<enum _TComp @41>",
+      "Qx8v\u0002": 10,
+      "name": "Détente améliorée niv 2",
+      "VoA+\u0003": false,
+      "pre": "<enum _TComp @40>",
+      "lg\u001c\u0002": [],
+      "type": "<enum eX\u0013\u000f\u0003 @1>"
+    },
+    {
+      "-\u00197": [],
+      "desc": "Vous gagnez plus de self-control et d'expérience avec vos actions d'inter-cours.",
+      "disable": null,
+      "id": "<enum _TComp @42>",
+      "Qx8v\u0002": 24,
+      "name": "Détente améliorée niv 3",
+      "VoA+\u0003": false,
+      "pre": "<enum _TComp @41>",
+      "lg\u001c\u0002": [],
+      "type": "<enum eX\u0013\u000f\u0003 @1>"
+    },
+    {
+      "-\u00197": [],
+      "desc": "Vos Twinoïdes agissent pendant 2 tours : +2 points de dégâts le premier tour, +1 point de dégât le second.",
+      "disable": null,
+      "id": "<enum _TComp @43>",
+      "Qx8v\u0002": 4,
+      "name": "Twinoïde vitaminée",
+      "VoA+\u0003": false,
+      "pre": null,
+      "lg\u001c\u0002": [],
+      "type": "<enum eX\u0013\u000f\u0003 @1>"
+    },
+    {
+      "-\u00197": [],
+      "desc": "Vos verres de Batoit deviennent des bouteilles de Batoit, plus efficaces.",
+      "disable": null,
+      "id": "<enum _TComp @44>",
+      "Qx8v\u0002": 10,
+      "name": "Potion de soin améliorée",
+      "VoA+\u0003": false,
+      "pre": null,
+      "lg\u001c\u0002": [],
+      "type": "<enum eX\u0013\u000f\u0003 @1>"
+    },
+    {
+      "-\u00197": [],
+      "desc": "Vos bouteilles de Batoit deviennent des jerrycans de Batoit, plus efficaces.",
+      "disable": null,
+      "id": "<enum _TComp @45>",
+      "Qx8v\u0002": 20,
+      "name": "Potion de soin améliorée niv 2",
+      "VoA+\u0003": false,
+      "pre": "<enum _TComp @44>",
+      "lg\u001c\u0002": [],
+      "type": "<enum eX\u0013\u000f\u0003 @1>"
+    },
+    {
+      "-\u00197": [],
+      "desc": "Un tour de jeu supplémentaire à chaque cours.",
+      "disable": null,
+      "id": "<enum _TComp @46>",
+      "Qx8v\u0002": 4,
+      "name": "Horloge trafiquée",
+      "VoA+\u0003": false,
+      "pre": null,
+      "lg\u001c\u0002": [],
+      "type": "<enum eX\u0013\u000f\u0003 @1>"
+    },
+    {
+      "-\u00197": [],
+      "desc": "Un tour de jeu supplémentaire à chaque cours.",
+      "disable": null,
+      "id": "<enum _TComp @47>",
+      "Qx8v\u0002": 22,
+      "name": "Horloge trafiquée niv 2",
+      "VoA+\u0003": false,
+      "pre": "<enum _TComp @46>",
+      "lg\u001c\u0002": [],
+      "type": "<enum eX\u0013\u000f\u0003 @1>"
+    },
+    {
+      "-\u00197": [],
+      "desc": "Une action supplémentaire tirée au hasard à chaque tour.",
+      "disable": null,
+      "id": "<enum _TComp @48>",
+      "Qx8v\u0002": 5,
+      "name": "Bonne mémoire",
+      "VoA+\u0003": false,
+      "pre": null,
+      "lg\u001c\u0002": [],
+      "type": "<enum eX\u0013\u000f\u0003 @1>"
+    },
+    {
+      "-\u00197": [],
+      "desc": "Une action supplémentaire tirée au hasard à chaque tour.",
+      "disable": null,
+      "id": "<enum _TComp @49>",
+      "Qx8v\u0002": 12,
+      "name": "Bonne mémoire niv 2",
+      "VoA+\u0003": false,
+      "pre": "<enum _TComp @48>",
+      "lg\u001c\u0002": [],
+      "type": "<enum eX\u0013\u000f\u0003 @1>"
+    },
+    {
+      "-\u00197": [],
+      "desc": "+1 classe disponible quand vous choisissez une nouvelle mission",
+      "disable": null,
+      "id": "<enum _TComp @50>",
+      "Qx8v\u0002": 0,
+      "name": "Classe supplémentaire",
+      "VoA+\u0003": false,
+      "pre": null,
+      "lg\u001c\u0002": [],
+      "type": "<enum eX\u0013\u000f\u0003 @1>"
+    },
+    {
+      "-\u00197": [],
+      "desc": "+1 classe disponible quand vous choisissez une nouvelle mission",
+      "disable": null,
+      "id": "<enum _TComp @51>",
+      "Qx8v\u0002": 7,
+      "name": "Classe supplémentaire niv 2",
+      "VoA+\u0003": false,
+      "pre": "<enum _TComp @50>",
+      "lg\u001c\u0002": [],
+      "type": "<enum eX\u0013\u000f\u0003 @1>"
+    },
+    {
+      "-\u00197": [],
+      "desc": "Les informations de 2 élèves sont révélées lors de la sélection de mission.",
+      "disable": null,
+      "id": "<enum _TComp @52>",
+      "Qx8v\u0002": 2,
+      "name": "Dossiers du psy",
+      "VoA+\u0003": false,
+      "pre": null,
+      "lg\u001c\u0002": [],
+      "type": "<enum eX\u0013\u000f\u0003 @1>"
+    },
+    {
+      "-\u00197": [],
+      "desc": "Les informations de 3 élèves supplémentaires sont révélées lors de la sélection de mission.",
+      "disable": null,
+      "id": "<enum _TComp @53>",
+      "Qx8v\u0002": 6,
+      "name": "Dossiers du psy niv 2",
+      "VoA+\u0003": false,
+      "pre": "<enum _TComp @52>",
+      "lg\u001c\u0002": [],
+      "type": "<enum eX\u0013\u000f\u0003 @1>"
+    },
+    {
+      "-\u00197": [],
+      "desc": "Les informations de 3 élèves supplémentaires sont révélées lors de la sélection de mission.",
+      "disable": null,
+      "id": "<enum _TComp @54>",
+      "Qx8v\u0002": 9,
+      "name": "Dossiers du psy niv 3",
+      "VoA+\u0003": false,
+      "pre": "<enum _TComp @53>",
+      "lg\u001c\u0002": [],
+      "type": "<enum eX\u0013\u000f\u0003 @1>"
+    },
+    {
+      "-\u00197": [],
+      "desc": "Les informations de tous les \nélèves sont révélées lors de la sélection de mission.",
+      "disable": null,
+      "id": "<enum _TComp @55>",
+      "Qx8v\u0002": 12,
+      "name": "Dossiers du psy niv 4",
+      "VoA+\u0003": false,
+      "pre": "<enum _TComp @54>",
+      "lg\u001c\u0002": [],
+      "type": "<enum eX\u0013\u000f\u0003 @1>"
+    },
+    {
+      "-\u00197": [],
+      "desc": "Votre chance de résister aux dégâts des élèves augmente de 2%.",
+      "disable": null,
+      "id": "<enum _TComp @56>",
+      "Qx8v\u0002": 0,
+      "name": "Résistance améliorée",
+      "VoA+\u0003": false,
+      "pre": null,
+      "lg\u001c\u0002": [],
+      "type": "<enum eX\u0013\u000f\u0003 @1>"
+    },
+    {
+      "-\u00197": [],
+      "desc": "Votre chance de résister aux dégâts des élèves augmente de 2%.",
+      "disable": null,
+      "id": "<enum _TComp @57>",
+      "Qx8v\u0002": 2,
+      "name": "Résistance améliorée niv 2",
+      "VoA+\u0003": false,
+      "pre": "<enum _TComp @56>",
+      "lg\u001c\u0002": [],
+      "type": "<enum eX\u0013\u000f\u0003 @1>"
+    },
+    {
+      "-\u00197": [],
+      "desc": "Votre chance de résister aux dégâts des élèves augmente de 2%.",
+      "disable": null,
+      "id": "<enum _TComp @58>",
+      "Qx8v\u0002": 4,
+      "name": "Résistance améliorée niv 3",
+      "VoA+\u0003": false,
+      "pre": "<enum _TComp @57>",
+      "lg\u001c\u0002": [],
+      "type": "<enum eX\u0013\u000f\u0003 @1>"
+    },
+    {
+      "-\u00197": [],
+      "desc": "Votre chance de résister aux dégâts des élèves augmente de 2%.",
+      "disable": null,
+      "id": "<enum _TComp @59>",
+      "Qx8v\u0002": 6,
+      "name": "Résistance améliorée niv 4",
+      "VoA+\u0003": false,
+      "pre": "<enum _TComp @58>",
+      "lg\u001c\u0002": [],
+      "type": "<enum eX\u0013\u000f\u0003 @1>"
+    },
+    {
+      "-\u00197": [],
+      "desc": "Votre chance de résister aux dégâts des élèves augmente de 2%.",
+      "disable": null,
+      "id": "<enum _TComp @60>",
+      "Qx8v\u0002": 10,
+      "name": "Résistance améliorée niv 5",
+      "VoA+\u0003": false,
+      "pre": "<enum _TComp @59>",
+      "lg\u001c\u0002": [],
+      "type": "<enum eX\u0013\u000f\u0003 @1>"
+    },
+    {
+      "-\u00197": [],
+      "desc": "Votre chance de résister aux dégâts des élèves augmente de 2%.",
+      "disable": null,
+      "id": "<enum _TComp @61>",
+      "Qx8v\u0002": 14,
+      "name": "Résistance améliorée niv 6",
+      "VoA+\u0003": false,
+      "pre": "<enum _TComp @60>",
+      "lg\u001c\u0002": [],
+      "type": "<enum eX\u0013\u000f\u0003 @1>"
+    },
+    {
+      "-\u00197": [],
+      "desc": "+15% de chance que les élèves apportent des objets en cours.",
+      "disable": null,
+      "id": "<enum _TComp @62>",
+      "Qx8v\u0002": 0,
+      "name": "Magnétisme",
+      "VoA+\u0003": false,
+      "pre": null,
+      "lg\u001c\u0002": [],
+      "type": "<enum eX\u0013\u000f\u0003 @1>"
+    },
+    {
+      "-\u00197": [],
+      "desc": "+15% de chance que les élèves apportent des objets en cours.",
+      "disable": null,
+      "id": "<enum _TComp @63>",
+      "Qx8v\u0002": 3,
+      "name": "Magnétisme niv 2",
+      "VoA+\u0003": false,
+      "pre": "<enum _TComp @62>",
+      "lg\u001c\u0002": [],
+      "type": "<enum eX\u0013\u000f\u0003 @1>"
+    },
+    {
+      "-\u00197": [],
+      "desc": "Un assistant supplémentaire disponible en inter-cours.",
+      "disable": null,
+      "id": "<enum _TComp @64>",
+      "Qx8v\u0002": 5,
+      "name": "Assistant bonus",
+      "VoA+\u0003": false,
+      "pre": null,
+      "lg\u001c\u0002": [],
+      "type": "<enum eX\u0013\u000f\u0003 @1>"
+    }
+  ],
+  "%h\u00177\u0003": [
+    {
+      "desc": "Chances de résister aux dégâts des élèves améliorée de 15%.",
+      "frame": 241,
+      "icon": "eddy",
+      "id": "<enum _Helper @0>",
+      "name": "Eddy Throttle",
+      "/S^`\u0001": "Eddy"
+    },
+    {
+      "desc": "Si vous battez plusieurs élèves en même temps, vous gagnez 2 points d'xp au lieu d'un par élève.",
+      "frame": 244,
+      "icon": "peggy",
+      "id": "<enum _Helper @1>",
+      "name": "Peggy Douz",
+      "/S^`\u0001": "Peggy"
+    },
+    {
+      "desc": "Si vous perdez tout votre self-control, Tizoc le pigeon vous en rend 3 points pour vous sauver. Il quitte ensuite la classe.",
+      "frame": 247,
+      "icon": "tizoc",
+      "id": "<enum _Helper @2>",
+      "name": "Tizoc le pigeon trilingue",
+      "/S^`\u0001": "Tizoc"
+    },
+    {
+      "desc": "Avance dans les rangs à chaque tour. Quand elle arrive, la directrice supprime un état négatif sur un élève du rang.",
+      "frame": 242,
+      "icon": "muzot",
+      "id": "<enum _Helper @3>",
+      "name": "Mme Muzot, directrice",
+      "/S^`\u0001": "Mme Muzot"
+    },
+    {
+      "desc": "Surveille une table tirée au hasard. Les élèves assis là gagnent +1 à leur note quand ils sont battus.",
+      "frame": 240,
+      "icon": "dwayne",
+      "id": "<enum _Helper @4>",
+      "name": "Monsieur Dwayne",
+      "/S^`\u0001": "le surveillant"
+    },
+    {
+      "desc": "Avance dans les rangs à chaque tour. +20% de chances d'obtenir un coup critique dans le rang de Tippex le chien.",
+      "frame": 246,
+      "icon": "tippex",
+      "id": "<enum _Helper @5>",
+      "name": "Tippex le chien",
+      "/S^`\u0001": "Tippex"
+    },
+    {
+      "desc": "Si vous battez plusieurs élèves en même temps, +1 {life} à votre prochaine action de dégâts directs.",
+      "frame": 243,
+      "icon": "nuke",
+      "id": "<enum _Helper @6>",
+      "name": "Monsieur Nuke",
+      "/S^`\u0001": "M. Nuke"
+    },
+    {
+      "desc": "Avance dans les rangs à chaque tour. Les élèves battus dans le rang de l'inspecteur gagnent +0.5 à leur note.",
+      "frame": 245,
+      "icon": "sherlock",
+      "id": "<enum _Helper @7>",
+      "name": "L'inspecteur d'académie",
+      "/S^`\u0001": "l'inspecteur"
+    }
+  ]
+}

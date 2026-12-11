@@ -4778,10 +4778,10 @@
    "collection": "motiontwin",
    "year": 2013,
    "source": "TeacherStory",
-   "tech": "Haxe → Flash 11 (AS3)",
-   "plan": "portage",
-   "status": "a-restaurer",
-   "notes": "Client classe à recompiler, logique serveur à simuler.",
+   "tech": "Haxe 2 → Flash 11 (AS3)",
+   "plan": "ruffle-shim",
+   "status": "jouable",
+   "notes": "Version solo. Le client Flash d'origine (client.fr.swf, sauvegardé par Eternaltwin dans teacher-story-extra) tourne dans Ruffle ; il contient la logique des cours, qu'il rejoue à chaque chargement. Une petite retouche du bytecode lui fait renvoyer l'état du cours à la page. Le serveur et le site ne sont pas dans l'archive : missions (classes, élèves, objectifs), pauses, maison, expérience, niveaux, compétences, assistants, or et objets sont refaits en JavaScript d'après les données du jeu, avec sauvegarde dans le navigateur. Pas de boutique en jetons ni de classement des écoles. Détails : src/teacher-story/README.md.",
    "stats": {
     "swf": 9,
     "hx": 46,
@@ -4789,9 +4789,15 @@
     "images": 1426,
     "sons": 151
    },
-   "entry": null,
-   "thumb": null,
-   "description": ""
+   "entry": {
+    "type": "html",
+    "url": "games/teacher-story/index.html",
+    "width": 1000,
+    "height": 900
+   },
+   "thumb": "games/teacher-story/thumb.jpg",
+   "description": "Prof débutant, faites progresser vos classes : chaque cours, choisissez vos actions (enseigner, interroger, punir, changer de place…) face à des élèves qui s'ennuient, bavardent ou vous chahutent, sans perdre votre self-control. Réussissez les objectifs de mission pour gagner expérience, or et nouvelles compétences. Score : expérience totale.",
+   "controls": "À la souris : cliquez sur une action en bas de l'écran puis sur un élève. Clic droit sur un élève : plus d'infos. En salle des profs et à la maison, une seule action avant le cours suivant."
   },
   {
    "id": "uppercup-football",
