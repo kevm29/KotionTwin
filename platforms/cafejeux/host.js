@@ -43,6 +43,19 @@
         <li>Maintiens <b>Espace</b> et bouge la souris pour regarder la carte. La mini-carte montre tous les cosmos.</li>
       </ul>`,
     },
+    'cj-bandas': {
+      swfAi: true, score: true,
+      // lueurs et filtres de couleur (biscuit choisi, pièges) : rendu wgpu
+      ruffle: { preferredRenderer: 'wgpu-webgl' },
+      help: `<ul>
+        <li>Les <b>cerises</b> affrontent les <b>meringues</b> sur un gâteau de 7×7 cases.</li>
+        <li>Au début, chacun choisit à tour de rôle <b>3 biscuits</b> parmi 6 (survole-les pour lire leur pouvoir).</li>
+        <li>À ton tour, clique sur une <b>flèche</b> autour du gâteau : <b>tous tes fruits</b> sautent d'une case dans cette direction et poussent ceux qui sont devant.</li>
+        <li>Un fruit poussé hors du gâteau est perdu. Les bords vides du gâteau s'effritent, le gâteau rétrécit.</li>
+        <li>Avant ton coup, tu peux jouer <b>un biscuit</b> par tour : clique dessus (en bas à gauche) puis sur sa cible. Survole un biscuit pour lire son pouvoir.</li>
+        <li>Le camp qui n'a plus de fruits a perdu.</li>
+      </ul>`,
+    },
   };
   const GAME = GAMES[gameId] || {};
 
