@@ -205,7 +205,15 @@ window.addEventListener('hashchange', () => {
   if (r.page === 'camp') { history.replaceState(null, '', '#' + route.page + (route.arg ? '/' + route.arg : '')); return; }
   route = r;
   render();
+  cadrerPleinEcran();
 });
+// plein écran : la page est agrandie (plein-ecran-jeu.js) ; on fait défiler jusqu'au menu pour que
+// le bandeau du haut ne prenne pas la place du jeu (carte, grille, bataille)
+function cadrerPleinEcran() {
+  if (!window.KTPlein?.plein) return;
+  document.querySelector('.mxmainmenu')?.scrollIntoView({ block: 'start' });
+}
+window.addEventListener('kt-plein', e => { if (e.detail.plein) cadrerPleinEcran(); else scrollTo(0, 0); });
 function go(hash) { if (location.hash === '#' + hash) { route = parseHash(); render(); } else location.hash = hash; }
 
 function setMenu() {
