@@ -4,7 +4,7 @@ html,body{margin:0;background:#2b3245;color:#e8ecf4;font:14px/1.45 system-ui,san
 #kin{position:relative;width:100%;aspect-ratio:812/320}
 /* plein écran (celui du site, ou celui de Kube avec Entrée) : la vue 3D occupe tout l'écran */
 html.kt-plein,html.kt-plein body{overflow:hidden}
-html.kt-plein #kube{position:fixed;inset:0;z-index:5}
+html.kt-plein #kube{position:fixed;inset:0;z-index:5;align-self:stretch;justify-self:stretch;width:auto;height:auto}
 #kube:fullscreen,html.kt-plein #kube{display:block}
 #kube:fullscreen #kin,html.kt-plein #kin{width:100%;height:100%;aspect-ratio:auto}
 html.kube-plein #view{left:0;top:0;width:100%;height:100%;image-rendering:auto}
