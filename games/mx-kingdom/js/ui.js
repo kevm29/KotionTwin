@@ -28,6 +28,24 @@ function load() {
   return null;
 }
 
+// heure du monde : l'heure réelle + le temps avancé avec le bouton « 100 tours »
+const worldNow = () => Date.now() + ((E.state() && E.state().skew) || 0);
+// fait passer juste le temps qu'il faut pour remplir la réserve de tours (le monde avance aussi)
+function skipToFullTurns() {
+  const S = E.state(), u = S && E.player();
+  if (!u || u.city == null) return;
+  E.advance(worldNow(), aiTick);
+  const p = P(u.city).puzzle;
+  E.updateActions(P(u.city));
+  if (p.actions >= E.MAX_ACTIONS) { flash(`Vous avez déjà ${E.MAX_ACTIONS} tours en attente.`); return; }
+  const step = E.actionMinutes() * MIN;
+  const need = (E.MAX_ACTIONS - p.actions) * step - (S.time - p.lastUpdate) + 1000;
+  const n = E.MAX_ACTIONS - p.actions;
+  S.skew = (S.skew || 0) + Math.max(0, need);
+  E.advance(worldNow(), aiTick);
+  flash(`Le temps passe… ${duration(need)} plus tard, vous avez <b>${P(u.city).puzzle.actions}</b> tours en attente (+${n}).`);
+}
+
 // ------------------------------------------------------------------ petits outils d'affichage
 const img = (src, cls = '', extra = '') => `<img src="img/${src}" alt=""${cls ? ` class="${cls}"` : ''}${extra}>`;
 const tipAttr = (title, body) => ` data-tip="${esc(`<h1>${title}</h1>${body || ''}`)}"`;
@@ -306,7 +324,7 @@ window.fetch = async (input, init) => {
     const u = E.player();
     const c = u && P(u.city);
     if (!cmd || !c) return textResp(fakeData({ _fill: [], _res: [], _url: 'javascript:ktKingdom.reload()' }));
-    E.advance(Date.now(), aiTick);
+    E.advance(worldNow(), aiTick);
     const ans = E.puzzleAction(c, cmd);
     if (!ans._fill.length) ans._url = 'javascript:ktKingdom.reload()';
     showNotices();
@@ -819,6 +837,7 @@ document.addEventListener('click', ev => {
   const c = u && u.city != null ? P(u.city) : null;
   const g = a1 != null ? GN(+a1) : null;
   switch (cmd) {
+    case 'skip100': act(skipToFullTurns); if (route.page === 'capitale') renderCapitale(); return;
     case 'choose': chooseBuilding = true; refresh(); return;
     case 'unchoose': chooseBuilding = false; refresh(); return;
     case 'upgrade': showUpgrade = true; refresh(); return;
@@ -882,7 +901,7 @@ function tick() {
   const before = S.over;
   const bt = battleShown != null ? BT(battleShown) : null;
   const bEnded = bt ? bt.ended : undefined;
-  E.advance(Date.now(), aiTick);
+  E.advance(worldNow(), aiTick);
   if (E.player() && E.player().city != null) E.updatePower(E.player());
   showNotices();
   if (Date.now() - lastSave > 20000) { save(); lastSave = Date.now(); }
@@ -897,7 +916,7 @@ export function start() {
   if (s) {
     E.setState(s);
     // rattrapage du temps écoulé depuis la dernière visite
-    E.advance(Date.now(), aiTick);
+    E.advance(worldNow(), aiTick);
     E.takeNotices();
     save();
   }
