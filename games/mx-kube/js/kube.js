@@ -934,6 +934,10 @@
 	}
 
 	// ---------------------------------------------------------------- interface 2D (inventaire, mini-carte, énergie)
+	// Disposition de l'écran, en unités logiques (les px de l'interface d'origine, 812 × 320) :
+	// normale = cadre d'origine, vue 3D de 400 × 300 entre l'inventaire et le panneau droit ;
+	// plein écran = la vue 3D occupe tout l'écran, inventaire et panneau droit posés par-dessus.
+	var LW = 812, LH = 320, VX = 206, VY = 10, RX = 616, FULL = false, UIS = 2;
 	var ui, uctx, IMG = {}, invDirty = true, invScroll = 0, invRects = [], cubeCache = {}, tip = null;
 	var PAGE = 16;
 	function cubeImage(b) {
@@ -968,9 +972,9 @@
 
 	function drawUI(now) {
 		var g = uctx;
-		g.setTransform(2, 0, 0, 2, 0, 0);
+		g.setTransform(UIS, 0, 0, UIS, 0, 0);
 		g.imageSmoothingEnabled = false;
-		g.clearRect(0, 0, 812, 320);
+		g.clearRect(0, 0, LW, LH);
 		// panneau gauche : inventaire
 		g.drawImage(IMG.inv, 0, 0);
 		g.save();
@@ -1001,24 +1005,24 @@
 		g.globalAlpha = invScroll > 0 ? 1 : 0.35;
 		g.globalAlpha = 1;
 		// cadre de la vue
-		g.drawImage(IMG.frame, 196, 0, 420, 320);
+		if (!FULL) g.drawImage(IMG.frame, 196, 0, 420, 320);
 		if (fadeFX) {
 			var t = fadeFX.t, cc = fadeFX.col;
 			g.fillStyle = 'rgba(' + cc[0] + ',' + cc[1] + ',' + cc[2] + ',' + (t * 0.75) + ')';
-			g.fillRect(206, 10, 400, 300);
+			g.fillRect(VX, VY, VIEW_W, VIEW_H);
 		}
 		if (!ready) {
-			g.fillStyle = 'rgba(0,0,0,0.35)'; g.fillRect(206, 10, 400, 300);
+			g.fillStyle = 'rgba(0,0,0,0.35)'; g.fillRect(VX, VY, VIEW_W, VIEW_H);
 			g.font = 'bold 14px Verdana, sans-serif'; g.textAlign = 'center'; g.fillStyle = '#fff';
-			g.fillText(TXT.loading, 406, 165);
+			g.fillText(TXT.loading, VX + VIEW_W / 2, VY + VIEW_H / 2 + 5);
 		}
-		if (fpsShow) { g.font = '10px monospace'; g.textAlign = 'left'; g.fillStyle = '#fff'; g.fillText(fpsVal + ' i/s', 212, 24); }
+		if (fpsShow) { g.font = '10px monospace'; g.textAlign = 'left'; g.fillStyle = '#fff'; g.fillText(fpsVal + ' i/s', FULL ? 202 : VX + 6, VY + 14); }
 		// panneau droit : mini-carte et énergie
 		drawMap(g);
-		g.drawImage(IMG.right, 616, 0, 196, 320);
+		g.drawImage(IMG.right, RX, 0, 196, 320);
 		var p = player, f = p.swimming ? 1 - p.swimDistance / maxSwim() : power / POWER;
 		if (f < 0) f = 0;
-		var bx = 616 + 21, by = 24, bw = 154, bh = 16;
+		var bx = RX + 21, by = 24, bw = 154, bh = 16;
 		g.fillStyle = p.swimming ? 'rgba(20,40,160,0.85)' : 'rgba(30,35,60,0.85)';
 		g.fillRect(bx + bw * f, by, bw * (1 - f), bh);
 		if (p.swimming) { g.fillStyle = 'rgba(70,120,255,0.55)'; g.fillRect(bx, by, bw * f, bh); }
@@ -1027,13 +1031,13 @@
 		g.textAlign = 'left';
 		g.fillStyle = '#e9edf8';
 		g.font = 'bold 11px Verdana, sans-serif';
-		g.fillText('Zone [' + zx + '][' + zy + ']', 616 + 22, 206);
+		g.fillText('Zone [' + zx + '][' + zy + ']', RX + 22, 206);
 		g.font = '10px Verdana, sans-serif';
 		g.fillStyle = '#c7cfe6';
-		g.fillText('Énergie : ' + Math.floor(power / BLOCK_POWER) + ' / ' + (POWER / BLOCK_POWER), 616 + 22, 222);
+		g.fillText('Énergie : ' + Math.floor(power / BLOCK_POWER) + ' / ' + (POWER / BLOCK_POWER), RX + 22, 222);
 		if (messages.text && now < messages.until) {
 			g.fillStyle = messages.cls === 'warning' ? '#ffb9a8' : '#bfe6ff';
-			wrap(g, messages.text, 616 + 22, 240, 152, 12, 5);
+			wrap(g, messages.text, RX + 22, 240, 152, 12, 5);
 		}
 		// info-bulle
 		if (tip) {
@@ -1093,7 +1097,7 @@
 			});
 			mapPoints = [];
 		}
-		var cxp = 616 + 95, cyp = 117;
+		var cxp = RX + 95, cyp = 117;
 		g.save();
 		g.beginPath(); g.arc(cxp, cyp, 64.5, 0, Math.PI * 2); g.clip();
 		g.fillStyle = '#44526F'; g.fillRect(cxp - 70, cyp - 70, 140, 140);
@@ -1348,12 +1352,12 @@
 	// ---------------------------------------------------------------- entrées
 	function logical(e) {
 		var r = $('kin').getBoundingClientRect();
-		return { x: (e.clientX - r.left) * 812 / r.width, y: (e.clientY - r.top) * 320 / r.height };
+		return { x: (e.clientX - r.left) * LW / r.width, y: (e.clientY - r.top) * LH / r.height };
 	}
 	function inRect(m, r) { return m.x >= r.x && m.x < r.x + r.w && m.y >= r.y && m.y < r.y + r.h; }
 	function onMove(e) {
 		var m = logical(e);
-		mouse.x = m.x - 206; mouse.y = m.y - 10;
+		mouse.x = m.x - VX; mouse.y = m.y - VY;
 		mouse.inView = mouse.x >= 0 && mouse.x < VIEW_W && mouse.y >= 0 && mouse.y < VIEW_H;
 		tip = null;
 		for (var i = 0; i < invRects.length; i++) {
@@ -1389,7 +1393,7 @@
 			e.preventDefault();
 			return;
 		}
-		if (m.x >= 206 && m.x < 606 && m.y >= 10 && m.y < 310) {
+		if (m.x >= VX && m.x < VX + VIEW_W && m.y >= VY && m.y < VY + VIEW_H) {
 			drag = { x: m.x, y: m.y, active: false, dy: 0 };
 			e.preventDefault();
 		}
@@ -1443,6 +1447,11 @@
 			ui = $('ui');
 			ui.width = 812 * 2; ui.height = 320 * 2;
 			uctx = ui.getContext('2d');
+			layout();
+			addEventListener('resize', layout);
+			addEventListener('kt-plein', layout);
+			document.addEventListener('fullscreenchange', layout);
+			if (window.ResizeObserver) new ResizeObserver(layout).observe($('kin'));
 			var root = $('kube');
 			root.addEventListener('mousemove', onMove);
 			root.addEventListener('mousedown', onDown);
@@ -1465,6 +1474,32 @@
 			console.error(e);
 			$('kube').insertAdjacentHTML('beforeend', '<p class="err">Impossible de lancer Kube : ' + e.message + '</p>');
 		});
+	}
+	// Plein écran (celui du site ou celui de Kube, touche Entrée) : la vue 3D prend toute la place.
+	// Hauteur logique 560 : l'inventaire et le panneau droit (320 de haut) gardent une taille lisible.
+	function layout() {
+		var kube = $('kube');
+		FULL = !!(window.KTPlein && window.KTPlein.plein) || document.fullscreenElement === kube;
+		document.documentElement.classList.toggle('kube-plein', FULL);
+		var glc = $('view');
+		if (!FULL) {
+			LW = 812; LH = 320; VX = 206; VY = 10; RX = 616; VIEW_W = 400; VIEW_H = 300; UIS = 2;
+			if (glc.width !== 800 || glc.height !== 600) { glc.width = 800; glc.height = 600; }
+			if (ui.width !== 1624 || ui.height !== 640) { ui.width = 1624; ui.height = 640; }
+			return;
+		}
+		var r = $('kin').getBoundingClientRect();
+		if (!r.width || !r.height) return;
+		LH = 560; LW = Math.max(600, LH * r.width / r.height);
+		VX = 0; VY = 0; VIEW_W = LW; VIEW_H = LH; RX = LW - 196;
+		var dpr = Math.min(window.devicePixelRatio || 1, 2);
+		// rendu 3D limité à ~ 2560 × 1440 pixels
+		var k = Math.min(dpr, Math.sqrt(2560 * 1440 / (r.width * r.height)));
+		var gw = Math.round(r.width * k), gh = Math.round(r.height * k);
+		if (glc.width !== gw || glc.height !== gh) { glc.width = gw; glc.height = gh; }
+		var uw = Math.round(r.width * dpr), uh = Math.round(r.height * dpr);
+		if (ui.width !== uw || ui.height !== uh) { ui.width = uw; ui.height = uh; }
+		UIS = uw / LW;
 	}
 	function toggleFullScreen() {
 		var el = $('kube');

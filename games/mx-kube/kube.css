@@ -1,9 +1,16 @@
 html,body{margin:0;background:#2b3245;color:#e8ecf4;font:14px/1.45 system-ui,sans-serif}
 #app{max-width:1240px;margin:0 auto;padding:8px;display:grid;grid-template-columns:minmax(0,1fr) 300px;gap:10px}
-#kube{background:#000;outline:none;user-select:none}
+#kube{background:#000;outline:none;user-select:none;align-self:start}
 #kin{position:relative;width:100%;aspect-ratio:812/320}
-#kube:fullscreen{display:flex;align-items:center}
-#kube:fullscreen #kin{width:min(100vw,calc(100vh * 812 / 320));margin:auto}
+/* plein écran (celui du site, ou celui de Kube avec Entrée) : la vue 3D occupe tout l'écran */
+html.kt-plein,html.kt-plein body{overflow:hidden}
+html.kt-plein #kube{position:fixed;inset:0;z-index:5}
+#kube:fullscreen,html.kt-plein #kube{display:block}
+#kube:fullscreen #kin,html.kt-plein #kin{width:100%;height:100%;aspect-ratio:auto}
+html.kube-plein #view{left:0;top:0;width:100%;height:100%;image-rendering:auto}
+html.kt-plein #side{position:fixed;left:50%;bottom:12px;transform:translateX(-50%);z-index:6;width:min(560px,46vw);pointer-events:none}
+html.kt-plein #side>:not(#tuto){display:none}
+html.kt-plein #tuto{background:rgba(55,70,30,.88)}
 #kube canvas{position:absolute;image-rendering:pixelated}
 #view{left:25.37%;top:3.125%;width:49.26%;height:93.75%}
 #ui{left:0;top:0;width:100%;height:100%}

@@ -154,10 +154,12 @@ document.addEventListener('mouseover', ev => {
 document.addEventListener('mousemove', ev => {
   if (tipEl.style.display === 'none') return;
   const w = tipEl.offsetWidth;
-  let x = ev.pageX + 14;
-  if (x + w > document.documentElement.clientWidth - 8) x = ev.pageX - w - 14;
+  // page agrandie en plein écran (CSS zoom) : coordonnées de souris ramenées en px de la page
+  const z = window.KTPlein?.zoom || 1, px = ev.pageX / z, py = ev.pageY / z;
+  let x = px + 14;
+  if (x + w > document.documentElement.clientWidth - 8) x = px - w - 14;
   tipEl.style.left = x + 'px';
-  tipEl.style.top = (ev.pageY + 16) + 'px';
+  tipEl.style.top = (py + 16) + 'px';
 });
 
 // ------------------------------------------------------------------ messages
@@ -203,7 +205,15 @@ window.addEventListener('hashchange', () => {
   if (r.page === 'camp') { history.replaceState(null, '', '#' + route.page + (route.arg ? '/' + route.arg : '')); return; }
   route = r;
   render();
+  cadrerPleinEcran();
 });
+// plein écran : la page est agrandie (plein-ecran-jeu.js) ; on fait défiler jusqu'au menu pour que
+// le bandeau du haut ne prenne pas la place du jeu (carte, grille, bataille)
+function cadrerPleinEcran() {
+  if (!window.KTPlein?.plein) return;
+  document.querySelector('.mxmainmenu')?.scrollIntoView({ block: 'start' });
+}
+window.addEventListener('kt-plein', e => { if (e.detail.plein) cadrerPleinEcran(); else scrollTo(0, 0); });
 function go(hash) { if (location.hash === '#' + hash) { route = parseHash(); render(); } else location.hash = hash; }
 
 function setMenu() {
