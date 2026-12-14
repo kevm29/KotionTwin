@@ -255,7 +255,7 @@ function refresh() {
   const ae = document.activeElement;
   if (ae && /^(INPUT|SELECT|TEXTAREA)$/.test(ae.tagName) && main().contains(ae)) { updateTopBar(); return; }
   if (route.page === 'capitale') renderCapitale(true);
-  else if (route.page === 'carte') renderCarteSide(true);
+  else if (route.page === 'carte') { renderCarteSide(true); drawOverview(); }
   else if (route.page === 'gestion') renderGestion(true);
   else if (route.page === 'bataille') renderBataille(Date.now() - battleMountedAt < 60000);
   updateTopBar();
@@ -493,6 +493,7 @@ function renderCapitale(soft = false, skipPuzzle = false) {
     $('#cap-pop').innerHTML = popBox + balance;
     $('#turns').innerHTML = turns;
     $('#cap-log').innerHTML = logBlock('Historique de votre Capitale', c.log, cityLogText);
+    restoreDrafts();
     return;
   }
   main().innerHTML = `<div id="cap-res">${resBar}</div>
@@ -504,6 +505,7 @@ function renderCapitale(soft = false, skipPuzzle = false) {
       <div class="puzzleframe"><div class="puzzleswf"><div id="swf_puzzle" class="swf" style="width:288px;height:288px"></div></div></div></div>
     </td></tr></tbody></table></div></div></div>
   <div id="cap-log">${logBlock('Historique de votre Capitale', c.log, cityLogText)}</div>`;
+  restoreDrafts();
   if (!skipPuzzle) mountPuzzle(c);
 }
 function mountPuzzle(c) {
@@ -515,7 +517,8 @@ function mountPuzzle(c) {
 // ------------------------------------------------------------------ CARTE
 let mapSel = null;      // { c } ou { g }
 let movePick = null;    // général en attente d'une destination
-function renderCarte() {
+let mapCenter = null;   // centre de la vue détaillée (unités de carte) quand on garde la position
+function renderCarte(keepCenter = null) {
   const S = E.state();
   const r = route.arg || '';
   if (r.startsWith('c=')) mapSel = { c: +r.slice(2) };
@@ -526,8 +529,11 @@ function renderCarte() {
   const gens = E.generalsOf(E.player().id);
   main().innerHTML = `<table class="maptable"><tbody><tr>
     <td class="frame"><div class="map_frame"><h1>Carte du Monde de ${esc(S.worldName)}</h1>
-      <div id="maptip" class="tiptop" style="position:absolute;display:none;z-index:5;pointer-events:none;max-width:220px"></div>
-      <div id="swf_mapview" class="swf transparent" style="width:500px;height:400px"></div></div></td>
+      <div id="maptip" class="tiptop" style="position:absolute;display:none;z-index:6;pointer-events:none;max-width:220px"></div>
+      <div id="swf_mapview" class="swf transparent" style="width:500px;height:400px"></div>
+      <canvas id="ov_map" width="500" height="400"></canvas>
+      <div class="kt-zoom"><a href="#" data-act="zoomin" title="Zoomer (molette vers le haut)">+</a><a href="#" data-act="zoomout" title="Dézoomer (molette vers le bas)">−</a><span id="zoomlbl"></span></div>
+    </div></td>
     <td class="right"><div class="box3"><div class="box3bottom"><div class="box3bg">
       <h2 class="h2f">Raccourci carte</h2>
       <ul class="minigenerals">${gens.map(g => `<li><a href="#carte/g=${g.id}"><span>${esc(g.name)}</span></a></li>`).join('') || '<li><i>Aucun général</i></li>'}</ul>
@@ -535,25 +541,57 @@ function renderCarte() {
       <div id="content"></div>
     </div></div></div></td></tr></tbody></table>
     <div id="map-log"></div>`;
+  sideHtml = null;
   renderCarteSide();
   const mapData = E.mapViewData(selPlace);
+  const center = keepCenter || { x: mapData._x, y: mapData._y };
+  mapData._x = Math.round(center.x); mapData._y = Math.round(center.y);
+  mapCenter = { x: mapData._x, y: mapData._y };
+  if (!keepCenter) ov.cx = center.x, ov.cy = center.y;
+  initOverview();
   mountSwf('map', $('#swf_mapview'), 'mapview.swf', { data: S.mapStr, cities: E.citiesParam(), infos: fakeData(mapData), k: KEY }, '#F5DEAA').then(pl => {
     if (movePick != null) enableMoveInSwf(movePick, true);
   });
 }
-function remountMap() { if (route.page === 'carte') renderCarte(); }
+// remonte la carte (nouvelles positions des généraux) sans perdre l'endroit regardé
+function remountMap() {
+  if (route.page !== 'carte') return;
+  const c = mapZoom > 0 ? (mapCenter || null) : (swfCenter() || mapCenter);
+  renderCarte(c);
+}
+let sideHtml = null;
 function renderCarteSide(soft = false) {
   const el = $('#content');
   if (!el) return;
-  const u = E.player();
   let html = '';
   if (mapSel && mapSel.g != null && GN(mapSel.g)) html = generalPanel(GN(mapSel.g));
   else if (mapSel && mapSel.c != null && P(mapSel.c)) html = placePanel(P(mapSel.c));
   if (soft && el.contains(document.activeElement) && document.activeElement.tagName === 'INPUT') return;
-  el.innerHTML = html;
+  // rien n'a changé : on ne touche pas au panneau (saisies, survol, sélection de texte)
+  if (html !== sideHtml) { el.innerHTML = html; sideHtml = html; restoreDrafts(el); }
   const ml = $('#map-log');
-  if (ml) ml.innerHTML = logBlock(`Historique du Monde de ${esc(E.state().worldName)}`, E.state().mapLog, mapLogText, 40);
+  if (ml) {
+    const lh = logBlock(`Historique du Monde de ${esc(E.state().worldName)}`, E.state().mapLog, mapLogText, 40);
+    if (ml.dataset.h !== lh) { ml.innerHTML = lh; ml.dataset.h = lh; }
+  }
 }
+
+// ------------------------------------------------------------------ saisies en cours
+// Le rafraîchissement toutes les 5 s reconstruit les panneaux : les valeurs tapées dans les champs
+// (unités à transférer, soldats à améliorer) sont gardées ici et remises après chaque reconstruction.
+const drafts = new Map();
+document.addEventListener('input', ev => {
+  const t = ev.target;
+  if (t && t.tagName === 'INPUT' && t.id && /^(tr|up)-/.test(t.id)) drafts.set(t.id, t.value);
+});
+function restoreDrafts(root = document) {
+  for (const [id, v] of drafts) {
+    const el = document.getElementById(id);
+    if (el && root.contains(el) && el.value !== v) el.value = v;
+  }
+}
+function clearDrafts(prefix) { for (const k of [...drafts.keys()]) if (k.startsWith(prefix)) drafts.delete(k); }
+
 function generalPanel(g) {
   const u = E.player();
   const mine = g.uid === u.id;
@@ -595,7 +633,7 @@ function transferPanel(g) {
   const rows = UNITS.map((d, i) => {
     const a = gu.n[i], b = other ? other.n[i] : 0;
     if (!a && !b) return '';
-    return `<tr><td>${img('icons/unit_' + d.id + '.png', '', ' width="24"')} ${d.names}</td><td>${a}</td><td><input class="inputsmall" type="number" min="${-a}" max="${b}" value="${b}" data-i="${i}"></td><td>${b}</td></tr>`;
+    return `<tr><td>${img('icons/unit_' + d.id + '.png', '', ' width="24"')} ${d.names}</td><td>${a}</td><td><input class="inputsmall" type="number" min="${-a}" max="${b}" value="${b}" data-i="${i}" id="tr-${g.id}-${i}"></td><td>${b}</td></tr>`;
   }).join('');
   return `<div class="kt-transfer"><p>Indiquez combien d'unités le général <b>prend</b> (nombre négatif pour en laisser à ${c.user === g.uid ? 'la défense de la ville' : 'la garnison du lieu'}).</p>
     <table class="verybasic"><tr><th>Unité</th><th>Général</th><th>Prendre</th><th>${c.user === g.uid ? 'Défense' : 'Garnison'}</th></tr>${rows || '<tr><td colspan="4">Aucune unité</td></tr>'}</table>
@@ -639,46 +677,353 @@ function enableMoveInSwf(gid, on) {
   if (!pl || typeof pl.externalRemotingCall !== 'function') return false;
   try { pl.externalRemotingCall('cnx', 'api._enableMove', serialize([gid, on])); return true; } catch { return false; }
 }
+// chemin d'un général vers une destination (lieux à parcourir, au format de E.moveGeneral)
+function pathTo(g, dest, hint = null) {
+  const linked = (x, y) => !!P(x) && P(x).links.includes(y);
+  const chain = arr => arr.every((id, i) => i === 0 || linked(arr[i - 1], id));
+  if (!g.moving) {
+    if (hint) {
+      const h = hint[0] === g.from ? hint.slice(1) : hint;
+      if (h.length && h[h.length - 1] === dest && linked(g.from, h[0]) && chain(h)) return h;
+    }
+    return E.findPath(g.from, dest);
+  }
+  // en route : on peut repartir de l'étape visée (g.to) ou faire demi-tour (g.from)
+  if (hint && (hint[0] === g.from || hint[0] === g.to) && hint[hint.length - 1] === dest && chain(hint)) return hint;
+  const viaTo = E.findPath(g.to, dest), viaFrom = E.findPath(g.from, dest);
+  const len = (start, p) => { let d = 0, c = P(start); for (const id of p) { const q = P(id); d += Math.hypot(q.x - c.x, q.y - c.y); c = q; } return d; };
+  const pos = E.generalPos(g);
+  const dTo = viaTo && Math.hypot(P(g.to).x - pos.x, P(g.to).y - pos.y) + len(g.to, viaTo);
+  const dFrom = viaFrom && Math.hypot(P(g.from).x - pos.x, P(g.from).y - pos.y) + len(g.from, viaFrom);
+  if (viaFrom && (!viaTo || dFrom < dTo)) return [g.from, ...viaFrom];
+  return viaTo ? [g.to, ...viaTo] : null;
+}
+function sendGeneral(g, dest, hint = null) {
+  act(() => {
+    if (dest === (g.moving ? g.to : g.from) && !g.moving) throw new Error(`Le général ${g.name} est déjà à ${P(dest).name}.`);
+    const path = pathTo(g, dest, hint);
+    if (!path) throw new Error('Aucun chemin vers ce lieu.');
+    E.moveGeneral(g, path);
+    flash(`Le général <b>${esc(g.name)}</b> se met en route vers ${esc(P(dest).name)}.`);
+  });
+}
 function moveTo(gid, cid) {
   const g = GN(gid);
   movePick = null;
   enableMoveInSwf(gid, false);
   if (!g) return;
-  act(() => {
-    const start = g.moving ? g.to : g.from;
-    let path = E.findPath(start, cid);
-    if (!path) throw new Error('Aucun chemin vers ce lieu.');
-    if (g.moving) path = [g.to, ...path];
-    if (!path.length) return;
-    E.moveGeneral(g, path);
-    flash(`Le général <b>${esc(g.name)}</b> se met en route vers ${esc(P(cid).name)}.`);
-  });
+  sendGeneral(g, cid);
   mapSel = { g: gid };
   history.replaceState(null, '', '#carte/g=' + gid);
   remountMap();
 }
-// navigation « #move/<gid>/p=a:b;c=x » produite par mapview.swf
+// destination choisie dans mapview.swf : « <gid>/p=a:b;c=x ». Le SWF met dans c le point de départ
+// du chemin (ou la destination si le chemin est vide) et dans p le reste, jusqu'à la destination.
 function handleMove(arg) {
-  const [gid, rest = ''] = arg.split('/');
+  const [gid, rest = ''] = String(arg).split('/');
   const g = GN(+gid);
   const m = /p=([\d:]*);c=(\d+)/.exec(rest);
   movePick = null;
   history.replaceState(null, '', '#carte/g=' + gid);
   route = parseHash();
   if (!g || !m) { render(); return; }
-  const first = +m[2];
-  const others = m[1] ? m[1].split(':').filter(Boolean).map(Number) : [];
-  let path = [first, ...others];
-  const start = g.moving ? g.to : g.from;
-  const adj = id => P(start).links.includes(id) || (g.moving && (id === g.from || id === g.to));
-  if (!adj(path[0]) && adj(path[path.length - 1])) path.reverse();
-  act(() => {
-    if (g.moving) path = [g.to, ...path];
-    if (!adj(path[0]) && !(g.moving && path[0] === g.to)) { const p2 = E.findPath(start, path[path.length - 1]); if (!p2) throw new Error('Chemin invalide.'); path = g.moving ? [g.to, ...p2] : p2; }
-    E.moveGeneral(g, path);
-  });
+  const full = [+m[2], ...(m[1] ? m[1].split(':').filter(Boolean).map(Number) : [])];
+  sendGeneral(g, full[full.length - 1], full);
   mapSel = { g: g.id };
-  render();
+  if ($('#swf_mapview')) remountMap(); else render();
+}
+
+// ------------------------------------------------------------------ CARTE : zoom et vue d'ensemble
+// Niveau 0 : mapview.swf (8 pixels par unité de carte). Niveaux suivants : vue d'ensemble dessinée
+// dans un canvas, de plus en plus large jusqu'au monde entier. On y sélectionne les lieux et on y
+// choisit la destination des généraux comme dans le SWF.
+const SWF_SCALE = 8, VIEW_W = 500, VIEW_H = 400;
+let mapZoom = 0;
+const ov = { cx: 0, cy: 0, hover: null, drag: null, terr: null, terrKey: null, cells: null };
+function zoomLevels() {
+  const m = E.state().map;
+  const fit = Math.min(VIEW_W / m.width, VIEW_H / m.height);
+  const l = [SWF_SCALE];
+  for (const s of [5, 3.2, 2]) if (s > fit * 1.25) l.push(s);
+  l.push(fit);
+  return l;
+}
+const ovScale = () => zoomLevels()[Math.min(mapZoom, zoomLevels().length - 1)];
+// centre de la vue de mapview.swf (api._getMap : noms de champs obfusqués du SWF d'origine)
+function swfCenter() {
+  const pl = mounted.key === 'map' ? mounted.player : null;
+  if (!pl || typeof pl.externalRemotingCall !== 'function') return null;
+  try {
+    const o = unserialize(pl.externalRemotingCall('cnx', 'api._getMap', serialize([])));
+    const x = o['\u001d\u0001'], y = o['Z\u0001'];
+    if (typeof x !== 'number' || typeof y !== 'number') return null;
+    return { x: (x << 1) + 31, y: (y << 1) + 25 };
+  } catch { return null; }
+}
+function setSwfCenter(x, y) {
+  const pl = mounted.key === 'map' ? mounted.player : null;
+  mapCenter = { x: Math.round(x), y: Math.round(y) };
+  if (!pl || typeof pl.externalRemotingCall !== 'function') return false;
+  try { pl.externalRemotingCall('cnx', 'api._setMapPos', serialize([mapCenter.x >> 1, mapCenter.y >> 1])); return true; } catch { return false; }
+}
+function setZoom(z, ax = null, ay = null) {
+  const levels = zoomLevels();
+  z = Math.max(0, Math.min(levels.length - 1, z));
+  if (z === mapZoom) return;
+  // point fixe du zoom (sous la souris), en unités de carte
+  if (mapZoom === 0) {
+    const c = swfCenter() || mapCenter || { x: ov.cx, y: ov.cy };
+    ov.cx = c.x; ov.cy = c.y;
+  }
+  const s0 = levels[mapZoom], s1 = levels[z];
+  if (ax != null) {
+    const px = ov.cx + (ax - VIEW_W / 2) / s0, py = ov.cy + (ay - VIEW_H / 2) / s0;
+    ov.cx = px - (ax - VIEW_W / 2) / s1; ov.cy = py - (ay - VIEW_H / 2) / s1;
+  }
+  mapZoom = z;
+  clampOverview();
+  if (z === 0) setSwfCenter(ov.cx, ov.cy);
+  showZoom();
+}
+function clampOverview() {
+  const m = E.state().map, s = ovScale();
+  const hw = VIEW_W / 2 / s, hh = VIEW_H / 2 / s;
+  ov.cx = m.width <= hw * 2 ? m.width / 2 : Math.max(hw, Math.min(m.width - hw, ov.cx));
+  ov.cy = m.height <= hh * 2 ? m.height / 2 : Math.max(hh, Math.min(m.height - hh, ov.cy));
+}
+function showZoom() {
+  const cv = $('#ov_map'), sw = $('#swf_mapview');
+  if (!cv || !sw) return;
+  const on = mapZoom > 0;
+  cv.style.display = on ? 'block' : 'none';
+  sw.style.visibility = on ? 'hidden' : 'visible';
+  const lv = zoomLevels();
+  const lbl = $('#zoomlbl');
+  if (lbl) lbl.textContent = mapZoom === 0 ? 'Vue détaillée' : (mapZoom === lv.length - 1 ? 'Monde entier' : `Zoom ${Math.round(ovScale() / SWF_SCALE * 100)} %`);
+  for (const a of document.querySelectorAll('.kt-zoom a')) a.classList.toggle('off', a.dataset.act === 'zoomin' ? mapZoom === 0 : mapZoom === lv.length - 1);
+  $('#maptip') && ($('#maptip').style.display = 'none');
+  if (on) drawOverview();
+}
+function initOverview() {
+  const cv = $('#ov_map');
+  if (!cv) return;
+  const wrap = cv.parentElement;
+  const toCanvas = ev => { const r = cv.getBoundingClientRect(); return { x: (ev.clientX - r.left) * VIEW_W / r.width, y: (ev.clientY - r.top) * VIEW_H / r.height }; };
+  // molette : sur la vue détaillée, dézoome ; sur la vue d'ensemble, zoome autour du curseur
+  let lastWheel = 0;
+  wrap.addEventListener('wheel', ev => {
+    const r = cv.getBoundingClientRect();
+    const sw = $('#swf_mapview').getBoundingClientRect();
+    const box = mapZoom > 0 ? r : sw;
+    if (ev.clientX < box.left || ev.clientX > box.right || ev.clientY < box.top || ev.clientY > box.bottom) return;
+    ev.preventDefault(); ev.stopPropagation();
+    if (Date.now() - lastWheel < 180 || !ev.deltaY) return;
+    lastWheel = Date.now();
+    const p = mapZoom > 0 ? toCanvas(ev) : { x: VIEW_W / 2, y: VIEW_H / 2 };
+    setZoom(mapZoom + (ev.deltaY > 0 ? 1 : -1), p.x, p.y);
+  }, { capture: true, passive: false });
+  cv.addEventListener('pointerdown', ev => {
+    const p = toCanvas(ev);
+    ov.drag = { x: p.x, y: p.y, cx: ov.cx, cy: ov.cy, moved: false };
+    cv.setPointerCapture(ev.pointerId);
+  });
+  cv.addEventListener('pointermove', ev => {
+    const p = toCanvas(ev);
+    if (ov.drag) {
+      const dx = p.x - ov.drag.x, dy = p.y - ov.drag.y;
+      if (Math.abs(dx) + Math.abs(dy) > 5) ov.drag.moved = true;
+      if (ov.drag.moved) {
+        const s = ovScale();
+        ov.cx = ov.drag.cx - dx / s; ov.cy = ov.drag.cy - dy / s;
+        clampOverview(); cv.style.cursor = 'grabbing'; js.King.hidePanel(); drawOverview();
+        return;
+      }
+    }
+    const h = ovHit(p.x, p.y);
+    const key = h ? h.kind + h.id : null;
+    cv.style.cursor = h ? 'pointer' : 'grab';
+    if (key === (ov.hover && ov.hover.kind + ov.hover.id)) return;
+    ov.hover = h;
+    drawOverview();
+    if (!h) { js.King.hidePanel(); return; }
+    if (h.kind === 'g') {
+      const g = GN(h.id);
+      js.King.showPanel(p.x, p.y, esc(g.name), tipHtml(new URLSearchParams('g=' + h.id)));
+    } else {
+      const c = P(h.id);
+      const body = movePick != null && GN(movePick) ? `<p>${pathTo(GN(movePick), c.id) ? 'Déplacer le général ici.' : 'Aucun chemin vers ce lieu.'}</p>` : tipHtml(new URLSearchParams('c=' + h.id));
+      js.King.showPanel(p.x, p.y, esc(c.name), body);
+    }
+  });
+  cv.addEventListener('pointerleave', () => { if (!ov.drag) { ov.hover = null; js.King.hidePanel(); drawOverview(); } });
+  cv.addEventListener('pointerup', ev => {
+    const d = ov.drag; ov.drag = null; cv.style.cursor = 'grab';
+    if (!d || d.moved) return;
+    const p = toCanvas(ev);
+    const h = ovHit(p.x, p.y);
+    if (!h) return;
+    js.King.hidePanel();
+    if (h.kind === 'c' && movePick != null) { mapCenter = { x: ov.cx, y: ov.cy }; moveTo(movePick, h.id); return; }
+    mapSel = h.kind === 'g' ? { g: h.id } : { c: h.id };
+    history.replaceState(null, '', '#carte/' + (h.kind === 'g' ? 'g=' : 'c=') + h.id);
+    route = parseHash();
+    renderCarteSide();
+    drawOverview();
+  });
+  cv.addEventListener('dblclick', ev => {
+    const p = toCanvas(ev);
+    setZoom(mapZoom - 1, p.x, p.y);
+  });
+  showZoom();
+}
+// objets sous le curseur : général d'abord, puis le lieu le plus proche
+function ovHit(x, y) {
+  const S = E.state(), s = ovScale();
+  const toS = (mx, my) => ({ x: (mx - ov.cx) * s + VIEW_W / 2, y: (my - ov.cy) * s + VIEW_H / 2 });
+  let best = null, bd = 1e9;
+  for (const g of Object.values(S.generals)) {
+    const pos = E.generalPos(g), q = toS(pos.x, pos.y);
+    const d = Math.hypot(q.x - x, q.y - (y + 7));
+    if (d < 8 && d < bd) { bd = d; best = { kind: 'g', id: g.id }; }
+  }
+  if (best) return best;
+  const lim = Math.max(8, s * 3.5);
+  for (const c of S.places) {
+    const q = toS(c.x, c.y), d = Math.hypot(q.x - x, q.y - y);
+    if (d < lim && d < bd) { bd = d; best = { kind: 'c', id: c.id }; }
+  }
+  return best;
+}
+function lordColor(uid, alpha = 1) {
+  const u = E.player();
+  if (uid == null) return `rgba(120,104,80,${alpha})`;
+  if (uid === u.id) return `rgba(40,90,200,${alpha})`;
+  if (E.isKingOf(u.id, uid)) return `rgba(70,160,220,${alpha})`;
+  const l = LD(uid);
+  return `hsla(${l ? l.hue : 0},70%,42%,${alpha})`;
+}
+// fond : chaque point de la carte prend la couleur du propriétaire du lieu le plus proche
+function territoryImage() {
+  const S = E.state(), m = S.map;
+  const key = S.places.map(c => E.ownerOf(c) ?? '-').join(',');
+  if (ov.terr && ov.terrKey === key) return ov.terr;
+  if (!ov.cells || ov.cells.key !== S.mapStr) {
+    const near = new Int16Array(m.width * m.height).fill(-1);
+    for (let y = 0; y < m.height; y++) for (let x = 0; x < m.width; x++) {
+      let bi = -1, bd = 14 * 14;
+      for (const c of S.places) { const dx = c.x - x, dy = c.y - y, d = dx * dx + dy * dy; if (d < bd) { bd = d; bi = c.id; } }
+      near[y * m.width + x] = bi;
+    }
+    ov.cells = { key: S.mapStr, near };
+  }
+  const cv = document.createElement('canvas');
+  cv.width = m.width; cv.height = m.height;
+  const ctx = cv.getContext('2d');
+  const img = ctx.createImageData(m.width, m.height);
+  const colors = new Map();
+  const tmp = document.createElement('canvas').getContext('2d');
+  const rgb = uid => {
+    if (colors.has(uid)) return colors.get(uid);
+    tmp.fillStyle = lordColor(uid); const h = tmp.fillStyle; // #rrggbb
+    const v = [parseInt(h.slice(1, 3), 16), parseInt(h.slice(3, 5), 16), parseInt(h.slice(5, 7), 16)];
+    colors.set(uid, v); return v;
+  };
+  const near = ov.cells.near;
+  for (let i = 0; i < near.length; i++) {
+    const id = near[i];
+    if (id < 0) continue;
+    const o = E.ownerOf(S.places[id]);
+    if (o == null) continue;
+    const [r, g, b] = rgb(o);
+    img.data[i * 4] = r; img.data[i * 4 + 1] = g; img.data[i * 4 + 2] = b; img.data[i * 4 + 3] = 70;
+  }
+  ctx.putImageData(img, 0, 0);
+  ov.terr = cv; ov.terrKey = key;
+  return cv;
+}
+function drawOverview() {
+  const cv = $('#ov_map');
+  if (!cv || mapZoom === 0 || !E.state()) return;
+  const S = E.state(), u = E.player(), s = ovScale();
+  const ctx = cv.getContext('2d');
+  const X = x => (x - ov.cx) * s + VIEW_W / 2, Y = y => (y - ov.cy) * s + VIEW_H / 2;
+  ctx.fillStyle = '#EAD4A0'; ctx.fillRect(0, 0, VIEW_W, VIEW_H);
+  ctx.fillStyle = '#F3E2B6'; ctx.fillRect(X(0), Y(0), S.map.width * s, S.map.height * s);
+  ctx.imageSmoothingEnabled = true;
+  ctx.drawImage(territoryImage(), X(0), Y(0), S.map.width * s, S.map.height * s);
+  // routes
+  ctx.strokeStyle = 'rgba(110,80,40,.45)'; ctx.lineWidth = 1; ctx.setLineDash([3, 3]);
+  ctx.beginPath();
+  for (const c of S.places) for (const l of c.links) if (l > c.id) { const d = P(l); ctx.moveTo(X(c.x), Y(c.y)); ctx.lineTo(X(d.x), Y(d.y)); }
+  ctx.stroke(); ctx.setLineDash([]);
+  // zone affichée par la vue détaillée
+  if (mapCenter) {
+    ctx.strokeStyle = 'rgba(90,60,20,.6)'; ctx.lineWidth = 1;
+    ctx.strokeRect(X(mapCenter.x - 31), Y(mapCenter.y - 25), 63 * s, 50 * s);
+  }
+  // chemin prévu (mode déplacement, ou général sélectionné en route)
+  const drawPath = (g, ids, color) => {
+    const pos = E.generalPos(g);
+    ctx.strokeStyle = color; ctx.lineWidth = 3; ctx.beginPath(); ctx.moveTo(X(pos.x), Y(pos.y));
+    for (const id of ids) ctx.lineTo(X(P(id).x), Y(P(id).y));
+    ctx.stroke();
+  };
+  const mg = movePick != null ? GN(movePick) : null;
+  if (mg && ov.hover && ov.hover.kind === 'c') { const pth = pathTo(mg, ov.hover.id); if (pth) drawPath(mg, pth, 'rgba(255,255,255,.85)'); }
+  for (const g of E.generalsOf(u.id)) if (g.moving) drawPath(g, [g.to, ...g.nextMoves], 'rgba(40,90,200,.45)');
+  // lieux
+  const sel = mapSel && mapSel.c != null ? mapSel.c : null;
+  ctx.textAlign = 'center'; ctx.textBaseline = 'bottom';
+  for (const c of S.places) {
+    const x = X(c.x), y = Y(c.y);
+    if (x < -40 || y < -20 || x > VIEW_W + 40 || y > VIEW_H + 20) continue;
+    const o = E.ownerOf(c);
+    const r = c.isCity ? Math.max(3.5, s * 0.9) : Math.max(2, s * 0.45);
+    ctx.fillStyle = lordColor(o);
+    ctx.strokeStyle = '#3b2a10'; ctx.lineWidth = 1;
+    ctx.beginPath();
+    if (c.isCity) ctx.rect(x - r, y - r, r * 2, r * 2); else ctx.arc(x, y, r, 0, Math.PI * 2);
+    ctx.fill(); ctx.stroke();
+    if (c.isCity && c.user != null) { ctx.fillStyle = '#ffd84a'; ctx.beginPath(); ctx.arc(x, y, r * 0.45, 0, Math.PI * 2); ctx.fill(); }
+    if (c.placeRes && !c.isCity && s >= 3) { ctx.fillStyle = { horse: '#8b5a2b', metal: '#666', lin: '#5d9c3a' }[c.placeRes] || '#000'; ctx.fillRect(x + r, y - r - 3, 3, 3); }
+    if (E.battleAt(c)) { ctx.strokeStyle = '#c00'; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(x, y, r + 4, 0, Math.PI * 2); ctx.stroke(); }
+    if (c.id === sel || (ov.hover && ov.hover.kind === 'c' && ov.hover.id === c.id)) {
+      ctx.strokeStyle = c.id === sel ? '#fff' : 'rgba(255,255,255,.7)'; ctx.lineWidth = 2;
+      ctx.beginPath(); ctx.arc(x, y, r + 5, 0, Math.PI * 2); ctx.stroke();
+    }
+    if (c.isCity && (s >= 3 || c.user != null)) {
+      ctx.font = `${c.user === u.id ? 'bold ' : ''}10px Verdana, sans-serif`;
+      ctx.lineWidth = 3; ctx.strokeStyle = 'rgba(250,240,210,.9)'; ctx.strokeText(c.name, x, y - r - 2);
+      ctx.fillStyle = '#3b2a10'; ctx.fillText(c.name, x, y - r - 2);
+    }
+  }
+  // généraux : petits drapeaux
+  const gsel = mapSel && mapSel.g != null ? mapSel.g : null;
+  for (const g of Object.values(S.generals)) {
+    const pos = E.generalPos(g), x = X(pos.x), y = Y(pos.y);
+    if (x < -20 || y < -20 || x > VIEW_W + 20 || y > VIEW_H + 20) continue;
+    const mine = g.uid === u.id;
+    ctx.strokeStyle = '#2a1a05'; ctx.lineWidth = 1.5;
+    ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x, y - 14); ctx.stroke();
+    ctx.fillStyle = lordColor(g.uid);
+    ctx.beginPath(); ctx.moveTo(x, y - 14); ctx.lineTo(x + 9, y - 11); ctx.lineTo(x, y - 8); ctx.closePath(); ctx.fill();
+    if (mine) { ctx.strokeStyle = '#fff'; ctx.lineWidth = 1; ctx.stroke(); }
+    if (g.id === gsel || g.id === movePick) { ctx.strokeStyle = '#fff'; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(x, y - 7, 10, 0, Math.PI * 2); ctx.stroke(); }
+    if (mine && s >= 3) {
+      ctx.font = '9px Verdana, sans-serif'; ctx.textAlign = 'left';
+      ctx.lineWidth = 3; ctx.strokeStyle = 'rgba(250,240,210,.9)'; ctx.strokeText(g.name, x + 10, y - 4);
+      ctx.fillStyle = '#123a8a'; ctx.fillText(g.name, x + 10, y - 4);
+      ctx.textAlign = 'center';
+    }
+  }
+  if (mg) {
+    const t = `Choisissez la destination du général ${mg.name}`;
+    ctx.font = 'bold 12px Verdana, sans-serif';
+    const w = ctx.measureText(t).width + 24;
+    ctx.fillStyle = 'rgba(253,243,212,.95)'; ctx.strokeStyle = '#7a5a22'; ctx.lineWidth = 2;
+    ctx.fillRect(VIEW_W / 2 - w / 2, 8, w, 24); ctx.strokeRect(VIEW_W / 2 - w / 2, 8, w, 24);
+    ctx.fillStyle = '#3b2a10'; ctx.textBaseline = 'middle'; ctx.fillText(t, VIEW_W / 2, 20);
+  }
 }
 
 // ------------------------------------------------------------------ GESTION
@@ -845,7 +1190,7 @@ document.addEventListener('click', ev => {
     case 'build': chooseBuilding = false; act(() => E.startBuild(c, a1)); return;
     case 'cancelbuild': if (confirmBox('Abandonner la construction en cours ? Les ressources ne seront pas rendues.')) act(() => E.cancelBuild(c)); return;
     case 'people': act(() => E.assignPeople(c, a1)); return;
-    case 'doupgrade': { const n = +($('#up-' + a1)?.value || 0); act(() => E.upgradeSoldiers(c, a1, n)); return; }
+    case 'doupgrade': { const n = +($('#up-' + a1)?.value || 0); drafts.delete('up-' + a1); act(() => E.upgradeSoldiers(c, a1, n)); return; }
     case 'convert': act(() => E.convert(c, a1, ev.shiftKey ? 10 : 1)); return;
     case 'potion': act(() => E.drinkPotion(u)); return;
     case 'revolt': act(() => E.revolt(u)); return;
@@ -860,11 +1205,15 @@ document.addEventListener('click', ev => {
     case 'abandon': if (confirmBox('Abdiquer ? Votre seigneur entrera au Panthéon.')) { act(() => E.abandon()); render(); } return;
     case 'newworld': go('nouveau'); return;
     case 'move':
+      if (movePick != null && movePick !== +a1) enableMoveInSwf(movePick, false);
       movePick = +a1;
-      if (!enableMoveInSwf(+a1, true)) flash('Cliquez sur la destination sur la carte.');
+      if (!enableMoveInSwf(+a1, true) && mapZoom === 0) flash('Cliquez sur la destination sur la carte.');
       renderCarteSide();
+      drawOverview();
       return;
-    case 'movecancel': movePick = null; enableMoveInSwf(+a1, false); renderCarteSide(); return;
+    case 'movecancel': movePick = null; enableMoveInSwf(+a1, false); renderCarteSide(); drawOverview(); return;
+    case 'zoomin': setZoom(mapZoom - 1); return;
+    case 'zoomout': setZoom(mapZoom + 1); return;
     case 'sendto': moveTo(+a1, +a2); return;
     case 'uturn': act(() => E.cancelMove(g)); remountMap(); return;
     case 'attack': act(() => { const b = E.startAttack(g); if (b) go('bataille/' + b.id); else remountMap(); }); return;
@@ -873,13 +1222,14 @@ document.addEventListener('click', ev => {
     case 'fortify': act(() => E.setFortify(g, !g.fortify)); remountMap(); return;
     case 'recolt': act(() => E.recolt(g)); return;
     case 'flee': if (confirmBox('Fuir la bataille ? Les unités blessées seront perdues.')) act(() => { const n = E.flee(g); flash(`Le général <b>${esc(g.name)}</b> a fui la bataille en perdant ${n} unité${n > 1 ? 's' : ''}.`); }); return;
-    case 'transferui': transferUI = +a1; renderCarteSide(); return;
-    case 'transferclose': transferUI = null; renderCarteSide(); return;
+    case 'transferui': transferUI = +a1; clearDrafts('tr-'); renderCarteSide(); return;
+    case 'transferclose': transferUI = null; clearDrafts('tr-'); renderCarteSide(); return;
     case 'transfer': {
       const take = UNITS.map(() => 0), give = UNITS.map(() => 0);
       for (const inp of document.querySelectorAll('.kt-transfer input[data-i]')) { const v = +inp.value | 0; if (v > 0) take[+inp.dataset.i] = v; else if (v < 0) give[+inp.dataset.i] = -v; }
       act(() => { E.transfer(g, take, true); E.transfer(g, give, false); });
       transferUI = null;
+      clearDrafts('tr-');
       remountMap();
       return;
     }
@@ -920,7 +1270,16 @@ export function start() {
     E.takeNotices();
     save();
   }
+  // mapview.swf envoie la destination d'un général par getURL("#move/…", "_self"). Ruffle ajoute
+  // alors un « ? » à l'adresse quand la page n'en a pas : le navigateur rechargeait toute la page
+  // (retour à la capitale, déplacement perdu). Avec une requête déjà présente, seul le « # » change.
+  if (!location.search) history.replaceState(null, '', location.pathname + '?jeu=kingdom' + location.hash);
   route = parseHash();
+  if (route.page === 'move') {
+    const gid = parseInt(route.arg, 10);
+    history.replaceState(null, '', location.pathname + (Number.isFinite(gid) ? '#carte/g=' + gid : '#carte'));
+    route = parseHash();
+  }
   if (!s) route = { page: 'nouveau', arg: null };
   render();
   updateTopBar();

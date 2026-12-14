@@ -66,6 +66,12 @@
   .map_frame { position: relative; }
   .map_frame .swf { margin-left: 25px; margin-top: 28px; }
   .map_frame h1 { z-index: 2; }
+  #ov_map { position: absolute; left: 25px; top: 29px; width: 500px; height: 400px; display: none; z-index: 3; cursor: grab; touch-action: none; }
+  .kt-zoom { position: absolute; left: 32px; top: 394px; z-index: 5; display: flex; align-items: center; gap: 4px; }
+  .kt-zoom a { display: block; width: 24px; height: 24px; line-height: 22px; text-align: center; font: bold 17px Verdana, sans-serif; color: #fff; background: rgba(90,62,20,.85); border: 1px solid #3b2a10; border-radius: 4px; text-decoration: none; box-shadow: 0 1px 3px rgba(0,0,0,.4); user-select: none; }
+  .kt-zoom a:hover { background: #926c2b; }
+  .kt-zoom a.off { opacity: .4; cursor: default; }
+  .kt-zoom span { font-size: 10px; color: #3b2a10; background: rgba(250,240,210,.85); padding: 1px 5px; border-radius: 3px; }
   #maptip .tipbg h1 { font-size: 11pt; }
   .kt-death { text-align: center; }
   .kt-death .kt-form label { display: inline-block; }

@@ -49,7 +49,15 @@ seigneurs rivaux sont joués par l'ordinateur (choix de Kevin, 10/12/2026).
   Survol : `haxe.Http` vers `_infUrl` (bulles HTML) puis `js.King.showPanel/hidePanel` ; clic :
   `js.App.reload("content", _selectUrl + "c=" / "g=")`. Le mode déplacement s'active par
   `externalRemotingCall("cnx", "api._enableMove", [gid, true])` ; le clic de destination navigue vers
-  `#move/<gid>/p=…;c=…`. Si l'appel échoue, la page prend le clic suivant comme destination.
+  `#move/<gid>/p=…;c=…` (`c` = première étape, `p` = la suite jusqu'à la destination ; la page refait le
+  chemin avec `findPath` s'il n'est pas valable). Si l'appel échoue, la page prend le clic suivant comme
+  destination. Piège : Ruffle fait ce `getURL(…, "_self")` par `location.assign` en ajoutant un « ? » vide
+  quand la page n'a pas de requête, ce qui rechargeait toute la page (retour à la capitale) : la page se
+  donne donc une requête `?jeu=kingdom` au démarrage.
+- Zoom : `api._getMap` (champs obfusqués : x = `"\u001d\u0001"`, y = `"Z\u0001"`, en demi-unités,
+  coin haut gauche) donne la position de la vue, `api._setMapPos(x/2, y/2)` la recentre. Les niveaux de
+  dézoom sont une vue d'ensemble dessinée en canvas par `ui.js` (territoires, routes, généraux), où l'on
+  sélectionne et déplace comme dans le SWF.
 - `battle.swf` : `data` = `{_campUrl, _lifes, _camps, _pairs}` ; la page le recharge chaque minute.
 
 ## Sauvegarde et score
