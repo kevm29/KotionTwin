@@ -28,22 +28,23 @@ function load() {
   return null;
 }
 
-// heure du monde : l'heure réelle + le temps avancé avec le bouton « 100 tours »
+// heure du monde : l'heure réelle (+ le temps avancé par l'ancien bouton « 100 tours », gardé pour ne pas reculer)
 const worldNow = () => Date.now() + ((E.state() && E.state().skew) || 0);
-// fait passer juste le temps qu'il faut pour remplir la réserve de tours (le monde avance aussi)
+// remplit la réserve de tours du joueur SANS avancer l'horloge du monde : avant, le bouton faisait passer
+// ~16 heures d'un coup et les généraux traversaient la carte en un instant (« téléportés »).
+// Les seigneurs IA ne jouent leurs coups que lorsque le joueur joue les siens.
 function skipToFullTurns() {
   const S = E.state(), u = S && E.player();
   if (!u || u.city == null) return;
   E.advance(worldNow(), aiTick);
-  const p = P(u.city).puzzle;
-  E.updateActions(P(u.city));
+  const c = P(u.city), p = c.puzzle;
+  E.updateActions(c);
   if (p.actions >= E.MAX_ACTIONS) { flash(`Vous avez déjà ${E.MAX_ACTIONS} tours en attente.`); return; }
-  const step = E.actionMinutes() * MIN;
-  const need = (E.MAX_ACTIONS - p.actions) * step - (S.time - p.lastUpdate) + 1000;
   const n = E.MAX_ACTIONS - p.actions;
-  S.skew = (S.skew || 0) + Math.max(0, need);
-  E.advance(worldNow(), aiTick);
-  flash(`Le temps passe… ${duration(need)} plus tard, vous avez <b>${P(u.city).puzzle.actions}</b> tours en attente (+${n}).`);
+  p.actions = E.MAX_ACTIONS;
+  p.lastUpdate = S.time;
+  save();
+  flash(`Vous avez maintenant <b>${p.actions}</b> tours en attente (+${n}). Le temps du monde n'a pas bougé.`);
 }
 
 // ------------------------------------------------------------------ petits outils d'affichage
