@@ -104,6 +104,7 @@ function cityLogText(e) {
     case 'gather': return `Le général <b>${esc(a[0])}</b> a rapporté ${sres(a[2], a[3])} de ${placeLink(a[1])}` + (a[4] ? ` (${a[4]} reversés en taxe)` : '');
     case 'convert': return `Vous avez transformé ${sres(a[0], a[1])} en ${sres(a[2], a[3])}`;
     case 'gridReset': return 'Aucun échange possible : la grille a été renouvelée';
+    case 'gridNew': return 'Vous avez demandé une nouvelle grille';
     default: return esc(e.k);
   }
 }
@@ -1183,6 +1184,13 @@ document.addEventListener('click', ev => {
   const g = a1 != null ? GN(+a1) : null;
   switch (cmd) {
     case 'skip100': act(skipToFullTurns); if (route.page === 'capitale') renderCapitale(); return;
+    case 'regrid':
+      if (!c) return;
+      act(() => E.newGrid(c));
+      flash('Nouvelle grille tirée.');
+      // le puzzle.swf garde l'ancienne grille en mémoire : il faut le remonter
+      if (route.page === 'capitale') renderCapitale(); else location.hash = '#capitale';
+      return;
     case 'choose': chooseBuilding = true; refresh(); return;
     case 'unchoose': chooseBuilding = false; refresh(); return;
     case 'upgrade': showUpgrade = true; refresh(); return;
