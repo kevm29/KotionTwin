@@ -1060,10 +1060,13 @@ function renderGestion(soft = false) {
     }).join('');
     body = `<table class="verybasic kt-table"><tr><th>Vassal</th><th>Capitale</th><th>Territoires</th><th>Taxes en attente</th></tr>${body || '<tr><td colspan="4">Aucun vassal. Conquérez la capitale d\'un seigneur pour en faire votre vassal : il vous versera 20% de son commerce.</td></tr>'}</table>`;
   } else if (gestTab === 'royaume') {
-    const places = E.placesOf(u.id).filter(p => !p.isCity);
+    // lieux puis cités conquises (cités libres et capitales des vassaux) : elles comptent dans le territoire
+    const places = E.placesOf(u.id).sort((a, b) => (a.isCity ? 1 : 0) - (b.isCity ? 1 : 0));
     body = places.map(p => {
       const gar = UN(p.garnison);
-      return `<tr><td>${placeLink(p.id)}${p.placeRes ? ' ' + resIcon(p.placeRes) : ''}</td><td>${E.ucount(gar)}</td><td>${p.trade >= 0 ? '+' : ''}${p.trade} ${resIcon('gold')}</td><td>${p.isConnected ? 'oui' : '<b>non</b>'}</td></tr>`;
+      const kind = p.isCity ? ` <i>(${p.user != null ? `capitale de votre vassal ${esc(LD(p.user)?.name || '?')}` : 'cité'})</i>` : '';
+      const trade = p.isCity ? '—' : `${p.trade >= 0 ? '+' : ''}${p.trade} ${resIcon('gold')}`;
+      return `<tr><td>${placeLink(p.id)}${p.placeRes ? ' ' + resIcon(p.placeRes) : ''}${kind}</td><td>${E.ucount(gar)}</td><td>${trade}</td><td>${p.isConnected ? 'oui' : '<b>non</b>'}</td></tr>`;
     }).join('');
     body = `<table class="verybasic kt-table"><tr><th>Lieu</th><th>Garnison</th><th>Commerce</th><th>Relié</th></tr>${body || '<tr><td colspan="4">Votre royaume se limite à votre capitale.</td></tr>'}</table>
       <p class="kt-hint">Un lieu rapporte de l'or s'il est relié à votre capitale par vos territoires. Sans garnison suffisante, les lieux éloignés finissent par coûter de l'or.</p>`;
