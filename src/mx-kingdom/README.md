@@ -29,10 +29,16 @@ seigneurs rivaux sont joués par l'ordinateur (choix de Kevin, 10/12/2026).
   désertion, famine, âge et santé ; généraux, déplacements, batailles par duels, conquêtes, vassaux,
   révoltes, taxes, récolte, ressources rares) + `newWorld` et `advance` (rattrapage minute par minute,
   plafonné à 10 jours d'absence).
-- `ai.js` : seigneurs de l'ordinateur. Ils jouent leurs tours avec les mêmes règles (l'alignement est
-  choisi selon leurs besoins au lieu d'une vraie grille), construisent selon un plan, recrutent des
-  généraux et attaquent les lieux les plus faibles. La difficulté règle la part de tours joués
-  (45 / 70 / 95 %) et le répit laissé au joueur au début (24 / 12 / 8 heures).
+- `ai.js` : seigneurs de l'ordinateur. Ils jouent avec les mêmes règles (l'alignement est choisi selon
+  leurs besoins au lieu d'une vraie grille). **Coups de grille** : chaque coup du joueur donne exactement
+  un coup à chaque seigneur (`playerMoved`, appelé par `ui.js` quand `puzzle.swaps` change) ; ils n'en jouent
+  jamais plus que lui (demande de Kevin, 14/12/2026). **Généraux** (`aiTick`, chaque minute du monde) :
+  ils prennent des troupes à la capitale, explorent les lieux voisins, conquièrent de proche en proche
+  sans prendre plus de lieux qu'ils ne peuvent garder (garnisons), attaquent les garnisons barbares, et
+  partent en campagne contre un ennemi choisi de temps en temps (le joueur l'est plus souvent en
+  difficulté élevée ; répit de 24 / 12 / 8 heures au début). La capitale d'un seigneur déjà vassal n'est
+  plus une cible. Piège corrigé le 14/12 : l'horloge du monde part de `Date.now()` et n'est pas alignée
+  sur la minute, il faut `Math.floor(S.time / MIN)` pour les tests « toutes les N minutes ».
 - `ui.js` : pages Gestion, Carte, Capitale, Bataille, Aide, Panthéon, avec le HTML et les CSS du site
   d'origine.
 - `hxser.js` : sérialiseur Haxe (copie de celui de Fever, plus les `List`).

@@ -7,30 +7,48 @@ import { PIECES, BUILDINGS, U, LORD_NAMES } from './data.js';
 const { P, LD, UN, rnd } = E;
 const MIN = 60000;
 
-// ordre de construction (bâtiment, niveau visé)
+// ordre de construction (bâtiment, niveau visé). Le Palais 2 demande le titre de Seigneur :
+// tout le niveau 1 utile passe avant, pour pouvoir lever une armée et conquérir tôt.
 const PLAN = [
-  ['palace', 1], ['farm', 1], ['hut', 1], ['casern', 1], ['store', 1], ['market', 1], ['yard', 1], ['hq', 1],
-  ['palace', 2], ['farm', 2], ['hut', 2], ['store', 2], ['casern', 2], ['market', 2], ['hq', 2], ['wall', 1],
+  ['palace', 1], ['casern', 1], ['hq', 1], ['farm', 1], ['hut', 1], ['store', 1], ['market', 1], ['yard', 1],
+  ['palace', 2], ['casern', 2], ['farm', 2], ['hut', 2], ['store', 2], ['hq', 2], ['market', 2], ['wall', 1],
   ['forge', 1], ['stable', 1], ['archer', 1], ['wshop', 1], ['academ', 1], ['farm', 3], ['hut', 3], ['store', 3], ['market', 3],
   ['palace', 3], ['casern', 3], ['hq', 3], ['yard', 2], ['tour', 1], ['factry', 1], ['cauldr', 1], ['butch', 1],
   ['farm', 4], ['store', 4], ['hut', 4], ['market', 4], ['casern', 4], ['hq', 4], ['palace', 4], ['wall', 2],
   ['forge', 2], ['stable', 2], ['archer', 2], ['academ', 2], ['farm', 5], ['store', 5], ['hut', 5], ['market', 5], ['casern', 5], ['hq', 5], ['palace', 5],
 ];
+const PIECE_RES = { food: 0, gold: 1, wood: 2 };
+
+// prochain bâtiment du plan pour lequel il manque des ressources
+function savingFor(c) {
+  for (const [bid, lvl] of PLAN) {
+    if (E.buildingLevel(c, bid) >= lvl) continue;
+    const st = E.buildStatus(c, bid);
+    if (st.ok) return null;
+    if (st.res) return st.cost;
+  }
+  return null;
+}
 
 function choosePiece(c, u) {
-  // un joueur choisit ses alignements : l'IA vise la ressource dont elle a le plus besoin
-  return probas => {
+  // un joueur choisit ses alignements : l'IA vise ce dont elle a le plus besoin
+  return probas0 => {
+    // « rejouer » ne sert à rien à l'IA (elle ne joue jamais plus de coups que le joueur)
+    const probas = probas0.slice(); probas[7] = 0;
     const pop = E.peopleCount(c);
     const need = [0, 0, 0, 0, 0, 0, 0, 0];
     const fmax = E.maxStock(c, 'food'), gmax = E.maxStock(c, 'gold'), wmax = E.maxStock(c, 'wood');
-    need[0] = c.res.food < pop * 6 ? 10 : (fmax - c.res.food) / fmax * 3;
+    need[0] = c.res.food < pop * 4 ? 10 : (fmax - c.res.food) / fmax * 3;
     need[1] = c.res.gold < 30 ? 6 : (gmax - c.res.gold) / gmax * 3;
-    need[2] = c.res.wood < wmax * 0.8 ? (wmax - c.res.wood) / wmax * 2.5 : 0;
-    need[3] = c.build != null ? 5 : (E.buildingLevel(c, 'yard') ? 1 : 0);
-    need[4] = probas[4] > 0 && E.buildingLevel(c, 'casern') && u.recruit ? 2 + u.mind.aggr * 2 : 0;
-    need[5] = probas[5] > 0 && pop < 100 ? 7 : 0;
-    need[7] = 1.5;
-    if (rnd(100) < 65) {
+    need[2] = (wmax - c.res.wood) / wmax * 3;
+    const cost = c.build == null && savingFor(c);
+    if (cost) for (const [r, n] of Object.entries(cost)) if (r in PIECE_RES && c.res[r] < n) need[PIECE_RES[r]] += 4;
+    need[3] = c.build != null ? 6 : (E.buildingLevel(c, 'yard') ? 1 : 0);
+    const army = E.ucount(UN(c.defense)) + E.generalsOf(u.id).reduce((a, g) => a + E.ucount(UN(g.units)), 0);
+    if (probas[4] > 0 && E.buildingLevel(c, 'casern') && u.recruit)
+      need[4] = (army < 12 + u.curTerritory * 3 ? 7 : 2) + u.mind.aggr * 3;
+    need[5] = probas[5] > 0 && pop < 100 ? (pop < 25 ? 9 : 5.5) : 0;
+    if (rnd(100) < 75) {
       let best = 0;
       for (let i = 1; i < need.length; i++) if (need[i] > need[best]) best = i;
       if (probas[best] > 0) return best;
@@ -53,7 +71,7 @@ function assignPeople(c) {
     const units = E.ucount(UN(c.defense));
     let f;
     if (pp.farmers < Math.ceil(pop * 0.38)) f = 'farmers';
-    else if (pp.merchants < Math.ceil(pop * 0.2) + Math.floor(units / 10)) f = 'merchants';
+    else if (pp.merchants < Math.ceil(pop * (c.res.gold < 50 ? 0.3 : 0.2)) + Math.floor(units / 8)) f = 'merchants';
     else if (pp.workers < Math.ceil(pop * 0.18)) f = 'workers';
     else if (pp.wooders < Math.ceil(pop * 0.14)) f = 'wooders';
     else if (E.buildingLevel(c, 'casern') >= 2 && pp.recruiters < Math.floor(pop / 7)) f = 'recruiters';
@@ -97,10 +115,18 @@ function chooseTarget(u, g) {
   let best = null, bestScore = -1e9;
   const sinceStart = (S.time - u.joined) * S.speed / MIN; // minutes « de jeu »
   const playerGrace = sinceStart < 60 * 24 / Math.max(1, S.difficulty);
+  // un lieu loin de la capitale coûte d² d'or par tour : on s'étend de proche en proche
+  const capDist = E.distMap(u.city);
+  const reach = 3 + Math.floor(u.curTerritory / 4);
+  // pas plus de lieux que de soldats pour les garder (sinon le déficit les fait perdre aussitôt)
+  let soldiers = E.ucount(UN(P(u.city).defense));
+  for (const x of E.generalsOf(u.id)) soldiers += E.ucount(UN(x.units));
+  for (const p of E.placesOf(u.id)) soldiers += E.ucount(UN(p.garnison));
+  const canHoldMore = E.placesOf(u.id).filter(p => !p.isCity).length < Math.max(1, Math.floor((soldiers - 3) / 1.5));
   while (q.length) {
     const id = q.shift();
     const d = dist.get(id);
-    if (d >= 7) continue;
+    if (d >= 12) continue;
     for (const l of P(id).links) {
       if (dist.has(l)) continue;
       dist.set(l, d + 1);
@@ -110,9 +136,18 @@ function chooseTarget(u, g) {
       if (owner === u.id) continue;
       if (owner != null && (E.isKingOf(u.id, owner) || E.isKingOf(owner, u.id))) continue;
       if (owner === 1 && playerGrace) continue;
+      // la capitale d'un seigneur déjà vassal n'est plus une cible (sinon elle passe de main en main chaque minute)
+      if (c.isCity && c.user != null && c.king != null) continue;
       const def = strength(c, u.id);
       if (army < def * 1.4 + 2) continue;
-      let score = -d * 3 - def;
+      const dk = capDist.get(c.id) ?? 99;
+      if (!c.isCity && (dk > reach + (owner === 1 ? 2 + 2 * S.difficulty : owner != null ? 3 : 0) || (!canHoldMore && !c.placeRes && owner == null) || army < 3)) continue;
+      let score = -d * (d > 6 ? 4 : 3) - def - dk * 2;
+      // campagne contre la capitale d'un seigneur (joueur compris) : la distance compte moins
+      if (c.isCity && c.user != null) {
+        score = -d - def * 2 + 6 * u.mind.aggr + (army >= 8 ? 6 : -10);
+        if (owner === 1 || c.user === 1) score += (S.difficulty - 2) * 4;
+      }
       if (owner == null) score += 4;
       if (c.placeRes) score += 4;
       if (c.isCity && c.user != null) score += 12 * u.mind.aggr;
@@ -123,6 +158,56 @@ function chooseTarget(u, g) {
     }
   }
   return best;
+}
+
+// guerre : chaque seigneur choisit de temps en temps un ennemi (le joueur plus souvent en difficulté élevée)
+// et ses généraux assez forts partent en campagne contre ses terres, même lointaines.
+function chooseWar(u) {
+  const S = E.state();
+  const sinceStart = (S.time - u.joined) * S.speed / MIN;
+  const grace = sinceStart < 60 * 24 / Math.max(1, S.difficulty);
+  const foes = Object.values(S.lords).filter(l => l.id !== u.id && l.city != null && !E.isKingOf(u.id, l.id) && !E.isKingOf(l.id, u.id) && !(l.id === 1 && grace));
+  if (!foes.length) return null;
+  const pl = foes.find(l => l.id === 1);
+  if (pl && rnd(100) < [0, 25, 45, 65][S.difficulty]) return pl.id;
+  return foes[rnd(foes.length)].id;
+}
+function campaignTarget(u, g, army) {
+  const S = E.state();
+  if (u.mind.war == null || u.mind.warUntil == null || S.time > u.mind.warUntil || !LD(u.mind.war) || LD(u.mind.war).city == null) {
+    u.mind.war = chooseWar(u);
+    u.mind.warUntil = S.time + (12 + rnd(24)) * 60 * MIN / S.speed;
+  }
+  const w = u.mind.war;
+  if (w == null || E.isKingOf(u.id, w) || E.isKingOf(w, u.id)) return null;
+  const dist = E.distMap(g.from);
+  let best = null, bs = -1e9;
+  for (const c of S.places) {
+    if (E.ownerOf(c) !== w) continue;
+    if (c.isCity && c.king != null) continue;
+    const d = dist.get(c.id);
+    if (d == null) continue;
+    const def = strength(c, u.id);
+    if (army < def * 1.3 + 1) continue;
+    const sc = -d * 2 - def + (c.isCity ? 8 : 0) + rnd(4);
+    if (sc > bs) { bs = sc; best = c; }
+  }
+  return best;
+}
+
+// rien à prendre : le général part en reconnaissance vers un lieu proche qu'il ne tient pas encore
+function wanderTarget(u, g) {
+  if (rnd(2)) return null;
+  const opts = [];
+  const seen = new Set([g.from]);
+  let ring = [g.from];
+  for (let d = 1; d <= 3; d++) {
+    const next = [];
+    for (const id of ring) for (const l of P(id).links) if (!seen.has(l)) { seen.add(l); next.push(l); }
+    for (const l of next) { const c = P(l); if (E.ownerOf(c) !== u.id && !(c.isCity && c.user != null)) opts.push(c); }
+    ring = next;
+  }
+  return opts.length ? opts[rnd(opts.length)] : null;
 }
 
 function manageGenerals(u, c) {
@@ -148,22 +233,27 @@ function manageGenerals(u, c) {
     }
     if (E.canRecolt(g)) E.recolt(g);
     // sur un lieu conquis : laisser une petite garnison
-    if (here.king === u.id && !here.isCity && E.canTransfer(g) && E.ucount(UN(here.garnison)) < 2 && army > 5) {
-      const counts = gu.n.map(() => 0); counts[0] = Math.min(gu.n[0], 2);
+    // (une garnison rend le lieu rentable au lieu de coûter de l'or à chaque tour)
+    const garWant = here.distanceToKing > 2 ? 2 : 1;
+    if (here.king === u.id && !here.isCity && E.canTransfer(g) && E.ucount(UN(here.garnison)) < garWant && army > 3) {
+      const counts = gu.n.map(() => 0); counts[0] = Math.min(gu.n[0], garWant - E.ucount(UN(here.garnison)));
       if (counts[0]) E.transfer(g, counts, false);
     }
     const army2 = E.ucount(UN(g.units));
     if (g.fortify && army2 < 6 && g.from !== u.city) g.fortify = false;
     if (g.fortify && rnd(20) !== 0) continue;
     // attaque du lieu où l'on se trouve
-    if (E.canAttack(g) && army2 >= strength(here, u.id) * 1.2) { try { E.startAttack(g); } catch (e) { /* */ } continue; }
+    const ho = E.ownerOf(here);
+    const peaceful = ho != null && (E.isKingOf(u.id, ho) || E.isKingOf(ho, u.id) || (here.isCity && here.user != null && here.king != null)
+      || (ho === 1 && (S.time - u.joined) * S.speed / MIN < 60 * 24 / Math.max(1, S.difficulty)));
+    if (!peaceful && E.canAttack(g) && army2 >= strength(here, u.id) * 1.2) { try { E.startAttack(g); } catch (e) { /* */ } continue; }
     const minArmy = 6 + Math.floor(u.maxTerritory / 3);
     if (army2 < minArmy) {
       if (g.from !== u.city) { const path = E.findPath(g.from, u.city); if (path) try { E.moveGeneral(g, path); } catch (e) { /* */ } }
       continue;
     }
     if (rnd(3) !== 0) continue; // un peu d'hésitation
-    const target = chooseTarget(u, g);
+    const target = (army2 >= 8 && rnd(2) === 0 && campaignTarget(u, g, army2)) || chooseTarget(u, g) || wanderTarget(u, g);
     if (!target) continue;
     const path = E.findPath(g.from, target.id);
     if (path) try { E.moveGeneral(g, path); g.fortify = false; } catch (e) { /* */ }
@@ -196,28 +286,48 @@ function manageCity(u, c) {
   E.updatePower(u);
 }
 
+// Les seigneurs jouent sur la grille au même rythme que le joueur (demande de Kevin, 14/12) :
+// chaque coup du joueur donne un coup à chaque seigneur, le nombre de coups reste à égalité.
+export function aiFollow(maxMoves = 500) {
+  const S = E.state();
+  S.playerMoves = S.playerMoves || 0;
+  for (const u of Object.values(S.lords)) {
+    if (!u.ai || u.city == null) continue;
+    if (u.mind.moves == null) u.mind.moves = S.playerMoves;
+    let n = Math.min(maxMoves, S.playerMoves - u.mind.moves);
+    u.mind.moves = S.playerMoves;
+    if (n <= 0) continue;
+    const c = P(u.city);
+    const choose = choosePiece(c, u);
+    while (n-- > 0 && u.city != null) {
+      c.puzzle.actions++; // la réserve de tours de l'IA ne sert pas : elle suit le joueur
+      E.simulatedTurn(c, choose);
+      if (n % 10 === 0) manageCity(u, c);
+    }
+    if (u.city != null) manageCity(u, c);
+  }
+}
+// appelé quand le joueur a joué un coup sur sa grille
+export function playerMoved(n = 1) {
+  const S = E.state();
+  S.playerMoves = (S.playerMoves || 0) + n;
+  aiFollow();
+}
+
 export function aiTick() {
   const S = E.state();
+  // numéro de la minute : l'horloge du monde part de Date.now(), elle n'est pas alignée sur la minute.
+  // (Avant ce correctif, « S.time / MIN % 3 » n'était jamais entier : les généraux de l'IA ne bougeaient jamais.)
+  const minute = Math.floor(S.time / MIN);
   for (const u of Object.values(S.lords)) {
     if (!u.ai || u.city == null) continue;
     const c = P(u.city);
-    E.updateActions(c);
-    const p = c.puzzle;
-    if (u.mind.reserve == null || rnd(30) === 0) u.mind.reserve = rnd(25);
-    let played = 0;
-    const choose = choosePiece(c, u);
-    // selon la difficulté, l'IA « oublie » une partie de ses actions, comme un joueur peu assidu
-    const activity = [0, 0.45, 0.7, 0.95][S.difficulty] || 0.7;
-    while (p.actions > u.mind.reserve && played < 3 && u.city != null) {
-      if (rnd(1000) >= activity * 1000) { p.actions--; p.lostActions++; continue; }
-      E.simulatedTurn(c, choose); played++;
-    }
-    if (u.city == null) continue;
-    if (played || (S.time / MIN + u.id) % 5 === 0) manageCity(u, c);
-    if ((S.time / MIN + u.id) % 3 === 0) manageGenerals(u, c);
+    if (u.mind.moves == null) u.mind.moves = S.playerMoves || 0;
+    if ((minute + u.id) % 5 === 0) manageCity(u, c);
+    if (u.city != null && (minute + u.id) % 3 === 0) manageGenerals(u, c);
   }
   // de nouveaux seigneurs s'installent dans les cités libres
-  if ((S.time / MIN) % 30 === 0) {
+  if (minute % 30 === 0) {
     const alive = Object.values(S.lords).filter(l => l.ai && l.city != null).length;
     if (alive < S.rivals && rnd(6) === 0) {
       const free = S.places.filter(c => c.isCity && c.user == null && c.king == null);
@@ -225,7 +335,8 @@ export function aiTick() {
       if (c) {
         const used = new Set(Object.values(S.lords).map(l => l.name));
         const names = LORD_NAMES.filter(n => !used.has(n));
-        E.spawnLord(c, names.length ? names[rnd(names.length)] : 'Inconnu ' + rnd(1000));
+        const nl = E.spawnLord(c, names.length ? names[rnd(names.length)] : 'Inconnu ' + rnd(1000));
+        nl.mind.moves = S.playerMoves || 0;
       }
     }
   }

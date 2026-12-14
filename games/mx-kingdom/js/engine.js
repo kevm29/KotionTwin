@@ -105,7 +105,7 @@ function resetCity(c) {
   if (c.isCity) { c.res.food = 30; c.people.farmers = 1; }
 }
 
-function initDefense(c) {
+export function initDefense(c) {
   let d = UN(c.defense);
   if (d) return d;
   d = newUnits(c.user);
@@ -148,7 +148,7 @@ function canCross(c, u) {
 const hasUnits = c => (c.defense != null && ucount(UN(c.defense)) > 0) || (c.garnison != null && ucount(UN(c.garnison)) > 0);
 
 // distances en nombre de liens depuis une ville
-function distMap(from) {
+export function distMap(from) {
   const d = new Map([[from, 0]]);
   const q = [from];
   while (q.length) { const id = q.shift(); for (const l of S.places[id].links) if (!d.has(l)) { d.set(l, d.get(id) + 1); q.push(l); } }

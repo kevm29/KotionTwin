@@ -4,7 +4,7 @@
 import { mount } from '../../../platforms/flash8/kt-host.js';
 import { serialize, unserialize } from './hxser.js';
 import * as E from './engine.js';
-import { aiTick } from './ai.js';
+import { aiTick, playerMoved } from './ai.js';
 import { RES, RES_INFO, PEOPLE, PEOPLE_PEND, UNITS, U, TITLES, titleOf, BUILDINGS, BUILD_ORDER } from './data.js';
 
 const SAVE_KEY = 'kotiontwin:kingdom';
@@ -326,7 +326,9 @@ window.fetch = async (input, init) => {
     const c = u && P(u.city);
     if (!cmd || !c) return textResp(fakeData({ _fill: [], _res: [], _url: 'javascript:ktKingdom.reload()' }));
     E.advance(worldNow(), aiTick);
+    const swaps0 = c.puzzle.swaps;
     const ans = E.puzzleAction(c, cmd);
+    if (c.puzzle.swaps !== swaps0) playerMoved(1); // un coup joué = un coup pour chaque seigneur IA
     if (!ans._fill.length) ans._url = 'javascript:ktKingdom.reload()';
     showNotices();
     save();
@@ -391,7 +393,7 @@ function renderNew() {
         <option value="10">Très rapide : 1 tour toutes les 3 minutes</option></select></label>
       <label>Taille de la carte <select name="size"><option value="petit">Petite</option><option value="moyen" selected>Moyenne</option><option value="grand">Grande</option></select></label>
       <label>Seigneurs rivaux <select name="rivals">${[2, 3, 4, 5, 6, 8].map(n => `<option${n === 4 ? ' selected' : ''}>${n}</option>`).join('')}</select></label>
-      <label>Difficulté <select name="difficulty"><option value="1">Facile : rivaux peu actifs et pacifiques au début</option><option value="2" selected>Normale</option><option value="3">Difficile : rivaux assidus et agressifs</option></select></label>
+      <label>Difficulté <select name="difficulty"><option value="1">Facile : rivaux moins belliqueux et pacifiques au début</option><option value="2" selected>Normale</option><option value="3">Difficile : rivaux agressifs, souvent en guerre contre vous</option></select></label>
       <button class="kt-btn" type="submit">Fonder mon royaume</button>
     </form>
   </div>`;
@@ -1172,7 +1174,7 @@ function renderAide() {
   ${H('Les bâtiments', `<p>Le Palais permet de faire évoluer les autres bâtiments ; ses niveaux supérieurs demandent un titre. Le Grenier et la Cabane augmentent vos réserves, la Ferme, le Marché et la Cabane rendent vos habitants plus productifs, la Caserne permet de recruter, le Quartier Général de recruter des généraux, le Mur protège votre capitale. Forge, Écurie, Archerie, Académie et Tour améliorent vos soldats grâce au métal, aux chevaux et au lin récoltés sur la carte. L'Atelier construit catapultes et balistes.</p>`)}
   ${H('La carte, les généraux et les batailles', `<p>Un général emmène des unités de votre capitale (« Transférer des unités ») et se déplace de lieu en lieu. Sur un lieu barbare ou ennemi, il peut attaquer : la bataille se déroule en temps réel par duels. Un lieu conquis rapporte de l'or s'il est relié à votre capitale ; laissez-y une garnison pour le protéger. Les lieux riches en ressources (mines, prairies, champs de lin) se récoltent avec un général.</p>
     <p>Prendre la capitale d'un autre seigneur en fait votre <b>vassal</b> : il vous reverse 20% de son commerce, et peut se révolter si sa défense dépasse votre garnison.</p>`)}
-  ${H('Les seigneurs rivaux', `<p>Les autres seigneurs sont joués par l'ordinateur et suivent les mêmes règles que vous. En difficulté facile, ils sont peu actifs et vous laissent environ une journée de répit ; en difficile, ils jouent presque tous leurs tours et attaquent vite.</p>`)}
+  ${H('Les seigneurs rivaux', `<p>Les autres seigneurs sont joués par l'ordinateur et suivent les mêmes règles que vous. Ils jouent un coup sur leur grille à chaque coup que vous jouez sur la vôtre, jamais plus. Leurs généraux explorent la carte, conquièrent les terres voisines, attaquent les barbares et partent en guerre contre les autres seigneurs, vous compris. En difficulté facile, ils vous laissent environ une journée de répit et vous choisissent rarement comme ennemi ; en difficile, le répit est court et vous êtes leur cible favorite.</p>`)}
   <p class="kt-hint">Kingdom est un jeu Motion Twin (Muxxu, 2009). Cette restauration utilise les animations Flash d'origine ; les règles ont été reprises du code source publié par Motion Twin.</p></div>`;
 }
 
