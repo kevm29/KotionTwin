@@ -60,6 +60,12 @@ seigneurs rivaux sont joués par l'ordinateur (choix de Kevin, 10/12/2026).
   sélectionne et déplace comme dans le SWF.
 - `battle.swf` : `data` = `{_campUrl, _lifes, _camps, _pairs}` ; la page le recharge chaque minute.
 
+## Boutons ajoutés au menu
+
+- « 100 tours » : avance l'horloge du monde (`S.skew`) juste assez pour remplir la réserve de tours.
+- « Nouvelle grille » : `engine.newGrid` retire toute la grille sans coûter de tour et incrémente
+  `swaps` (l'ancien SWF ne peut plus jouer), puis la page remonte `puzzle.swf` avec la nouvelle grille.
+
 ## Sauvegarde et score
 
 `localStorage["kotiontwin:kingdom"]` : l'état complet du monde (JSON, ~100 Ko). Le monde avance en

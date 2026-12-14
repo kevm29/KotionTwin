@@ -199,6 +199,14 @@ function initPuzzle(c) {
   c.puzzle = { t: null, swaps: 0, turns: 0, actions: MAX_ACTIONS, lostActions: 0, lastUpdate: S.time };
   fullReset(c);
 }
+// Bouton « Nouvelle grille » du site : tire une grille neuve sans coûter de tour.
+// swaps est incrémenté pour que le puzzle.swf déjà affiché ne puisse plus jouer sur l'ancienne grille.
+export function newGrid(c) {
+  if (!c.puzzle) { initPuzzle(c); return; }
+  fullReset(c);
+  c.puzzle.swaps++;
+  logCity(c, 'gridNew');
+}
 export function updateActions(c) {
   const p = c.puzzle;
   p.actions += updateTime(p, actionMinutes());
