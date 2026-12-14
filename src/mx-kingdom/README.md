@@ -68,7 +68,8 @@ seigneurs rivaux sont joués par l'ordinateur (choix de Kevin, 10/12/2026).
 
 ## Boutons ajoutés au menu
 
-- « 100 tours » : avance l'horloge du monde (`S.skew`) juste assez pour remplir la réserve de tours.
+- « 100 tours » : remplit la réserve de tours sans toucher à l'horloge du monde (depuis le 14/12 : avancer
+  l'horloge de ~16 h faisait traverser la carte aux généraux en un instant). `S.skew` des anciennes parties est gardé.
 - « Nouvelle grille » : `engine.newGrid` retire toute la grille sans coûter de tour et incrémente
   `swaps` (l'ancien SWF ne peut plus jouer), puis la page remonte `puzzle.swf` avec la nouvelle grille.
 
