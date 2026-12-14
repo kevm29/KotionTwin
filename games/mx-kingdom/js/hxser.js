@@ -25,6 +25,7 @@ export function unserialize(str) {
       case 'm': return -Infinity;
       case 'p': return Infinity;
       case 'y': { const len = readInt(); p++; const s = decodeURIComponent(str.substr(p, len)); p += len; scache.push(s); return s; }
+      case 's': { const len = readInt(); p++; p += len; return null; } // haxe.io.Bytes : ignorés
       case 'R': return scache[readInt()];
       case 'r': return cache[readInt()];
       case 'o': { const o = {}; cache.push(o); readFields(o); return o; }
