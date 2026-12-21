@@ -1503,6 +1503,33 @@ export function abandon() {
   const u = player();
   if (u.city != null) { logMap('kingDied', titleOf(u.maxTerritory).id, u.id, u.city, u.age); gameOver(u, 'abandon'); }
 }
+// le joueur abandonne un de ses territoires (lieu, cité conquise ou capitale d'un vassal) :
+// il redevient barbare (ou le vassal retrouve sa liberté) et la garnison qui s'y trouve est perdue
+export function canAbandonPlace(c) {
+  const u = player();
+  return !!u && u.city != null && c.king === u.id && c.id !== u.city && !battleAt(c);
+}
+export function abandonPlace(c) {
+  const u = player();
+  if (!canAbandonPlace(c)) throw new Error(battleAt(c) ? 'Impossible d\'abandonner un lieu où se déroule une bataille.' : 'Ce lieu ne vous appartient pas.');
+  const gar = UN(c.garnison);
+  const lost = ucount(gar);
+  if (gar) delUnits(gar);
+  c.garnison = null;
+  c.king = null;
+  c.isConnected = false;
+  c.cumulativeLoss = 0;
+  for (const g of generalsOf(u.id)) if (g.from === c.id) g.fortify = false;
+  logUser(u, 'abandonPlace', c.id, lost);
+  if (c.user != null) {
+    const V = LD(c.user);
+    logUser(V, 'freed', u.id);
+    notice(V, `Le ${lordName(u.id)} a renoncé à sa suzeraineté : vous êtes libre !`);
+    updateTerritory(V);
+  }
+  updateTerritory(u);
+  return lost;
+}
 // le joueur reprend une cité libre (barbare) du même monde
 export function respawnPlayer(name) {
   const free = S.places.filter(c => c.isCity && c.user == null && c.king == null);
