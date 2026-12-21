@@ -122,6 +122,8 @@ function userLogText(e) {
     case 'lostDeficit': return `${img('icons/l_deficit.png')} La crise financière vous a fait perdre le contrôle de ${placeLink(a[0])}`;
     case 'lostGeneral': return `${img('icons/l_death.png')} Le général <b>${esc(a[2])}</b> est tombé à ${placeLink(a[1])}`;
     case 'lostKingdom': return `${img('icons/l_destroy.png')} Votre royaume a été conquis par le ${lordLink(a[0])} : vous êtes désormais son vassal`;
+    case 'abandonPlace': return `${img('icons/l_down.png')} Vous avez abandonné ${placeLink(a[0])}` + (a[1] ? ` : ${a[1]} unité${a[1] > 1 ? 's' : ''} de la garnison ${a[1] > 1 ? 'ont été perdues' : 'a été perdue'}` : '');
+    case 'freed': return `${img('icons/l_revolt.png')} Le ${lordLink(a[0])} a renoncé à sa suzeraineté : vous êtes libre`;
     case 'lostPlace': return `${img('icons/l_down.png')} Vous avez perdu ${placeLink(a[0])}` + (a[1] != null ? ` au profit du ${lordLink(a[1])}` : '');
     case 'winPlace': return `${img('icons/l_conquest.png')} Vous avez pris le contrôle de ${placeLink(a[0])}`;
     case 'promote': return `${img('icons/l_up.png')} Suite à vos nombreuses conquêtes, vous avez été proclamé <b>${TITLES.find(t => t.id === a[0])?.name}</b> !`;
@@ -671,6 +673,7 @@ function placePanel(c) {
   }
   const here = Object.values(E.state().generals).filter(g => g.from === c.id && !g.moving);
   if (here.length) h += `<h3>Généraux présents</h3><ul class="infos">${here.map(g => `<li><a href="#carte/g=${g.id}">${esc(g.name)}</a> (${lordLink(g.uid)})${g.fortify ? ' — fortifié' : ''}</li>`).join('')}</ul>`;
+  if (E.canAbandonPlace(c)) h += `<ul class="actions actionsbig">${actionLi('l_down.png', c.isCity && c.user != null ? 'Libérer ce vassal' : 'Abandonner cette terre', 'abandonplace:' + c.id, 'Le lieu redevient barbare' + (c.isCity && c.user != null ? ' (votre vassal retrouve sa liberté)' : '') + '. Les unités de la garnison sont perdues.')}</ul><div class="clear"></div>`;
   // raccourcis pour mes généraux
   const mine = E.generalsOf(u.id).filter(g => !g.moving && g.from !== c.id && UN(g.units).bid == null && E.ucount(UN(g.units)) > 0);
   if (mine.length) h += `<h3>Envoyer un général</h3><ul class="actions actionsbig">${mine.map(g => actionLi('a_movegen.png', `${esc(g.name)} (${E.ucount(UN(g.units))} unités)`, `sendto:${g.id}:${c.id}`)).join('')}</ul><div class="clear"></div>`;
@@ -1069,9 +1072,9 @@ function renderGestion(soft = false) {
       const gar = UN(p.garnison);
       const kind = p.isCity ? ` <i>(${p.user != null ? `capitale de votre vassal ${esc(LD(p.user)?.name || '?')}` : 'cité'})</i>` : '';
       const trade = p.isCity ? '—' : `${p.trade >= 0 ? '+' : ''}${p.trade} ${resIcon('gold')}`;
-      return `<tr><td>${placeLink(p.id)}${p.placeRes ? ' ' + resIcon(p.placeRes) : ''}${kind}</td><td>${E.ucount(gar)}</td><td>${trade}</td><td>${p.isConnected ? 'oui' : '<b>non</b>'}</td></tr>`;
+      return `<tr><td>${placeLink(p.id)}${p.placeRes ? ' ' + resIcon(p.placeRes) : ''}${kind}</td><td>${E.ucount(gar)}</td><td>${trade}</td><td>${p.isConnected ? 'oui' : '<b>non</b>'}</td><td>${E.canAbandonPlace(p) ? `<a href="#" class="kt-btn small" data-act="abandonplace:${p.id}">${p.isCity && p.user != null ? 'Libérer' : 'Abandonner'}</a>` : ''}</td></tr>`;
     }).join('');
-    body = `<table class="verybasic kt-table"><tr><th>Lieu</th><th>Garnison</th><th>Commerce</th><th>Relié</th></tr>${body || '<tr><td colspan="4">Votre royaume se limite à votre capitale.</td></tr>'}</table>
+    body = `<table class="verybasic kt-table"><tr><th>Lieu</th><th>Garnison</th><th>Commerce</th><th>Relié</th><th></th></tr>${body || '<tr><td colspan="5">Votre royaume se limite à votre capitale.</td></tr>'}</table>
       <p class="kt-hint">Un lieu rapporte de l'or s'il est relié à votre capitale par vos territoires. Sans garnison suffisante, les lieux éloignés finissent par coûter de l'or.</p>`;
   } else if (gestTab === 'diplomatie') {
     const lords = Object.values(E.state().lords).filter(l => l.city != null && l.id !== u.id);
@@ -1217,6 +1220,16 @@ document.addEventListener('click', ev => {
     case 'tab': gestTab = a1; renderGestion(); return;
     case 'tax': act(() => E.collectTaxes(u.id, +a1)); return;
     case 'abandon': if (confirmBox('Abdiquer ? Votre seigneur entrera au Panthéon.')) { act(() => E.abandon()); render(); } return;
+    case 'abandonplace': {
+      const pc = P(+a1);
+      if (!pc) return;
+      const n = E.ucount(UN(pc.garnison));
+      const vassal = pc.isCity && pc.user != null;
+      if (!confirmBox(`${vassal ? 'Libérer votre vassal' : 'Abandonner'} ${pc.name} ?` + (n ? ` La garnison (${n} unité${n > 1 ? 's' : ''}) sera perdue.` : ''))) return;
+      act(() => { const lost = E.abandonPlace(pc); flash(`Vous avez abandonné <b>${esc(pc.name)}</b>` + (lost ? ` et perdu ${lost} unité${lost > 1 ? 's' : ''}.` : '.')); });
+      if (route.page === 'carte') remountMap();
+      return;
+    }
     case 'newworld': go('nouveau'); return;
     case 'move':
       if (movePick != null && movePick !== +a1) enableMoveInSwf(movePick, false);

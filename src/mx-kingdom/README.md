@@ -72,6 +72,9 @@ seigneurs rivaux sont joués par l'ordinateur (choix de Kevin, 10/12/2026).
   l'horloge de ~16 h faisait traverser la carte aux généraux en un instant). `S.skew` des anciennes parties est gardé.
 - « Nouvelle grille » : `engine.newGrid` retire toute la grille sans coûter de tour et incrémente
   `swaps` (l'ancien SWF ne peut plus jouer), puis la page remonte `puzzle.swf` avec la nouvelle grille.
+- « Abandonner cette terre » (panneau d'un lieu sur la carte, et Gestion > Royaume) : `engine.abandonPlace`
+  rend le lieu barbare (ou libère le vassal si c'est sa capitale), la garnison est supprimée, les généraux
+  du joueur restent sur place mais perdent leur fortification. Refusé pendant une bataille sur le lieu.
 
 ## Sauvegarde et score
 
