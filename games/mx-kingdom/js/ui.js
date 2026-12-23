@@ -555,6 +555,8 @@ function renderCarte(keepCenter = null) {
   mapCenter = { x: mapData._x, y: mapData._y };
   if (!keepCenter) ov.cx = center.x, ov.cy = center.y;
   initOverview();
+  mapShown = mapSnapshot();
+  mapRefresh = null;
   mountSwf('map', $('#swf_mapview'), 'mapview.swf', { data: S.mapStr, cities: E.citiesParam(), infos: fakeData(mapData), k: KEY }, '#F5DEAA').then(pl => {
     if (movePick != null) enableMoveInSwf(movePick, true);
   });
@@ -564,6 +566,85 @@ function remountMap() {
   if (route.page !== 'carte') return;
   const c = mapZoom > 0 ? (mapCenter || null) : (swfCenter() || mapCenter);
   renderCarte(c);
+}
+// mapview.swf dessine la carte une seule fois, au chargement : sans recharger, un général arrivé restait
+// affiché en chemin. À chaque battement, on compare ce qu'il montre au monde ; si la partie visible a
+// changé, une nouvelle carte se charge, invisible, par-dessus l'ancienne et la remplace une fois prête.
+let mapShown = null;     // état du monde dessiné par le SWF affiché
+let mapRefresh = null;   // rechargement discret en cours (objet témoin)
+let mapRefreshFailed = 0;
+const MAP_CALM = 2 * MIN; // recharger fige la page un court instant : le reste attend au moins 2 minutes
+const MAP_DRIFT = 1.5;   // écart de position (unités de carte, 8 pixels) à partir duquel on redessine
+function mapSnapshot() {
+  const S = E.state();
+  const gens = new Map();
+  for (const g of Object.values(S.generals)) {
+    const un = UN(g.units);
+    const st = g.moving ? `m${g.from}>${g.to}` : (un && un.bid != null ? `b${g.from}` : `${g.fortify ? 'f' : 'w'}${g.from}`);
+    gens.set(g.id, { st, uid: g.uid, ...E.generalPos(g) });
+  }
+  return { at: Date.now(), gens, places: S.places.map(c => `${E.ownerOf(c) ?? '-'}/${c.placeRes || ''}`) };
+}
+// vrai tout de suite pour un départ, une arrivée ou une bataille du joueur ; au plus toutes les
+// MAP_CALM pour ce qui bouge autour (progression des trajets, rivaux, territoires)
+function mapStale(center) {
+  if (!mapShown) return false;
+  const now = mapSnapshot(), old = mapShown, me = E.player().id;
+  const seen = p => Math.abs(p.x - center.x) < 36 && Math.abs(p.y - center.y) < 30;
+  for (const [id, g] of now.gens) if (g.uid === me && old.gens.get(id)?.st !== g.st) return true;
+  if (now.at - old.at < MAP_CALM) return false;
+  for (const [id, g] of now.gens) {
+    const o = old.gens.get(id);
+    if (!o) { if (seen(g)) return true; continue; }
+    if (o.st !== g.st) { if (seen(g) || seen(o)) return true; }
+    else if (Math.hypot(o.x - g.x, o.y - g.y) >= MAP_DRIFT && (seen(g) || seen(o))) return true;
+  }
+  for (const [id, o] of old.gens) if (!now.gens.has(id) && seen(o)) return true;
+  return now.places.some((v, i) => v !== old.places[i] && seen(E.state().places[i]));
+}
+async function refreshMapSwf() {
+  // en vue d'ensemble, le canvas est déjà à jour ; le SWF le sera au retour en vue détaillée
+  if (route.page !== 'carte' || mapZoom > 0 || mapRefresh || document.hidden || Date.now() - mapRefreshFailed < 60000) return;
+  const box = $('#swf_mapview'), old = mounted.key === 'map' ? mounted.player : null;
+  if (!box || !old || !box.contains(old)) return;
+  let center = swfCenter();
+  if (!center || !mapStale(center)) return;
+  // api._getMap arrondit à 2 unités : si la vue n'a pas bougé, on garde le centre exact
+  if (mapCenter && Math.abs(mapCenter.x - center.x) < 2 && Math.abs(mapCenter.y - center.y) < 2) center = mapCenter;
+  const token = mapRefresh = {};
+  const shown = mapSnapshot();
+  const data = E.mapViewData();
+  data._x = center.x; data._y = center.y;
+  const layer = document.createElement('div');
+  layer.style.cssText = 'position:absolute;inset:0;opacity:0;pointer-events:none';
+  box.style.position = 'relative';
+  box.append(layer);
+  const valid = () => mapRefresh === token && box.isConnected;
+  try {
+    const pl = await mount(layer, { swf: 'swf/mapview.swf', flashvars: { data: E.state().mapStr, cities: E.citiesParam(), infos: fakeData(data), k: KEY }, bgcolor: '#F5DEAA', root: '../../' });
+    // prête quand le SWF répond à ses appels (il les déclare après avoir tout dessiné)
+    for (let i = 0; valid() && !swfCenter(pl); i++) {
+      if (i > 200) throw new Error('mapview.swf ne répond pas');
+      await new Promise(r => setTimeout(r, 100));
+    }
+    if (!valid()) { layer.remove(); return; }
+    const c = swfCenter();   // la vue a pu bouger pendant le chargement
+    mounted.player = pl;
+    mapShown = shown;
+    if (c && (Math.abs(c.x - center.x) > 1 || Math.abs(c.y - center.y) > 1)) setSwfCenter(c.x, c.y);
+    else mapCenter = center;
+    if (movePick != null) enableMoveInSwf(movePick, true);
+    await new Promise(r => setTimeout(r, 150));   // le temps d'afficher la première image
+    if (!valid()) { layer.remove(); return; }
+    js.King.hidePanel();
+    layer.style.opacity = ''; layer.style.pointerEvents = '';
+    for (const e of [...box.children]) if (e !== layer) e.remove();
+  } catch {
+    layer.remove();
+    mapRefreshFailed = Date.now();
+  } finally {
+    if (mapRefresh === token) mapRefresh = null;
+  }
 }
 let sideHtml = null;
 function renderCarteSide(soft = false) {
@@ -757,8 +838,7 @@ function zoomLevels() {
 }
 const ovScale = () => zoomLevels()[Math.min(mapZoom, zoomLevels().length - 1)];
 // centre de la vue de mapview.swf (api._getMap : noms de champs obfusqués du SWF d'origine)
-function swfCenter() {
-  const pl = mounted.key === 'map' ? mounted.player : null;
+function swfCenter(pl = mounted.key === 'map' ? mounted.player : null) {
   if (!pl || typeof pl.externalRemotingCall !== 'function') return null;
   try {
     const o = unserialize(pl.externalRemotingCall('cnx', 'api._getMap', serialize([])));
@@ -769,7 +849,7 @@ function swfCenter() {
 }
 function setSwfCenter(x, y) {
   const pl = mounted.key === 'map' ? mounted.player : null;
-  mapCenter = { x: Math.round(x), y: Math.round(y) };
+  mapCenter = { x: Math.round(x) & ~1, y: Math.round(y) & ~1 };   // le SWF n'accepte que des positions paires
   if (!pl || typeof pl.externalRemotingCall !== 'function') return false;
   try { pl.externalRemotingCall('cnx', 'api._setMapPos', serialize([mapCenter.x >> 1, mapCenter.y >> 1])); return true; } catch { return false; }
 }
@@ -791,6 +871,7 @@ function setZoom(z, ax = null, ay = null) {
   clampOverview();
   if (z === 0) setSwfCenter(ov.cx, ov.cy);
   showZoom();
+  if (z === 0) refreshMapSwf();
 }
 function clampOverview() {
   const m = E.state().map, s = ovScale();
@@ -1286,6 +1367,7 @@ function tick() {
   if (!before && S.over) { render(); return; }
   if (route.page === 'bataille' && bt && bEnded == null && bt.ended != null) renderBataille();
   else refresh();
+  refreshMapSwf();
 }
 
 export function start() {
@@ -1313,5 +1395,5 @@ export function start() {
   submitScore();
   setInterval(tick, 5000);
   window.addEventListener('beforeunload', save);
-  document.addEventListener('visibilitychange', () => { if (document.hidden) save(); });
+  document.addEventListener('visibilitychange', () => { if (document.hidden) save(); else tick(); });
 }

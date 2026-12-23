@@ -64,6 +64,10 @@ seigneurs rivaux sont joués par l'ordinateur (choix de Kevin, 10/12/2026).
   coin haut gauche) donne la position de la vue, `api._setMapPos(x/2, y/2)` la recentre. Les niveaux de
   dézoom sont une vue d'ensemble dessinée en canvas par `ui.js` (territoires, routes, généraux), où l'on
   sélectionne et déplace comme dans le SWF.
+- `mapview.swf` ne se met jamais à jour tout seul (ses données sont lues une fois, au chargement). `ui.js`
+  (`refreshMapSwf`, à chaque battement de 5 s) compare ce qu'il montre au monde et, si besoin, charge une
+  nouvelle carte invisible par-dessus l'ancienne, puis l'échange quand elle répond à `api._getMap` : tout de
+  suite quand un général du joueur part, arrive ou se bat, au plus toutes les 2 minutes pour le reste.
 - `battle.swf` : `data` = `{_campUrl, _lifes, _camps, _pairs}` ; la page le recharge chaque minute.
 
 ## Boutons ajoutés au menu
