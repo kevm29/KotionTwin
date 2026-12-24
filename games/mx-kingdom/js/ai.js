@@ -46,7 +46,8 @@ function choosePiece(c, u) {
     need[3] = c.build != null ? 6 : (E.buildingLevel(c, 'yard') ? 1 : 0);
     const army = E.ucount(UN(c.defense)) + E.generalsOf(u.id).reduce((a, g) => a + E.ucount(UN(g.units)), 0);
     if (probas[4] > 0 && E.buildingLevel(c, 'casern') && u.recruit)
-      need[4] = (army < 12 + u.curTerritory * 3 ? 7 : 2) + u.mind.aggr * 3;
+      // l'armée est à la mesure du royaume : au-delà, la solde ruinerait la capitale pour rien
+      need[4] = army < armyGoal(u) ? 7 + u.mind.aggr * 3 : 0;
     need[5] = probas[5] > 0 && pop < 100 ? (pop < 25 ? 9 : 5.5) : 0;
     if (rnd(100) < 75) {
       let best = 0;
@@ -95,6 +96,27 @@ function manageBuild(c) {
   }
 }
 
+// Garnison qui rend un lieu rentable : le commerce tend vers 2 × garnison − 1, mais un lieu éloigné
+// part de −d² et ne remonte que d'un point de garnison par tour.
+const garrisonWanted = c => Math.min(8, 2 + (c.distanceToKing || 1));
+const garrisonLack = c => Math.max(0, garrisonWanted(c) - E.ucount(UN(c.garnison)));
+const ownLands = u => E.placesOf(u.id).filter(p => !p.isCity);
+const armyGoal = u => 25 + Math.round(u.mind.aggr * 10) + ownLands(u).reduce((n, p) => n + garrisonWanted(p), 0);
+const destination = g => (g.nextMoves.length ? g.nextMoves[g.nextMoves.length - 1] : (g.moving ? g.to : g.from));
+
+// terre du seigneur la plus proche qui manque de garnison et vers laquelle aucun autre général ne va
+function landToGuard(u, g) {
+  const taken = new Set(E.generalsOf(u.id).filter(x => x !== g && x.moving).map(destination));
+  const dist = E.distMap(g.from);
+  let best = null, bd = 1e9;
+  for (const c of ownLands(u)) {
+    if (c.id === g.from || taken.has(c.id) || E.battleAt(c) || !garrisonLack(c)) continue;
+    const d = dist.get(c.id) ?? 99;
+    if (d < bd) { bd = d; best = c; }
+  }
+  return best;
+}
+
 function strength(c, uid) {
   let n = 0;
   const d = UN(c.defense), g = UN(c.garnison);
@@ -118,11 +140,8 @@ function chooseTarget(u, g) {
   // un lieu loin de la capitale coûte d² d'or par tour : on s'étend de proche en proche
   const capDist = E.distMap(u.city);
   const reach = 3 + Math.floor(u.curTerritory / 4);
-  // pas plus de lieux que de soldats pour les garder (sinon le déficit les fait perdre aussitôt)
-  let soldiers = E.ucount(UN(P(u.city).defense));
-  for (const x of E.generalsOf(u.id)) soldiers += E.ucount(UN(x.units));
-  for (const p of E.placesOf(u.id)) soldiers += E.ucount(UN(p.garnison));
-  const canHoldMore = E.placesOf(u.id).filter(p => !p.isCity).length < Math.max(1, Math.floor((soldiers - 3) / 1.5));
+  // on ne s'étend que si les terres déjà prises sont gardées
+  const canHoldMore = !ownLands(u).some(p => garrisonLack(p) > 0);
   while (q.length) {
     const id = q.shift();
     const d = dist.get(id);
@@ -232,12 +251,16 @@ function manageGenerals(u, c) {
       }
     }
     if (E.canRecolt(g)) E.recolt(g);
-    // sur un lieu conquis : laisser une petite garnison
-    // (une garnison rend le lieu rentable au lieu de coûter de l'or à chaque tour)
-    const garWant = here.distanceToKing > 2 ? 2 : 1;
-    if (here.king === u.id && !here.isCity && E.canTransfer(g) && E.ucount(UN(here.garnison)) < garWant && army > 3) {
-      const counts = gu.n.map(() => 0); counts[0] = Math.min(gu.n[0], garWant - E.ucount(UN(here.garnison)));
-      if (counts[0]) E.transfer(g, counts, false);
+    // sur ses terres : laisser une garnison, sans quoi le lieu coûte de l'or à chaque tour.
+    // Une victoire fortifie le général, et un général fortifié ne peut pas transférer de troupes.
+    if (here.king === u.id && !here.isCity && !E.battleAt(here) && garrisonLack(here) > 0 && army > 1) {
+      g.fortify = false;
+      if (E.canTransfer(g)) {
+        const counts = gu.n.map(() => 0);
+        let left = Math.min(garrisonLack(here), army - 1);
+        gu.n.forEach((n, i) => { const t = Math.min(n, left); counts[i] = t; left -= t; });
+        E.transfer(g, counts, false);
+      }
     }
     const army2 = E.ucount(UN(g.units));
     if (g.fortify && army2 < 6 && g.from !== u.city) g.fortify = false;
@@ -247,6 +270,12 @@ function manageGenerals(u, c) {
     const peaceful = ho != null && (E.isKingOf(u.id, ho) || E.isKingOf(ho, u.id) || (here.isCity && here.user != null && here.king != null)
       || (ho === 1 && (S.time - u.joined) * S.speed / MIN < 60 * 24 / Math.max(1, S.difficulty)));
     if (!peaceful && E.canAttack(g) && army2 >= strength(here, u.id) * 1.2) { try { E.startAttack(g); } catch (e) { /* */ } continue; }
+    // les terres mal gardées passent avant les conquêtes
+    const guard = army2 > 2 && landToGuard(u, g);
+    if (guard) {
+      const path = E.findPath(g.from, guard.id);
+      if (path) { try { E.moveGeneral(g, path); } catch (e) { /* */ } continue; }
+    }
     const minArmy = 6 + Math.floor(u.maxTerritory / 3);
     if (army2 < minArmy) {
       if (g.from !== u.city) { const path = E.findPath(g.from, u.city); if (path) try { E.moveGeneral(g, path); } catch (e) { /* */ } }
@@ -261,6 +290,9 @@ function manageGenerals(u, c) {
 }
 
 function manageCity(u, c) {
+  // la santé passe avant les autres dépenses : au troisième problème de santé, le seigneur meurt
+  const price = E.potionPrice(u);
+  if (price != null && c.res.gold >= price) try { E.drinkPotion(u); } catch (e) { /* */ }
   assignPeople(c);
   manageBuild(c);
   // améliorations de soldats
@@ -281,8 +313,6 @@ function manageCity(u, c) {
   // vassaux : collecte des taxes ; révolte si possible
   for (const v of Object.values(E.state().lords)) if (v.city != null && E.isKingOf(u.id, v.id)) E.collectTaxes(u, v.id);
   if (c.king != null && E.canRevolt(u) && rnd(10) === 0) try { E.revolt(u); } catch (e) { /* */ }
-  const price = E.potionPrice(u);
-  if (price != null && c.res.gold > price + 150) try { E.drinkPotion(u); } catch (e) { /* */ }
   E.updatePower(u);
 }
 
