@@ -85,6 +85,15 @@ seigneurs rivaux sont joués par l'ordinateur (choix de Kevin, 10/12/2026).
   rend le lieu barbare (ou libère le vassal si c'est sa capitale), la garnison est supprimée, les généraux
   du joueur restent sur place mais perdent leur fortification. Refusé pendant une bataille sur le lieu.
 
+## Terres perdues et fortification (demande de Kevin, 24/12/2026)
+
+- Règle d'origine : seuls une garnison ou un général **fortifié** défendent un lieu. Un général à l'arrêt
+  laisse l'ennemi prendre la terre sans combat et reste dessus.
+- Alerte : `S.lossAlerts` (sauvegardé, 50 au plus) garde chaque terre perdue (sans combat, bataille, faillite,
+  capitale) ; `showLosses` l'affiche, y compris au retour après une absence, jusqu'au clic sur « Fermer ».
+- Écart avec l'original : le général du joueur se fortifie aussi après une conquête **sans** combat
+  (l'original ne le faisait qu'après une bataille gagnée). Les généraux de l'IA ne sont pas concernés.
+
 ## Sauvegarde et score
 
 `localStorage["kotiontwin:kingdom"]` : l'état complet du monde (JSON, ~100 Ko). Le monde avance en

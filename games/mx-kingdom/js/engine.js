@@ -503,7 +503,7 @@ export function nextTurn(c) {
         logUser(u, 'lostDeficit', target.id);
         updateTerritory(u);
         c.cumulativeLoss = 0;
-        notice(u, `La crise financière vous a fait perdre le contrôle de <b>${target.name}</b> !`);
+        lossAlert(u, 'deficit', target, null);
       }
     }
   } else {
@@ -599,6 +599,16 @@ export function updateTerritory(u, recursive = true) {
   }
 }
 
+// Terres perdues par le joueur : gardées dans la sauvegarde jusqu'à ce qu'il ferme l'alerte
+// (les seigneurs IA avancent aussi page fermée, un message de quelques secondes serait manqué).
+function lossAlert(u, why, c, by, extra) {
+  if (!u || u.id !== PLAYER) return;
+  (S.lossAlerts = S.lossAlerts || []).push({ t: S.time, why, c: c.id, by, ...extra });
+  if (S.lossAlerts.length > 50) S.lossAlerts.shift();
+}
+export const lossAlerts = () => (S && S.lossAlerts) || [];
+export function clearLossAlerts() { S.lossAlerts = []; }
+
 function setKing(c, k, g, battle) {
   const K = LD(k);
   const oldKing = c.king;
@@ -611,6 +621,7 @@ function setKing(c, k, g, battle) {
   if (c.user != null && c.user !== k) {
     // la capitale d'un seigneur est prise : son royaume est détruit, il devient vassal
     const V = LD(c.user);
+    lossAlert(V, 'capital', c, k, { n: placesOf(V.id).length });
     for (const p of placesOf(V.id)) {
       if (p.user != null) logUser(LD(p.user), 'kingDefeat', V.id, k);
       p.king = null;
@@ -623,11 +634,13 @@ function setKing(c, k, g, battle) {
     for (const gg of generalsOf(V.id)) gg.fortify = false;
     logMap('kingdomDestroy', k, V.id, c.id);
     logUser(V, 'lostKingdom', k);
-    notice(V, `Votre capitale a été conquise par ${lordName(k)} : vous êtes désormais son vassal.`);
     updateTerritory(V);
     V.kingFear = S.time + 3 * 60 * MIN / S.speed;
   }
-  if (oldKing != null) logUser(LD(oldKing), 'lostPlace', c.id, k);
+  if (oldKing != null) {
+    logUser(LD(oldKing), 'lostPlace', c.id, k);
+    if (oldKing !== k) lossAlert(LD(oldKing), battle ? 'battle' : 'noFight', c, k, { gens: generalsOf(oldKing).filter(x => x.from === c.id && !x.moving).map(x => x.name) });
+  }
   logUser(K, 'winPlace', c.id, oldKing);
   for (const gg of Object.values(S.generals))
     if (gg.from === c.id && gg.fortify && gg.uid !== k && kingOfLord(LD(gg.uid)) !== k) gg.fortify = false;
@@ -876,6 +889,12 @@ export function startAttack(g, provoke = false) {
     if (g2 !== g && g2.from === c.id && !g2.moving && g2.fortify && g2.uid !== g.uid && ucount(UN(g2.units)) > 0) defenders.push([UN(g2.units), false, g2]);
   if (!defenders.length) {
     setKing(c, g.uid, g, null);
+    // Écart avec l'original (accord de Kevin, 24/12) : là-bas seule une bataille gagnée fortifiait le général ;
+    // sans cela il restait sur la terre conquise sans la défendre. Joueur seulement, l'IA gère les siens.
+    if (g.uid === PLAYER) {
+      g.fortify = canFortify(g);
+      if (g.fortify) notice(LD(g.uid), `<b>${esc(c.name)}</b> est à vous : le général <b>${esc(g.name)}</b> s'y est fortifié pour défendre le lieu.`);
+    }
     return null;
   }
   b = { id: nid(), cid: c.id, lastUpdate: S.time, ended: null, ids: {}, history: [], camps: [], pairs: [], provoke, start: S.time };

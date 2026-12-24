@@ -201,7 +201,31 @@ function act(fn) {
   submitScore();
   refresh();
 }
-function showNotices() { for (const n of E.takeNotices()) flash(n); }
+function showNotices() { for (const n of E.takeNotices()) flash(n); showLosses(); }
+// alerte des terres perdues : reste affichée jusqu'à ce que le joueur la ferme
+function lossText(a) {
+  const by = a.by != null ? ` par le ${lordLink(a.by)}` : '';
+  switch (a.why) {
+    case 'capital': return `<b>Votre capitale ${placeLink(a.c)} a été conquise${by}</b> : vous êtes désormais son vassal` + (a.n ? ` et vous perdez ${a.n > 1 ? `vos ${a.n} terres` : 'votre terre'}. Les garnisons restées sur place rejoindront votre général s'il attaque.` : '.');
+    case 'deficit': return `${placeLink(a.c)} : perdue à cause de la crise financière (or insuffisant).`;
+    case 'battle': return `${placeLink(a.c)} : prise${by} après une bataille.`;
+    default: return `${placeLink(a.c)} : prise${by} sans combat, ` + (a.gens && a.gens.length ? `car ${a.gens.length > 1 ? 'vos généraux' : 'votre général'} <b>${a.gens.map(esc).join(', ')}</b> ${a.gens.length > 1 ? "n'étaient pas fortifiés" : "n'était pas fortifié"}.` : 'car personne ne la défendait.');
+  }
+}
+let lossShown = '';
+function showLosses() {
+  const list = E.lossAlerts();
+  const key = list.map(a => a.t + ':' + a.c).join();
+  if (key === lossShown) return;
+  lossShown = key;
+  let d = $('#kt-losses');
+  if (!list.length) { if (d) d.remove(); return; }
+  if (!d) { d = document.createElement('div'); d.id = 'kt-losses'; d.className = 'kt-msg err'; d.setAttribute('role', 'alert'); $('#notice').prepend(d); }
+  const last = list.slice(-6).reverse();
+  d.innerHTML = `<b>${list.length > 1 ? `Vous avez subi ${list.length} pertes` : 'Vous avez perdu du terrain'}</b><ul>${last.map(a => `<li>${lossText(a)}</li>`).join('')}</ul>`
+    + (list.length > last.length ? `<p>Et ${list.length - last.length} de plus, voir le journal dans Gestion.</p>` : '')
+    + '<a href="#" class="kt-btn small" data-act="lossclose">Fermer</a>';
+}
 
 // ------------------------------------------------------------------ score KotionTwin
 let lastScore = -1;
@@ -1273,7 +1297,7 @@ function renderAide() {
   ${H('La capitale et la grille de production', `<p>Chaque tour, échangez deux cases voisines de la grille pour aligner au moins trois symboles identiques. Chaque alignement produit selon vos habitants : ${resIcon('food')} nourriture (paysans), ${resIcon('gold')} or (marchands), ${resIcon('wood')} bois (bûcherons), ${img('small/icon_hammer.gif')} construction (ouvriers), soldats (caserne et recruteurs), nouveaux citoyens, et tours bonus ${img('small/res_rec.gif')}. Les alignements de 4 ou 5 rapportent davantage.</p>
     <p>Un tour s'accumule toutes les 30 minutes divisées par la vitesse du monde, jusqu'à 100. À chaque tour, vos habitants mangent et vos soldats réclament leur solde. Sans nourriture, vos habitants meurent ; sans or, vos soldats désertent.</p>`)}
   ${H('Les bâtiments', `<p>Le Palais permet de faire évoluer les autres bâtiments ; ses niveaux supérieurs demandent un titre. Le Grenier et la Cabane augmentent vos réserves, la Ferme, le Marché et la Cabane rendent vos habitants plus productifs, la Caserne permet de recruter, le Quartier Général de recruter des généraux, le Mur protège votre capitale. Forge, Écurie, Archerie, Académie et Tour améliorent vos soldats grâce au métal, aux chevaux et au lin récoltés sur la carte. L'Atelier construit catapultes et balistes.</p>`)}
-  ${H('La carte, les généraux et les batailles', `<p>Un général emmène des unités de votre capitale (« Transférer des unités ») et se déplace de lieu en lieu. Sur un lieu barbare ou ennemi, il peut attaquer : la bataille se déroule en temps réel par duels. Un lieu conquis rapporte de l'or s'il est relié à votre capitale ; laissez-y une garnison pour le protéger. Les lieux riches en ressources (mines, prairies, champs de lin) se récoltent avec un général.</p>
+  ${H('La carte, les généraux et les batailles', `<p>Un général emmène des unités de votre capitale (« Transférer des unités ») et se déplace de lieu en lieu. Sur un lieu barbare ou ennemi, il peut attaquer : la bataille se déroule en temps réel par duels. Un lieu conquis rapporte de l'or s'il est relié à votre capitale ; laissez-y une garnison ou un général fortifié pour le protéger. Un général qui n'est pas fortifié ne défend pas le lieu où il se trouve : l'ennemi peut le prendre sans combat, même quand vous ne jouez pas. Après une conquête, votre général se fortifie tout seul ; quittez la fortification pour transférer des unités. Les lieux riches en ressources (mines, prairies, champs de lin) se récoltent avec un général.</p>
     <p>Prendre la capitale d'un autre seigneur en fait votre <b>vassal</b> : il vous reverse 20% de son commerce, et peut se révolter si sa défense dépasse votre garnison.</p>`)}
   ${H('Les seigneurs rivaux', `<p>Les autres seigneurs sont joués par l'ordinateur et suivent les mêmes règles que vous. Ils jouent un coup sur leur grille à chaque coup que vous jouez sur la vôtre, jamais plus. Leurs généraux explorent la carte, conquièrent les terres voisines, attaquent les barbares et partent en guerre contre les autres seigneurs, vous compris. En difficulté facile, ils vous laissent environ une journée de répit et vous choisissent rarement comme ennemi ; en difficile, le répit est court et vous êtes leur cible favorite.</p>`)}
   <p class="kt-hint">Kingdom est un jeu Motion Twin (Muxxu, 2009). Cette restauration utilise les animations Flash d'origine ; les règles ont été reprises du code source publié par Motion Twin.</p></div>`;
@@ -1343,6 +1367,7 @@ document.addEventListener('click', ev => {
     case 'attack': act(() => { const b = E.startAttack(g); if (b) go('bataille/' + b.id); else remountMap(); }); return;
     case 'defend': act(() => { const b = E.joinDefense(g); if (b) go('bataille/' + b.id); }); return;
     case 'provoke': act(() => { const b = E.provoke(g); if (b) go('bataille/' + b.id); }); return;
+    case 'lossclose': E.clearLossAlerts(); save(); showLosses(); return;
     case 'fortify': act(() => E.setFortify(g, !g.fortify)); remountMap(); return;
     case 'recolt': act(() => E.recolt(g)); return;
     case 'flee': if (confirmBox('Fuir la bataille ? Les unités blessées seront perdues.')) act(() => { const n = E.flee(g); flash(`Le général <b>${esc(g.name)}</b> a fui la bataille en perdant ${n} unité${n > 1 ? 's' : ''}.`); }); return;
@@ -1408,6 +1433,7 @@ export function start() {
   if (!s) route = { page: 'nouveau', arg: null };
   render();
   updateTopBar();
+  showLosses(); // terres perdues pendant l'absence
   submitScore();
   setInterval(tick, 5000);
   window.addEventListener('beforeunload', save);
