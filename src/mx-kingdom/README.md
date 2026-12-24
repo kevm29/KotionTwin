@@ -43,7 +43,8 @@ seigneurs rivaux sont joués par l'ordinateur (choix de Kevin, 10/12/2026).
   **Droits** (24/12) : `manageRights` rend au joueur les droits de passage et de récolte qu'il accorde, sauf
   seigneur belliqueux (`aggr` > 0,8), en guerre contre lui, déclaré « Ennemi » ou attaqué depuis moins d'un
   jour de jeu (`engine.breakAgreement`). Comme à l'origine, un général du joueur n'attaque à l'arrivée que
-  chez un « Ennemi ».
+  chez un « Ennemi ». Un seigneur IA qui attaque le joueur perd les droits que celui-ci lui accordait, et
+  l'historique dit pourquoi un général étranger a traversé une terre (`logCrossing` : terre vide, droit, pas de Mur).
 - `ui.js` : pages Gestion, Carte, Capitale, Bataille, Aide, Panthéon, avec le HTML et les CSS du site
   d'origine.
 - `hxser.js` : sérialiseur Haxe (copie de celui de Fever, plus les `List`).
