@@ -289,7 +289,18 @@ function manageGenerals(u, c) {
   }
 }
 
+// Diplomatie : un seigneur rend au joueur les droits que celui-ci lui accorde, sauf s'il est trop
+// belliqueux, en guerre contre lui, déclaré ennemi ou attaqué récemment (engine.breakAgreement).
+function manageRights(u) {
+  const S = E.state(), pl = LD(1);
+  if (!pl || pl.city == null || E.isKingOf(1, u.id) || E.isKingOf(u.id, 1)) return;
+  const given = E.rel(1, u.id);
+  const ok = u.mind.aggr <= 0.8 && !given.enemy && u.mind.war !== 1 && !(u.mind.grudge > S.time);
+  E.grantRights(u, ok && given.canCross, ok && given.canRecolt);
+}
+
 function manageCity(u, c) {
+  manageRights(u);
   // la santé passe avant les autres dépenses : au troisième problème de santé, le seigneur meurt
   const price = E.potionPrice(u);
   if (price != null && c.res.gold >= price) try { E.drinkPotion(u); } catch (e) { /* */ }
