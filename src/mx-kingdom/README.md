@@ -34,7 +34,8 @@ seigneurs rivaux sont joués par l'ordinateur (choix de Kevin, 10/12/2026).
   un coup à chaque seigneur (`playerMoved`, appelé par `ui.js` quand `puzzle.swaps` change) ; ils n'en jouent
   jamais plus que lui (demande de Kevin, 14/12/2026). **Généraux** (`aiTick`, chaque minute du monde) :
   ils prennent des troupes à la capitale, explorent les lieux voisins, conquièrent de proche en proche
-  sans prendre plus de lieux qu'ils ne peuvent garder (garnisons), attaquent les garnisons barbares, et
+  seulement quand toutes leurs terres ont leur garnison (2 + distance à la capitale, 8 au plus ; un général va
+  d'abord garnir les terres nues, et l'armée visée est proportionnelle au royaume, demande de Kevin du 24/12), attaquent les garnisons barbares, et
   partent en campagne contre un ennemi choisi de temps en temps (le joueur l'est plus souvent en
   difficulté élevée ; répit de 24 / 12 / 8 heures au début). La capitale d'un seigneur déjà vassal n'est
   plus une cible. Piège corrigé le 14/12 : l'horloge du monde part de `Date.now()` et n'est pas alignée
