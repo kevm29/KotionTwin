@@ -145,6 +145,13 @@ function canCross(c, u) {
   if (!right && owner != null && allowPassage(owner, u)) right = true;
   return right;
 }
+// historique du joueur : pourquoi un général étranger a pu traverser une de ses terres
+function logCrossing(c, g) {
+  if (ownerOf(c) !== PLAYER || g.uid === PLAYER || isKingOf(PLAYER, g.uid) || isKingOf(g.uid, PLAYER)) return;
+  const empty = !hasUnits(c) && enemiesFortified(c, g.uid) === 0;
+  const why = empty ? 'empty' : (rel(PLAYER, g.uid).canCross ? 'right' : 'wall');
+  logUser(player(), 'crossed', c.id, g.uid, g.name, why);
+}
 const hasUnits = c => (c.defense != null && ucount(UN(c.defense)) > 0) || (c.garnison != null && ucount(UN(c.garnison)) > 0);
 
 // distances en nombre de liens depuis une ville
@@ -759,6 +766,7 @@ function updateGeneral(g, minutes) {
   const n = g.nextMoves[0];
   if (n != null) {
     if (canCross(to, g.uid)) {
+      logCrossing(to, g);
       g.to = n; g.moving = true; g.nextMoves.shift();
       updateGeneral(g, Math.floor((cur - d) / sp));
       return;
@@ -1523,6 +1531,15 @@ function breakAgreement(attacker, owner) {
   if (!l || !l.ai || !l.mind) return;
   l.mind.grudge = S.time + 24 * 60 * MIN / S.speed;
   grantRights(l, false, false);
+  // un seigneur qui attaque le joueur perd aussi les droits que celui-ci lui accordait :
+  // sinon il continuerait à traverser ses terres gardées malgré le Mur
+  const given = rel(PLAYER, l.id);
+  if (attacker !== PLAYER && (given.canCross || given.canRecolt)) {
+    setRelation(l.id, 'canRecolt', false);
+    setRelation(l.id, 'canCross', false);
+    logUser(player(), 'rightsLost', l.id);
+    notice(player(), `Le ${esc(lordName(l.id))} vous attaque : il perd les droits de passage et de récolte que vous lui accordiez.`);
+  }
 }
 export function abandon() {
   const u = player();
