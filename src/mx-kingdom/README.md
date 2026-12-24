@@ -40,6 +40,10 @@ seigneurs rivaux sont joués par l'ordinateur (choix de Kevin, 10/12/2026).
   difficulté élevée ; répit de 24 / 12 / 8 heures au début). La capitale d'un seigneur déjà vassal n'est
   plus une cible. Piège corrigé le 14/12 : l'horloge du monde part de `Date.now()` et n'est pas alignée
   sur la minute, il faut `Math.floor(S.time / MIN)` pour les tests « toutes les N minutes ».
+  **Droits** (24/12) : `manageRights` rend au joueur les droits de passage et de récolte qu'il accorde, sauf
+  seigneur belliqueux (`aggr` > 0,8), en guerre contre lui, déclaré « Ennemi » ou attaqué depuis moins d'un
+  jour de jeu (`engine.breakAgreement`). Comme à l'origine, un général du joueur n'attaque à l'arrivée que
+  chez un « Ennemi ».
 - `ui.js` : pages Gestion, Carte, Capitale, Bataille, Aide, Panthéon, avec le HTML et les CSS du site
   d'origine.
 - `hxser.js` : sérialiseur Haxe (copie de celui de Fever, plus les `List`).

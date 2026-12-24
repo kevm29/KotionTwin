@@ -766,7 +766,10 @@ function updateGeneral(g, minutes) {
     g.nextMoves = [];
   }
   const owner = ownerOf(to);
-  if (owner != null && owner !== g.uid && !friendly(g.uid, owner)) {
+  // attaque automatique : pour le joueur, seulement chez un seigneur déclaré « Ennemi » (Rules.updateGeneral,
+  // friendly == false) ; les seigneurs de l'ordinateur ne vont que là où ils veulent se battre
+  const hostile = g.uid !== PLAYER || rel(PLAYER, owner).enemy;
+  if (owner != null && owner !== g.uid && !friendly(g.uid, owner) && hostile) {
     try { startAttack(g); } catch (e) { /* attaque impossible */ }
   }
   if (g.uid === PLAYER) notice(LD(g.uid), `Le général <b>${esc(g.name)}</b> est arrivé à <b>${esc(to.name)}</b>.`);
@@ -851,6 +854,7 @@ export function startAttack(g, provoke = false) {
   const gu = UN(g.units);
   if (!provoke && !canAttack(g)) throw new Error('Ce général ne peut pas attaquer ce lieu.');
   if (!ucount(gu)) throw new Error("Ce général n'a aucune unité.");
+  if (!provoke) breakAgreement(g.uid, ownerOf(c)); // pas quand on rejoint la défense d'un allié
   rallyBarbarians(g);
   let b = battleAt(c);
   if (b) {
@@ -893,7 +897,7 @@ export function provoke(g) {
   const enemies = provokeEnemies(g);
   const b = { id: nid(), cid: c.id, lastUpdate: S.time, ended: null, ids: {}, history: [], camps: [], pairs: [], provoke: true, start: S.time };
   S.battles[b.id] = b;
-  for (const e of enemies) { const un = UN(e.units); if (!ucount(un)) continue; e.fortify = false; un.bid = b.id; addCamp(b, un, false, e); logUser(LD(e.uid), 'provoked', b.id, c.id, e.name, g.name, g.uid); }
+  for (const e of enemies) { const un = UN(e.units); if (!ucount(un)) continue; e.fortify = false; un.bid = b.id; addCamp(b, un, false, e); breakAgreement(g.uid, e.uid); logUser(LD(e.uid), 'provoked', b.id, c.id, e.name, g.name, g.uid); }
   const gu = UN(g.units); gu.bid = b.id; addCamp(b, gu, true, g);
   logUser(LD(g.uid), 'provoke', b.id, c.id, g.name, enemies.length);
   syncBattle(b);
@@ -1498,6 +1502,27 @@ export function setRelation(other, field, value) {
   r[field] = !!value;
   if (field === 'friendly' && value) r.enemy = false;
   if (field === 'enemy' && value) r.friendly = false;
+  // le droit de passage relie des terres entre elles
+  if (field === 'canCross') updateTerritory(LD(other), false);
+}
+// droits accordés au joueur par un seigneur de l'ordinateur
+export function grantRights(lord, cross, recolt) {
+  const r = relW(lord.id, PLAYER);
+  if (r.canCross === cross && r.canRecolt === recolt) return;
+  const names = [cross && 'le droit de passage', recolt && 'le droit de récolte'].filter(Boolean);
+  const crossChanged = r.canCross !== cross;
+  r.canCross = cross; r.canRecolt = recolt;
+  logUser(player(), 'rights', lord.id, cross, recolt);
+  notice(player(), names.length ? `Le ${esc(lordName(lord.id))} vous accorde ${names.join(' et ')} sur ses terres.` : `Le ${esc(lordName(lord.id))} vous retire ses droits de passage et de récolte.`);
+  if (crossChanged) updateTerritory(player(), false);
+}
+// une attaque entre le joueur et un seigneur met fin aux droits que celui-ci lui accordait, pour un jour de jeu
+function breakAgreement(attacker, owner) {
+  const id = attacker === PLAYER ? owner : (owner === PLAYER ? attacker : null);
+  const l = LD(id);
+  if (!l || !l.ai || !l.mind) return;
+  l.mind.grudge = S.time + 24 * 60 * MIN / S.speed;
+  grantRights(l, false, false);
 }
 export function abandon() {
   const u = player();

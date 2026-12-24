@@ -132,6 +132,7 @@ function userLogText(e) {
     case 'revolt': return `${img('icons/l_revolt.png')} ${lordLink(a[0])} s'est révolté contre vous à ${placeLink(a[1])}`;
     case 'startRevolt': return `${img('icons/l_revolt.png')} Vous vous révoltez contre ${lordLink(a[0])} — <a href="#bataille/${a[2]}">voir la bataille</a>`;
     case 'taxCollected': return `${img('icons/l_gottax.png')} Vous avez collecté ${sres('gold', a[1])} de taxes auprès de ${lordLink(a[0])}`;
+    case 'rights': return `${img(a[1] || a[2] ? 'icons/a_friend.png' : 'icons/a_enemy.png')} Le ${lordLink(a[0])} ` + (a[1] || a[2] ? `vous accorde ${[a[1] && 'le droit de passage', a[2] && 'le droit de récolte'].filter(Boolean).join(' et ')}` : 'vous retire ses droits de passage et de récolte');
     case 'vassalDie': return `${img('icons/l_death.png')} Votre vassal ${lordLink(a[0])} est mort`;
     default: return esc(e.k);
   }
@@ -1116,6 +1117,14 @@ function drawOverview() {
 
 // ------------------------------------------------------------------ GESTION
 let gestTab = 'generaux';
+// taxe versée par un vassal à chaque tour, ou la raison pour laquelle il ne verse rien
+function vassalTax(v) {
+  const sp = E.calculateSpent(P(v.city));
+  if (sp.taxesGold > 0) return `+${sp.taxesGold} ${resIcon('gold')}`;
+  const why = !P(v.city).isConnected ? 'sa capitale n\'est pas reliée à la vôtre'
+    : (E.placesOf(v.id).some(p => !p.isCity) ? 'son commerce est nul ou négatif' : 'il ne possède aucune terre');
+  return `0 <i>(${why})</i>`;
+}
 function renderGestion(soft = false) {
   if (soft && document.activeElement && document.activeElement.tagName === 'INPUT') return;
   const me = E.player();
@@ -1143,9 +1152,10 @@ function renderGestion(soft = false) {
     const vas = Object.values(E.state().lords).filter(v => v.city != null && E.isKingOf(u.id, v.id));
     body = vas.map(v => {
       const r = E.rel(u.id, v.id);
-      return `<tr><td>${lordLink(v.id)}</td><td>${placeLink(v.city)}</td><td>${v.curTerritory}</td><td>${r.pendingGold} ${resIcon('gold')} ${r.pendingGold > 0 ? `<a href="#" class="kt-btn small" data-act="tax:${v.id}">Collecter</a>` : ''}</td></tr>`;
+      return `<tr><td>${lordLink(v.id)}</td><td>${placeLink(v.city)}</td><td>${v.curTerritory}</td><td>${vassalTax(v)}</td><td>${r.pendingGold} ${resIcon('gold')} ${r.pendingGold > 0 ? `<a href="#" class="kt-btn small" data-act="tax:${v.id}">Collecter</a>` : ''}</td></tr>`;
     }).join('');
-    body = `<table class="verybasic kt-table"><tr><th>Vassal</th><th>Capitale</th><th>Territoires</th><th>Taxes en attente</th></tr>${body || '<tr><td colspan="4">Aucun vassal. Conquérez la capitale d\'un seigneur pour en faire votre vassal : il vous versera 20% de son commerce.</td></tr>'}</table>`;
+    body = `<table class="verybasic kt-table"><tr><th>Vassal</th><th>Capitale</th><th>Territoires</th><th>Taxe par tour</th><th>Taxes en attente</th></tr>${body || '<tr><td colspan="5">Aucun vassal. Conquérez la capitale d\'un seigneur pour en faire votre vassal : il vous versera 20% de son commerce.</td></tr>'}</table>
+      <p class="kt-hint">Vous avez d'office le droit de passage et le droit de récolte chez vos vassaux. Laissez chez eux une garnison au moins égale à leur défense, sinon ils peuvent se révolter.</p>`;
   } else if (gestTab === 'royaume') {
     // lieux puis cités conquises (cités libres et capitales des vassaux) : elles comptent dans le territoire
     const places = E.placesOf(u.id).sort((a, b) => (a.isCity ? 1 : 0) - (b.isCity ? 1 : 0));
@@ -1160,9 +1170,15 @@ function renderGestion(soft = false) {
   } else if (gestTab === 'diplomatie') {
     const lords = Object.values(E.state().lords).filter(l => l.city != null && l.id !== u.id);
     const chk = (l, f) => `<input type="checkbox" data-rel="${l.id}:${f}"${E.rel(u.id, l.id)[f] ? ' checked' : ''}>`;
-    body = `<table class="verybasic kt-table diplo"><tr><th>Seigneur</th><th>Territoires</th><th>Droit de passage</th><th>Droit de récolte</th><th>Allié</th></tr>
-      ${lords.map(l => `<tr><td>${lordLink(l.id)}${E.isKingOf(u.id, l.id) ? ' (vassal)' : ''}${E.isKingOf(l.id, u.id) ? ' (suzerain)' : ''}</td><td>${l.curTerritory}</td><td>${chk(l, 'canCross')}</td><td>${chk(l, 'canRecolt')}</td><td>${chk(l, 'friendly')}</td></tr>`).join('')}</table>
-      <p class="kt-hint">Ces droits sont ceux que <b>vous</b> accordez aux autres seigneurs sur vos terres.</p>`;
+    const got = l => {
+      if (E.isKingOf(u.id, l.id)) return 'passage, récolte';
+      const r = E.rel(l.id, u.id);
+      return [(r.canCross || E.isKingOf(l.id, u.id)) && 'passage', r.canRecolt && 'récolte'].filter(Boolean).join(', ') || '—';
+    };
+    body = `<table class="verybasic kt-table diplo"><tr><th rowspan="2">Seigneur</th><th rowspan="2">Territoires</th><th colspan="2">Vous accordez</th><th rowspan="2">Il vous accorde</th><th rowspan="2">Allié</th><th rowspan="2">Ennemi</th></tr><tr><th>Passage</th><th>Récolte</th></tr>
+      ${lords.map(l => `<tr><td>${lordLink(l.id)}${E.isKingOf(u.id, l.id) ? ' (vassal)' : ''}${E.isKingOf(l.id, u.id) ? ' (suzerain)' : ''}</td><td>${l.curTerritory}</td><td>${chk(l, 'canCross')}</td><td>${chk(l, 'canRecolt')}</td><td>${got(l)}</td><td>${chk(l, 'friendly')}</td><td>${chk(l, 'enemy')}</td></tr>`).join('')}</table>
+      <p class="kt-hint">Un seigneur vous rend en quelques minutes les droits que vous lui accordez, sauf s'il est trop belliqueux ou en guerre contre vous. Toute attaque entre vous y met fin.<br>
+      Vos généraux attaquent dès leur arrivée les terres d'un <b>Ennemi</b>. Chez les autres, utilisez « Attaquer ce lieu ».</p>`;
   } else body = logBlock('Votre histoire', u.log, userLogText);
   main().innerHTML = `<div class="kt-page">
     <h1 class="kt-h1">${esc(t.name + ' ' + u.name)}</h1>
