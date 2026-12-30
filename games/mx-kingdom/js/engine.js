@@ -2,7 +2,7 @@
 // (src/Rules.hx, src/db/*.hx de l'archive WebGamesArchives) ; les gestionnaires d'actions
 // (handler/*.hx), absents de l'archive, sont reconstitués d'après les pages d'aide du site.
 // Le temps est celui de l'horloge réelle, multiplié par la vitesse du monde (Map.getSpeed).
-import { RES, PIECES, PEOPLE, UNITS, U, TITLES, titleOf, BUILDINGS, cityName, LORD_NAMES, GENERAL_NAMES } from './data.js';
+import { RES, RES_MAPGFX, PIECES, PEOPLE, UNITS, U, TITLES, titleOf, BUILDINGS, cityName, LORD_NAMES, GENERAL_NAMES } from './data.js';
 import { generate, serialize as serializeMap } from './mapgen.js';
 
 export const SAVE_VERSION = 1;
@@ -1489,7 +1489,7 @@ export function mapViewData(sel) {
     const o = c.user != null ? c.user : c.king;
     let s;
     if (c.isCity) s = c.user != null ? peopleCount(c) : 0;
-    else s = c.placeRes ? { horse: 1, metal: 2, lin: 3 }[c.placeRes] : 0;
+    else s = c.placeRes ? RES_MAPGFX[c.placeRes] : 0;
     return { _u: o != null ? lordLabel(o) : null, _s: s };
   });
   const vassals = lordsAlive().filter(v => isKingOf(u.id, v.id)).map(v => v.id);

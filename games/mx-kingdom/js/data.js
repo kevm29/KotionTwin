@@ -12,8 +12,8 @@ export const RES_INFO = {
   lin: { name: 'Lin', desc: "Le lin se trouve dans certains lieux et permet entre autres d'améliorer les soldats en <em>archers</em>.", place: 'Champ de lin', placePre: 'un ' },
   horse: { name: 'Chevaux', desc: "Les chevaux se capturent dans les prairies et permettent entre autres d'améliorer les soldats en <em>cavaliers</em>.", place: 'Prairie', placePre: 'une ' },
 };
-// image de lieu sur la carte (mapview.swf, cadre « place » + mapGfx)
-export const RES_MAPGFX = { horse: 1, metal: 2, lin: 3 };
+// image du panneau de mapview.swf (numéros vérifiés à l'écran : resources.xml manque dans l'archive)
+export const RES_MAPGFX = { metal: 1, horse: 2, lin: 3 };
 
 // ordre de l'énumération PuzzlePiece (cases de la grille de production)
 export const PIECES = ['food', 'gold', 'wood', 'build', 'soldier', 'people', 'gather', 'again'];
