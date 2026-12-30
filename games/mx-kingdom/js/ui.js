@@ -1009,18 +1009,19 @@ function ovHit(x, y) {
   }
   return best;
 }
+// les vassaux gardent leur couleur propre ; ce bleu clair ne sert qu'à les entourer
+const VASSAL_RGB = [40, 130, 230], isVassal = uid => E.isKingOf(E.player().id, uid);
 function lordColor(uid, alpha = 1) {
   const u = E.player();
   if (uid == null) return `rgba(120,104,80,${alpha})`;
   if (uid === u.id) return `rgba(40,90,200,${alpha})`;
-  if (E.isKingOf(u.id, uid)) return `rgba(70,160,220,${alpha})`;
   const l = LD(uid);
   return `rgba(${l ? E.colorOf(l).css.join() : '120,104,80'},${alpha})`;
 }
 // fond : chaque point de la carte prend la couleur du propriétaire du lieu le plus proche
 function territoryImage() {
   const S = E.state(), m = S.map;
-  const key = S.places.map(c => lordColor(E.ownerOf(c))).join();
+  const key = S.places.map(c => { const o = E.ownerOf(c); return lordColor(o) + isVassal(o); }).join();
   if (ov.terr && ov.terrKey === key) return ov.terr;
   if (!ov.cells || ov.cells.key !== S.mapStr) {
     const near = new Int16Array(m.width * m.height).fill(-1);
@@ -1044,13 +1045,17 @@ function territoryImage() {
     colors.set(uid, v); return v;
   };
   const near = ov.cells.near;
+  const owners = S.places.map(c => E.ownerOf(c)), vassal = owners.map(isVassal);
+  const at = i => (near[i] >= 0 ? owners[near[i]] : null);
+  const edge = (i, o) => at(i - 1) !== o || at(i + 1) !== o || at(i - m.width) !== o || at(i + m.width) !== o;
   for (let i = 0; i < near.length; i++) {
     const id = near[i];
     if (id < 0) continue;
-    const o = E.ownerOf(S.places[id]);
+    const o = owners[id];
     if (o == null) continue;
-    const [r, g, b] = rgb(o);
-    img.data[i * 4] = r; img.data[i * 4 + 1] = g; img.data[i * 4 + 2] = b; img.data[i * 4 + 3] = 70;
+    const border = vassal[id] && edge(i, o);
+    const [r, g, b] = border ? VASSAL_RGB : rgb(o);
+    img.data[i * 4] = r; img.data[i * 4 + 1] = g; img.data[i * 4 + 2] = b; img.data[i * 4 + 3] = border ? 200 : 110;
   }
   ctx.putImageData(img, 0, 0);
   ov.terr = cv; ov.terrKey = key;
@@ -1122,7 +1127,7 @@ function drawOverview() {
     ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x, y - 14); ctx.stroke();
     ctx.fillStyle = lordColor(g.uid);
     ctx.beginPath(); ctx.moveTo(x, y - 14); ctx.lineTo(x + 9, y - 11); ctx.lineTo(x, y - 8); ctx.closePath(); ctx.fill();
-    if (mine) { ctx.strokeStyle = '#fff'; ctx.lineWidth = 1; ctx.stroke(); }
+    if (mine || isVassal(g.uid)) { ctx.strokeStyle = mine ? '#fff' : `rgb(${VASSAL_RGB})`; ctx.lineWidth = 1; ctx.stroke(); }
     if (g.id === gsel || g.id === movePick) { ctx.strokeStyle = '#fff'; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(x, y - 7, 10, 0, Math.PI * 2); ctx.stroke(); }
     if (mine && s >= 3) {
       ctx.font = '9px Verdana, sans-serif'; ctx.textAlign = 'left';
