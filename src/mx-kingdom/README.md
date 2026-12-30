@@ -66,6 +66,7 @@ seigneurs rivaux sont joués par l'ordinateur (choix de Kevin, 10/12/2026).
   destination. Piège : Ruffle fait ce `getURL(…, "_self")` par `location.assign` en ajoutant un « ? » vide
   quand la page n'a pas de requête, ce qui rechargeait toute la page (retour à la capitale) : la page se
   donne donc une requête `?jeu=kingdom` au démarrage.
+- `infos._infos[i]._s` d'un lieu = image de son panneau : 1 métal, 2 chevaux, 3 lin (`RES_MAPGFX`, data.js).
 - Zoom : `api._getMap` (champs obfusqués : x = `"\u001d\u0001"`, y = `"Z\u0001"`, en demi-unités,
   coin haut gauche) donne la position de la vue, `api._setMapPos(x/2, y/2)` la recentre. Les niveaux de
   dézoom sont une vue d'ensemble dessinée en canvas par `ui.js` (territoires, routes, généraux), où l'on
