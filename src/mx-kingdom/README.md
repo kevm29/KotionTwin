@@ -74,6 +74,9 @@ seigneurs rivaux sont joués par l'ordinateur (choix de Kevin, 10/12/2026).
   (`refreshMapSwf`, à chaque battement de 5 s) compare ce qu'il montre au monde et, si besoin, charge une
   nouvelle carte invisible par-dessus l'ancienne, puis l'échange quand elle répond à `api._getMap` : tout de
   suite quand un général du joueur part, arrive ou se bat, au plus toutes les 2 minutes pour le reste.
+- Couleurs des seigneurs rivaux : `LORD_COLORS` (engine.js), une par seigneur en jeu (8 au plus, comme le
+  nombre de rivaux). `mapview.swf` ne sait que tourner la teinte du drapeau rouge (`_c`, en degrés) : 0 = joueur,
+  100 = vassaux ; les angles de 30 à 140 donnent des verts et bruns presque pareils, donc ne pas tirer au hasard.
 - `battle.swf` : `data` = `{_campUrl, _lifes, _camps, _pairs}` ; la page le recharge chaque minute.
 
 ## Boutons ajoutés au menu

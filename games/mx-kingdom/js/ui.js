@@ -1015,12 +1015,12 @@ function lordColor(uid, alpha = 1) {
   if (uid === u.id) return `rgba(40,90,200,${alpha})`;
   if (E.isKingOf(u.id, uid)) return `rgba(70,160,220,${alpha})`;
   const l = LD(uid);
-  return `hsla(${l ? l.hue : 0},70%,42%,${alpha})`;
+  return `rgba(${l ? E.colorOf(l).css.join() : '120,104,80'},${alpha})`;
 }
 // fond : chaque point de la carte prend la couleur du propriétaire du lieu le plus proche
 function territoryImage() {
   const S = E.state(), m = S.map;
-  const key = S.places.map(c => E.ownerOf(c) ?? '-').join(',');
+  const key = S.places.map(c => lordColor(E.ownerOf(c))).join();
   if (ov.terr && ov.terrKey === key) return ov.terr;
   if (!ov.cells || ov.cells.key !== S.mapStr) {
     const near = new Int16Array(m.width * m.height).fill(-1);
