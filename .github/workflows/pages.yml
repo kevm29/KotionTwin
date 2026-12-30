@@ -25,6 +25,10 @@ jobs:
           V="${GITHUB_SHA::8}"
           sed -i -E "s#(assets/(js|css)/[A-Za-z0-9_-]+\.(js|css))\"#\1?v=$V\"#g" *.html
           sed -i -E "s#from '\./([A-Za-z0-9_-]+\.js)'#from './\1?v=$V'#g" assets/js/*.js
+          # Kingdom : la page et tous ses modules changent d'adresse ensemble, un simple rechargement suffit
+          sed -i -E "s#(from '[./A-Za-z0-9_-]+\.js)'#\1?v=$V'#g" games/mx-kingdom/index.html games/mx-kingdom/js/*.js
+          sed -i -E "s#\"games/mx-kingdom/index\.html\"#\"games/mx-kingdom/index.html?v=$V\"#" data/games.json
+          python3 -c "import json; json.load(open('data/games.json'))"
           grep -h -o 'assets/js/[a-z]*\.js?v=[0-9a-f]*' *.html | sort -u
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
