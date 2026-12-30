@@ -149,7 +149,9 @@ export const kingOfLord = u => { const c = P(u.city); return c ? c.king : null; 
 export const isKingOf = (k, v) => v != null && kingOfLord(LD(v)) === k;
 function allowPassage(owner, u) {
   if (owner === u) return true;
-  if (isKingOf(owner, u) || isKingOf(u, owner)) return true;
+  if (isKingOf(u, owner)) return true;
+  // à l'origine un vassal passait d'office chez son suzerain ; le joueur, lui, décide (demande de Kevin, 30/12)
+  if (isKingOf(owner, u) && owner !== PLAYER) return true;
   return rel(owner, u).canCross;
 }
 const friendly = (a, b) => a === b || isKingOf(a, b) || isKingOf(b, a) || rel(a, b).friendly;
@@ -165,9 +167,15 @@ function canCross(c, u) {
   if (!right && owner != null && allowPassage(owner, u)) right = true;
   return right;
 }
+// terre gardée d'un seigneur en paix avec u (son suzerain) mais qui ne lui accorde pas le passage :
+// il ne peut ni l'attaquer ni la traverser, ses généraux n'ont donc rien à y faire
+export function isClosed(c, u) {
+  const o = ownerOf(c);
+  return o != null && o !== u && friendly(u, o) && !canCross(c, u);
+}
 // historique du joueur : pourquoi un général étranger a pu traverser une de ses terres
 function logCrossing(c, g) {
-  if (ownerOf(c) !== PLAYER || g.uid === PLAYER || isKingOf(PLAYER, g.uid) || isKingOf(g.uid, PLAYER)) return;
+  if (ownerOf(c) !== PLAYER || g.uid === PLAYER || isKingOf(g.uid, PLAYER)) return;
   const empty = !hasUnits(c) && enemiesFortified(c, g.uid) === 0;
   const why = empty ? 'empty' : (rel(PLAYER, g.uid).canCross ? 'right' : 'wall');
   logUser(player(), 'crossed', c.id, g.uid, g.name, why);
@@ -175,10 +183,10 @@ function logCrossing(c, g) {
 const hasUnits = c => (c.defense != null && ucount(UN(c.defense)) > 0) || (c.garnison != null && ucount(UN(c.garnison)) > 0);
 
 // distances en nombre de liens depuis une ville
-export function distMap(from) {
+export function distMap(from, closed) {
   const d = new Map([[from, 0]]);
   const q = [from];
-  while (q.length) { const id = q.shift(); for (const l of S.places[id].links) if (!d.has(l)) { d.set(l, d.get(id) + 1); q.push(l); } }
+  while (q.length) { const id = q.shift(); for (const l of S.places[id].links) if (!d.has(l) && !(closed && closed(S.places[l]))) { d.set(l, d.get(id) + 1); q.push(l); } }
   return d;
 }
 
@@ -835,8 +843,8 @@ export function cancelMove(g) {
   if (!g.moving) return;
   const o = g.from; g.from = g.to; g.to = o; g.progress = PROGRESS_MAX - g.progress; g.nextMoves = [];
 }
-// chemin le plus court (en distance) entre deux lieux
-export function findPath(from, to) {
+// chemin le plus court (en distance) entre deux lieux, sans passer par ceux que refuse closed(lieu)
+export function findPath(from, to, closed) {
   const dist = new Map([[from, 0]]), prev = new Map();
   const open = [from];
   while (open.length) {
@@ -846,6 +854,7 @@ export function findPath(from, to) {
     const a = S.places[id];
     for (const l of a.links) {
       const b = S.places[l];
+      if (closed && closed(b)) continue;
       const d = dist.get(id) + Math.hypot(b.x - a.x, b.y - a.y);
       if (!dist.has(l) || d < dist.get(l)) { dist.set(l, d); prev.set(l, id); if (!open.includes(l)) open.push(l); }
     }

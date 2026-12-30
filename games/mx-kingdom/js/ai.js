@@ -104,10 +104,14 @@ const ownLands = u => E.placesOf(u.id).filter(p => !p.isCity);
 const armyGoal = u => 25 + Math.round(u.mind.aggr * 10) + ownLands(u).reduce((n, p) => n + garrisonWanted(p), 0);
 const destination = g => (g.nextMoves.length ? g.nextMoves[g.nextMoves.length - 1] : (g.moving ? g.to : g.from));
 
+// un vassal ne passe pas par les terres gardées du joueur sans son accord
+const closedTo = u => c => E.isClosed(c, u.id);
+const pathFor = (u, from, to) => E.findPath(from, to, closedTo(u));
+
 // terre du seigneur la plus proche qui manque de garnison et vers laquelle aucun autre général ne va
 function landToGuard(u, g) {
   const taken = new Set(E.generalsOf(u.id).filter(x => x !== g && x.moving).map(destination));
-  const dist = E.distMap(g.from);
+  const dist = E.distMap(g.from, closedTo(u));
   let best = null, bd = 1e9;
   for (const c of ownLands(u)) {
     if (c.id === g.from || taken.has(c.id) || E.battleAt(c) || !garrisonLack(c)) continue;
@@ -147,7 +151,7 @@ function chooseTarget(u, g) {
     const d = dist.get(id);
     if (d >= 12) continue;
     for (const l of P(id).links) {
-      if (dist.has(l)) continue;
+      if (dist.has(l) || E.isClosed(P(l), u.id)) continue;
       dist.set(l, d + 1);
       q.push(l);
       const c = P(l);
@@ -199,7 +203,7 @@ function campaignTarget(u, g, army) {
   }
   const w = u.mind.war;
   if (w == null || E.isKingOf(u.id, w) || E.isKingOf(w, u.id)) return null;
-  const dist = E.distMap(g.from);
+  const dist = E.distMap(g.from, closedTo(u));
   let best = null, bs = -1e9;
   for (const c of S.places) {
     if (E.ownerOf(c) !== w) continue;
@@ -222,11 +226,19 @@ function wanderTarget(u, g) {
   let ring = [g.from];
   for (let d = 1; d <= 3; d++) {
     const next = [];
-    for (const id of ring) for (const l of P(id).links) if (!seen.has(l)) { seen.add(l); next.push(l); }
+    for (const id of ring) for (const l of P(id).links) if (!seen.has(l) && !E.isClosed(P(l), u.id)) { seen.add(l); next.push(l); }
     for (const l of next) { const c = P(l); if (E.ownerOf(c) !== u.id && !(c.isCity && c.user != null)) opts.push(c); }
     ring = next;
   }
   return opts.length ? opts[rnd(opts.length)] : null;
+}
+
+// général sur une terre fermée (passage retiré, garnison posée pendant le trajet, ancienne partie) :
+// il repart d'où il vient, ou à défaut vers le lieu ouvert le plus proche
+function leaveClosed(u, g) {
+  const open = id => !E.isClosed(P(id), u.id);
+  if (g.to !== g.from && P(g.from).links.includes(g.to) && open(g.to)) return E.moveGeneral(g, [g.to]);
+  for (const id of E.distMap(g.from).keys()) if (open(id)) return E.moveGeneral(g, E.findPath(g.from, id));
 }
 
 function manageGenerals(u, c) {
@@ -236,8 +248,14 @@ function manageGenerals(u, c) {
   const def = UN(c.defense);
   for (const g of E.generalsOf(u.id)) {
     const gu = UN(g.units);
-    if (g.moving || gu.bid != null) continue;
+    if (gu.bid != null) continue;
     const here = P(g.from);
+    if (g.moving) {
+      // demi-tour avant d'entrer sur une terre fermée
+      if (E.isClosed(P(g.to), u.id) && !E.isClosed(here, u.id)) E.moveGeneral(g, [g.from]);
+      continue;
+    }
+    if (E.isClosed(here, u.id)) { if (E.ucount(gu)) leaveClosed(u, g); continue; }
     const army = E.ucount(gu);
     // à la capitale : on prend des troupes
     if (g.from === u.city && E.canTransfer(g) && def && def.bid == null) {
@@ -273,18 +291,18 @@ function manageGenerals(u, c) {
     // les terres mal gardées passent avant les conquêtes
     const guard = army2 > 2 && landToGuard(u, g);
     if (guard) {
-      const path = E.findPath(g.from, guard.id);
+      const path = pathFor(u, g.from, guard.id);
       if (path) { try { E.moveGeneral(g, path); } catch (e) { /* */ } continue; }
     }
     const minArmy = 6 + Math.floor(u.maxTerritory / 3);
     if (army2 < minArmy) {
-      if (g.from !== u.city) { const path = E.findPath(g.from, u.city); if (path) try { E.moveGeneral(g, path); } catch (e) { /* */ } }
+      if (g.from !== u.city) { const path = pathFor(u, g.from, u.city); if (path) try { E.moveGeneral(g, path); } catch (e) { /* */ } }
       continue;
     }
     if (rnd(3) !== 0) continue; // un peu d'hésitation
     const target = (army2 >= 8 && rnd(2) === 0 && campaignTarget(u, g, army2)) || chooseTarget(u, g) || wanderTarget(u, g);
     if (!target) continue;
-    const path = E.findPath(g.from, target.id);
+    const path = pathFor(u, g.from, target.id);
     if (path) try { E.moveGeneral(g, path); g.fortify = false; } catch (e) { /* */ }
   }
 }
