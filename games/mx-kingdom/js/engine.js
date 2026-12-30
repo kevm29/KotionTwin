@@ -37,7 +37,7 @@ function randomProbas(a) {
 
 // ---------------------------------------------------------------- accès
 export const state = () => S;
-export function setState(s) { S = s; }
+export function setState(s) { S = s; assignColors(); }
 export const P = id => (id == null ? null : S.places[id]);
 export const LD = id => (id == null ? null : S.lords[id]);
 export const UN = id => (id == null ? null : S.units[id]);
@@ -48,6 +48,26 @@ export const speed = () => S.speed;
 export const player = () => S.lords[PLAYER];
 const nid = () => S.nextId++;
 const lordsAlive = () => Object.values(S.lords).filter(l => l.city != null);
+// Couleurs des seigneurs rivaux : « map » = rotation de teinte des généraux dans mapview.swf (0 = joueur,
+// 100 = vassaux), « css » = vue d'ensemble (joueur et vassaux en bleu). Choisies pour rester distinctes
+// entre elles et de ces couleurs réservées ; les premières, données d'abord, sont les plus éloignées.
+export const LORD_COLORS = [
+  { map: 205, css: [12, 47, 69] }, { map: 320, css: [216, 27, 96] }, { map: 275, css: [138, 63, 224] }, { map: 60, css: [224, 176, 0] },
+  { map: 35, css: [196, 80, 10] }, { map: 180, css: [10, 143, 110] }, { map: 295, css: [224, 123, 224] }, { map: 250, css: [59, 26, 120] },
+];
+export const colorOf = l => LORD_COLORS[(l.color ?? l.id) % LORD_COLORS.length];
+// donne une couleur libre aux seigneurs en jeu qui n'en ont pas (y compris ceux des anciennes sauvegardes)
+function assignColors() {
+  if (!S) return;
+  const ais = lordsAlive().filter(l => l.ai);
+  const used = new Set(ais.map(l => l.color));
+  const todo = ais.filter(l => l.color == null).sort((a, b) => isKingOf(PLAYER, a.id) - isKingOf(PLAYER, b.id));
+  for (const l of todo) {
+    const free = LORD_COLORS.findIndex((_, i) => !used.has(i));
+    l.color = free < 0 ? l.id % LORD_COLORS.length : free;
+    used.add(l.color);
+  }
+}
 export const generalsOf = uid => Object.values(S.generals).filter(g => g.uid === uid);
 export const placesOf = uid => S.places.filter(c => c.king === uid);
 
@@ -1398,8 +1418,9 @@ export function newWorld(opts) {
 }
 export function spawnLord(c, name) { return addLord(nid(), name, c, true); }
 function addLord(id, name, c, ai) {
-  const u = { id, name, ai, city: c.id, age: 0, health: 0, lastHealthIssue: 0, maxTerritory: 1, curTerritory: 1, trade: 0, maxTrade: 0, maxPower: 0, maxReputation: 1, recruit: true, kingFear: 0, usedPotions: 0, joined: S.time, log: [], hue: ai ? 30 + rnd(300) : 0, mind: ai ? { aggr: 0.3 + rnd(70) / 100, plan: null } : null };
+  const u = { id, name, ai, city: c.id, age: 0, health: 0, lastHealthIssue: 0, maxTerritory: 1, curTerritory: 1, trade: 0, maxTrade: 0, maxPower: 0, maxReputation: 1, recruit: true, kingFear: 0, usedPotions: 0, joined: S.time, log: [], mind: ai ? { aggr: 0.3 + rnd(70) / 100, plan: null } : null };
   S.lords[id] = u;
+  if (ai) assignColors();
   c.user = id; c.king = null;
   if (c.defense != null) { delUnits(UN(c.defense)); c.defense = null; }
   resetCity(c);
@@ -1484,7 +1505,7 @@ export function mapViewData(sel) {
     else if (g.fortify) s = { e: 'data.GState', i: 2, a: [] };
     else s = { e: 'data.GState', i: 0, a: [] };
     const owner = LD(g.uid);
-    return { _id: g.id, _p: g.from, _n: g.name, _u: lordLabel(g.uid), _s: s, _c: g.uid === u.id ? 0 : (isKingOf(u.id, g.uid) ? 100 : (owner ? owner.hue : 0)) };
+    return { _id: g.id, _p: g.from, _n: g.name, _u: lordLabel(g.uid), _s: s, _c: g.uid === u.id ? 0 : (isKingOf(u.id, g.uid) ? 100 : (owner ? colorOf(owner).map : 0)) };
   });
   const c0 = sel != null ? P(sel) : P(u.city != null ? u.city : 0);
   return {
