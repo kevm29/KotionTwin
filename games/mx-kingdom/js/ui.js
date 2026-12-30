@@ -1186,7 +1186,7 @@ function renderGestion(soft = false) {
       return `<tr><td>${lordLink(v.id)}</td><td>${placeLink(v.city)}</td><td>${v.curTerritory}</td><td>${vassalTax(v)}</td><td>${r.pendingGold} ${resIcon('gold')} ${r.pendingGold > 0 ? `<a href="#" class="kt-btn small" data-act="tax:${v.id}">Collecter</a>` : ''}</td></tr>`;
     }).join('');
     body = `<table class="verybasic kt-table"><tr><th>Vassal</th><th>Capitale</th><th>Territoires</th><th>Taxe par tour</th><th>Taxes en attente</th></tr>${body || '<tr><td colspan="5">Aucun vassal. Conquérez la capitale d\'un seigneur pour en faire votre vassal : il vous versera 20% de son commerce.</td></tr>'}</table>
-      <p class="kt-hint">Vous avez d'office le droit de passage et le droit de récolte chez vos vassaux. Laissez chez eux une garnison au moins égale à leur défense, sinon ils peuvent se révolter.</p>`;
+      <p class="kt-hint">Vous avez d'office le droit de passage et le droit de récolte chez vos vassaux. L'inverse n'est pas vrai : sans la case « Passage » de l'onglet Diplomatie, leurs généraux ne traversent pas vos terres gardées (il faut un <b>Mur</b> dans votre capitale). Laissez chez eux une garnison au moins égale à leur défense, sinon ils peuvent se révolter.</p>`;
   } else if (gestTab === 'royaume') {
     // lieux puis cités conquises (cités libres et capitales des vassaux) : elles comptent dans le territoire
     const places = E.placesOf(u.id).sort((a, b) => (a.isCity ? 1 : 0) - (b.isCity ? 1 : 0));
@@ -1209,7 +1209,7 @@ function renderGestion(soft = false) {
     body = `<table class="verybasic kt-table diplo"><tr><th rowspan="2">Seigneur</th><th rowspan="2">Territoires</th><th colspan="2">Vous accordez</th><th rowspan="2">Il vous accorde</th><th rowspan="2">Allié</th><th rowspan="2">Ennemi</th></tr><tr><th>Passage</th><th>Récolte</th></tr>
       ${lords.map(l => `<tr><td>${lordLink(l.id)}${E.isKingOf(u.id, l.id) ? ' (vassal)' : ''}${E.isKingOf(l.id, u.id) ? ' (suzerain)' : ''}</td><td>${l.curTerritory}</td><td>${chk(l, 'canCross')}</td><td>${chk(l, 'canRecolt')}</td><td>${got(l)}</td><td>${chk(l, 'friendly')}</td><td>${chk(l, 'enemy')}</td></tr>`).join('')}</table>
       <p class="kt-hint">Un seigneur vous rend en quelques minutes les droits que vous lui accordez, sauf s'il est trop belliqueux ou en guerre contre vous. Toute attaque entre vous y met fin.<br>
-      Un seigneur qui a votre droit de passage traverse vos terres gardées <b>malgré le Mur</b>. Il le perd s'il vous attaque.<br>
+      Un seigneur qui a votre droit de passage traverse vos terres gardées <b>malgré le Mur</b> ; sans ce droit, le Mur les arrête tous, vos vassaux compris. Il le perd s'il vous attaque.<br>
       Vos généraux attaquent dès leur arrivée les terres d'un <b>Ennemi</b>. Chez les autres, utilisez « Attaquer ce lieu ».</p>`;
   } else body = logBlock('Votre histoire', u.log, userLogText);
   main().innerHTML = `<div class="kt-page">

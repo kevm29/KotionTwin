@@ -45,6 +45,9 @@ seigneurs rivaux sont joués par l'ordinateur (choix de Kevin, 10/12/2026).
   jour de jeu (`engine.breakAgreement`). Comme à l'origine, un général du joueur n'attaque à l'arrivée que
   chez un « Ennemi ». Un seigneur IA qui attaque le joueur perd les droits que celui-ci lui accordait, et
   l'historique dit pourquoi un général étranger a traversé une terre (`logCrossing` : terre vide, droit, pas de Mur).
+  **Passage des vassaux** (31/12, écart voulu avec l'original) : un vassal du joueur ne traverse ses terres gardées
+  que si la case « Passage » est cochée (`allowPassage`). `isClosed` : l'IA contourne ces terres, fait demi-tour
+  ou en sort (`leaveClosed`) ; elle ne les attaque pas.
 - `ui.js` : pages Gestion, Carte, Capitale, Bataille, Aide, Panthéon, avec le HTML et les CSS du site
   d'origine.
 - `hxser.js` : sérialiseur Haxe (copie de celui de Fever, plus les `List`).
