@@ -127,7 +127,8 @@ function userLogText(e) {
     case 'lostPlace': return `${img('icons/l_down.png')} Vous avez perdu ${placeLink(a[0])}` + (a[1] != null ? ` au profit du ${lordLink(a[1])}` : '');
     case 'winPlace': return `${img('icons/l_conquest.png')} Vous avez pris le contrôle de ${placeLink(a[0])}`;
     case 'promote': return `${img('icons/l_up.png')} Suite à vos nombreuses conquêtes, vous avez été proclamé <b>${TITLES.find(t => t.id === a[0])?.name}</b> !`;
-    case 'provoke': return `${img('icons/a_provo.png')} Le général <b>${esc(a[2])}</b> a provoqué ${a[3]} général${a[3] > 1 ? 'aux' : ''} ennemi${a[3] > 1 ? 's' : ''} à ${placeLink(a[1])} — <a href="#bataille/${a[0]}">voir la bataille</a>`;
+    case 'provoke': return `${img('icons/a_provo.png')} Le général <b>${esc(a[2])}</b> a provoqué ${a[3]} ${a[3] > 1 ? 'généraux' : 'général'} ennemi${a[3] > 1 ? 's' : ''} à ${placeLink(a[1])} — <a href="#bataille/${a[0]}">voir la bataille</a>`;
+    case 'provokeGarrison': return `${img('icons/a_provo.png')} Votre garnison de ${placeLink(a[1])} a provoqué ${a[2]} ${a[2] > 1 ? 'généraux' : 'général'} — <a href="#bataille/${a[0]}">voir la bataille</a>`;
     case 'provoked': return `${img('icons/a_provo.png')} Le général <b>${esc(a[3])}</b> a été provoqué par <b>${esc(a[2])}</b> du ${lordLink(a[4])} à ${placeLink(a[1])} — <a href="#bataille/${a[0]}">voir la bataille</a>`;
     case 'revolt': return `${img('icons/l_revolt.png')} ${lordLink(a[0])} s'est révolté contre vous à ${placeLink(a[1])}`;
     case 'startRevolt': return `${img('icons/l_revolt.png')} Vous vous révoltez contre ${lordLink(a[0])} — <a href="#bataille/${a[2]}">voir la bataille</a>`;
@@ -706,6 +707,18 @@ function restoreDrafts(root = document) {
 }
 function clearDrafts(prefix) { for (const k of [...drafts.keys()]) if (k.startsWith(prefix)) drafts.delete(k); }
 
+// provoquer les généraux étrangers d'une de nos terres avec sa garnison (only : un seul général)
+function garrisonProvoke(c, only = null) {
+  const u = E.player();
+  const all = E.garrisonTargets(c, u.id), targets = only ? all.filter(g => g === only) : all;
+  if (!targets.length) return '';
+  const n = E.garrisonOf(c, u.id).reduce((s, un) => s + E.ucount(un), 0);
+  if (!n) return `<p><i>Laissez une garnison ici pour pouvoir provoquer ${targets.length > 1 ? 'ces généraux' : 'ce général'} sans général à vous.</i></p>`;
+  const tip = `Votre garnison (${n} unité${n > 1 ? 's' : ''}) l'affronte. Si elle perd, ce lieu reste à vous mais sans défense.`;
+  const acts = targets.map(g => actionLi('a_provo.png', `Provoquer ${esc(g.name)}`, `provokegar:${c.id}:${g.id}`, tip));
+  if (targets.length > 1) acts.push(actionLi('a_provo.png', 'Les provoquer tous', `provokegar:${c.id}:0`, tip));
+  return `<ul class="actions actionsbig">${acts.join('')}</ul><div class="clear"></div>`;
+}
 function generalPanel(g) {
   const u = E.player();
   const mine = g.uid === u.id;
@@ -735,7 +748,7 @@ function generalPanel(g) {
     if (un && un.bid != null) acts.push(actionLi('a_run.png', 'Fuir la bataille', 'flee:' + g.id, 'Les unités blessées sont perdues.'));
     h += `<h3 class="h3b">Actions</h3><ul class="actions actionsbig">${acts.join('')}</ul><div class="clear"></div>`;
     if (transferUI === g.id) h += transferPanel(g);
-  }
+  } else if (!g.moving) h += garrisonProvoke(c, g);
   h += `<h3>Troupes</h3>${mine || E.isKingOf(u.id, g.uid) ? unitItems(un, { all: true }) : `<p>${E.ucount(un) > 0 ? 'Environ ' + Math.max(1, Math.round(E.ucount(un) / 5) * 5) + ' unités' : 'Aucune unité'}</p>`}<div class="clear"></div>`;
   return h;
 }
@@ -781,6 +794,7 @@ function placePanel(c) {
   }
   const here = Object.values(E.state().generals).filter(g => g.from === c.id && !g.moving);
   if (here.length) h += `<h3>Généraux présents</h3><ul class="infos">${here.map(g => `<li><a href="#carte/g=${g.id}">${esc(g.name)}</a> (${lordLink(g.uid)})${g.fortify ? ' — fortifié' : ''}</li>`).join('')}</ul>`;
+  h += garrisonProvoke(c);
   if (E.canAbandonPlace(c)) h += `<ul class="actions actionsbig">${actionLi('l_down.png', c.isCity && c.user != null ? 'Libérer ce vassal' : 'Abandonner cette terre', 'abandonplace:' + c.id, 'Le lieu redevient barbare' + (c.isCity && c.user != null ? ' (votre vassal retrouve sa liberté)' : '') + '. Les unités de la garnison sont perdues.')}</ul><div class="clear"></div>`;
   // raccourcis pour mes généraux
   const mine = E.generalsOf(u.id).filter(g => !g.moving && g.from !== c.id && UN(g.units).bid == null && E.ucount(UN(g.units)) > 0);
@@ -1375,6 +1389,14 @@ document.addEventListener('click', ev => {
     case 'attack': act(() => { const b = E.startAttack(g); if (b) go('bataille/' + b.id); else remountMap(); }); return;
     case 'defend': act(() => { const b = E.joinDefense(g); if (b) go('bataille/' + b.id); }); return;
     case 'provoke': act(() => { const b = E.provoke(g); if (b) go('bataille/' + b.id); }); return;
+    case 'provokegar': {
+      const pc = P(+a1);
+      if (!pc) return;
+      const n = E.garrisonOf(pc, E.player().id).reduce((s, un) => s + E.ucount(un), 0);
+      if (!confirmBox(`Lancer la garnison de ${pc.name} (${n} unité${n > 1 ? 's' : ''}) dans la bataille ? Elle ne pourra pas fuir.`)) return;
+      act(() => { const b = E.provokeWithGarrison(pc, E.player().id, +a2 || null); go('bataille/' + b.id); });
+      return;
+    }
     case 'lossclose': E.clearLossAlerts(); save(); showLosses(); return;
     case 'fortify': act(() => E.setFortify(g, !g.fortify)); remountMap(); return;
     case 'recolt': act(() => E.recolt(g)); return;

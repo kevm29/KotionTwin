@@ -102,6 +102,13 @@ seigneurs rivaux sont joués par l'ordinateur (choix de Kevin, 10/12/2026).
 - Écart avec l'original : le général du joueur se fortifie aussi après une conquête **sans** combat
   (l'original ne le faisait qu'après une bataille gagnée). Les généraux de l'IA ne sont pas concernés.
 
+## Provoquer sans général (demande de Kevin, 02/01/2027)
+
+- À l'origine il faut un général à soi, à l'arrêt et non fortifié, pour provoquer les généraux présents sur sa terre.
+- Écart : `engine.provokeWithGarrison` lance la garnison (ou la défense de la capitale) contre un général
+  étranger présent, vassal compris, ou contre tous. Comme toute provocation, le lieu ne change pas de mains.
+  Sans garnison, rien n'est possible ; un général fortifié peut ensuite « Rejoindre la défense ».
+
 ## Sauvegarde et score
 
 `localStorage["kotiontwin:kingdom"]` : l'état complet du monde (JSON, ~100 Ko). Le monde avance en
