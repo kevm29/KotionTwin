@@ -864,6 +864,24 @@ export function findPath(from, to, closed) {
   for (let c = to; c !== from; c = prev.get(c)) path.unshift(c);
   return path;
 }
+// Écart avec l'original (demande de Kevin, 02/01) : la garnison d'une de nos terres peut provoquer
+// elle-même les généraux étrangers qui s'y trouvent, sans général à nous sur place.
+export function garrisonOf(c, uid) { return [c.defense, c.garnison].map(UN).filter(un => un && un.uid === uid && ucount(un) > 0); }
+export function garrisonTargets(c, uid) {
+  if (ownerOf(c) !== uid || battleAt(c) != null) return [];
+  return Object.values(S.generals).filter(x => !x.moving && x.from === c.id && x.uid !== uid && UN(x.units).bid == null && ucount(UN(x.units)) > 0);
+}
+export function provokeWithGarrison(c, uid, gid = null) {
+  const enemies = garrisonTargets(c, uid).filter(x => gid == null || x.id === gid);
+  if (!enemies.length) throw new Error("Il n'y a plus personne à provoquer ici.");
+  const troops = garrisonOf(c, uid);
+  if (!troops.length) throw new Error("Aucune garnison sur ce lieu : il faut des unités pour provoquer un général.");
+  const b = provokeBattle(c, uid, enemies, null);
+  for (const un of troops) { un.bid = b.id; addCamp(b, un, true, null, un.id === c.defense ? true : null); }
+  logUser(LD(uid), 'provokeGarrison', b.id, c.id, enemies.length);
+  syncBattle(b);
+  return b;
+}
 export function setFortify(g, flag) {
   if (flag && !canFortify(g)) throw new Error('Ce général ne peut pas fortifier ce lieu.');
   g.fortify = !!flag;
@@ -947,13 +965,18 @@ export function startAttack(g, provoke = false) {
   syncBattle(b);
   return b;
 }
+// bataille de provocation : les généraux visés sont les attaquants, le lieu ne change pas de mains
+function provokeBattle(c, uid, enemies, name) {
+  const b = { id: nid(), cid: c.id, lastUpdate: S.time, ended: null, ids: {}, history: [], camps: [], pairs: [], provoke: true, start: S.time };
+  S.battles[b.id] = b;
+  for (const e of enemies) { const un = UN(e.units); if (!ucount(un)) continue; e.fortify = false; un.bid = b.id; addCamp(b, un, false, e); breakAgreement(uid, e.uid); logUser(LD(e.uid), 'provoked', b.id, c.id, e.name, name, uid); }
+  return b;
+}
 export function provoke(g) {
   if (!canProvoke(g)) throw new Error('Impossible de provoquer ici.');
   const c = P(g.from);
   const enemies = provokeEnemies(g);
-  const b = { id: nid(), cid: c.id, lastUpdate: S.time, ended: null, ids: {}, history: [], camps: [], pairs: [], provoke: true, start: S.time };
-  S.battles[b.id] = b;
-  for (const e of enemies) { const un = UN(e.units); if (!ucount(un)) continue; e.fortify = false; un.bid = b.id; addCamp(b, un, false, e); breakAgreement(g.uid, e.uid); logUser(LD(e.uid), 'provoked', b.id, c.id, e.name, g.name, g.uid); }
+  const b = provokeBattle(c, g.uid, enemies, g.name);
   const gu = UN(g.units); gu.bid = b.id; addCamp(b, gu, true, g);
   logUser(LD(g.uid), 'provoke', b.id, c.id, g.name, enemies.length);
   syncBattle(b);
